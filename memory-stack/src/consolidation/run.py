@@ -1,0 +1,75 @@
+"""Consolidation entrypoint.
+
+Usage:
+    uv run python -m src.consolidation.run [--collection episodic] [--dry-run]
+
+Loads all ConsolidationFacts from the semantic store, runs the 9-stage flywheel,
+and prints a summary report.  In dry-run mode nothing is persisted.
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+logger = logging.getLogger(__name__)
+
+
+def _facts_from_semantic(collection: str, qdrant_url: str):
+    """Load Qdrant semantic facts as ConsolidationFacts."""
+    from src.memory.tiered.semantic import SemanticStore
+    from src.consolidation.flywheel import ConsolidationFact
+
+    store = SemanticStore(qdrant_url=qdrant_url, collection=collection)
+    facts = []
+    for f in store.all_facts():
+        facts.append(ConsolidationFact(
+            id=f.id,
+            text=f.text,
+            vec=f.vec,
+            confidence=f.confidence,
+        ))
+    return facts
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run memory consolidation flywheel")
+    parser.add_argument("--collection", default="semantic")
+    parser.add_argument("--qdrant-url", default="http://localhost:6333")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+
+    from src.consolidation.flywheel import run_consolidation
+
+    logger.info("Loading facts from collection '%s'…", args.collection)
+    facts = _facts_from_semantic(args.collection, args.qdrant_url)
+    logger.info("Loaded %d facts", len(facts))
+
+    if not facts:
+        logger.info("No facts to consolidate.")
+        return 0
+
+    report = run_consolidation(facts)
+
+    logger.info(
+        "Consolidation complete — clusters=%d  strengthened=%d  decayed=%d  "
+        "archived=%d  promoted=%d  blacklisted=%d",
+        len(report.clusters),
+        len(report.strengthened),
+        len(report.decayed),
+        len(report.archived),
+        len(report.promoted),
+        len(report.blacklisted),
+    )
+
+    if args.dry_run:
+        logger.info("Dry-run: no changes persisted.")
+    else:
+        logger.info("Promoted IDs: %s", report.promoted or "(none)")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

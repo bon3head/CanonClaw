@@ -1,0 +1,28 @@
+# Router profiles for SLOOptimizer.
+# accuracy_tier: one of best | good | fair | basic
+# ttft_ms: estimated time-to-first-token (ms)
+# tpot_ms_per_token: estimated ms per output token
+# cost_per_1k_tokens: USD; 0.0 = free
+# rate_limit_rpm: requests per minute ceiling
+
+profiles:
+  lmstudio_local:
+    accuracy_tier: fair
+    ttft_ms: 1200
+    tpot_ms_per_token: 45
+    cost_per_1k_tokens: 0.0
+    rate_limit_rpm: 60
+
+  hosted_free:
+    accuracy_tier: good
+    ttft_ms: 400
+    tpot_ms_per_token: 12
+    cost_per_1k_tokens: 0.0
+    rate_limit_rpm: 20
+
+  hosted_paid:
+    accuracy_tier: best
+    ttft_ms: 200
+    tpot_ms_per_token: 8
+    cost_per_1k_tokens: 0.002
+    rate_limit_rpm: 500
