@@ -29,6 +29,10 @@ def _facts_from_semantic(collection: str, qdrant_url: str):
             text=f.text,
             vec=f.vec,
             confidence=f.confidence,
+            uses=f.uses,
+            success_uses=f.success_uses,
+            recalls=f.recalls,
+            session_ids=tuple(f.session_ids),
         ))
     return facts
 
