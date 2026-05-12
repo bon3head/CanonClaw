@@ -67,7 +67,7 @@ class MemoryManager:
         pairs = self._embedder.embed_batch(texts)
         points = []
         for (doc_id, text), (dense, sparse) in zip(docs, pairs):
-            self._cache.set_embedding(text, dense)
+            self._cache.set_embedding(text, dense, sparse)
             indices, values = self._embedder.sparse_to_lists(sparse)
             extra = payload_fn(text) if payload_fn else {}
             points.append(
@@ -122,13 +122,11 @@ class MemoryManager:
     # ── private helpers ──────────────────────────────────────────────────────
 
     def _get_or_embed(self, text: str) -> tuple[list[float], dict[int, float]]:
-        cached_dense = self._cache.get_embedding(text)
-        if cached_dense is not None:
-            # sparse not cached separately — re-embed for sparse, dense from cache
-            _, sparse = self._embedder.embed(text)
-            return cached_dense, sparse
+        cached = self._cache.get_embedding(text)
+        if cached is not None:
+            return cached  # (dense, sparse) — no model call needed
         dense, sparse = self._embedder.embed(text)
-        self._cache.set_embedding(text, dense)
+        self._cache.set_embedding(text, dense, sparse)
         return dense, sparse
 
     def _ensure_collection(self) -> None:

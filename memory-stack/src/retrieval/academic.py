@@ -8,13 +8,29 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
+
+try:
+    import defusedxml.ElementTree as ET
+except ImportError:  # pragma: no cover — defusedxml must be in requirements
+    import xml.etree.ElementTree as ET  # type: ignore[no-redef]
 
 import httpx
 
 logger = logging.getLogger(__name__)
+
+
+class AcademicAPIError(Exception):
+    """Raised when every source failed and zero papers were returned.
+
+    Distinguishes a genuine "no results" (empty list returned) from a
+    connectivity failure — callers must not silently treat this as "no papers".
+    """
+    def __init__(self, failures: list[Exception]) -> None:
+        super().__init__(f"All {len(failures)} academic source(s) failed")
+        self.failures = failures
+
 
 # XML namespaces
 _ATOM_NS = "http://www.w3.org/2005/Atom"
@@ -57,12 +73,19 @@ class AcademicSearch:
         ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
+        failures: list[Exception] = []
         papers: list[Paper] = []
         for r in results:
             if isinstance(r, Exception):
                 logger.warning("academic fetch failed: %s", r)
+                failures.append(r)
             else:
                 papers.extend(r)
+
+        # All sources failed and returned nothing — raise so callers know the
+        # difference between "topic has no papers" and "network is down".
+        if not papers and failures:
+            raise AcademicAPIError(failures)
 
         return self._dedup(papers)
 

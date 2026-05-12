@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import PointIdsList, SetPayload
 
 from src.memory.tiered.decay import DecayAction, UtilityScore, policy
 
@@ -27,6 +28,7 @@ class MemoryEntry:
     uses: int = 0
     success_uses: int = 0
     user_u: int = 1                                 # 0=forget, 1=neutral, N=retain
+    recalls: int = 0                                # times served to user; drives stage4 decay rate
 
 
 @dataclass
@@ -66,6 +68,7 @@ class EpisodicStore:
             points=[PointStruct(id=entry.id, vector=entry.vec, payload={
                 "text": entry.text, "ts": entry.ts, "uses": entry.uses,
                 "success_uses": entry.success_uses, "user_u": entry.user_u,
+                "recalls": entry.recalls,
             })],
         )
 
@@ -74,7 +77,21 @@ class EpisodicStore:
         p = pt.payload or {}
         return MemoryEntry(id=pt.id, text=p.get("text", ""), vec=list(pt.vector or []),
                            ts=p.get("ts", 0.0), uses=p.get("uses", 0),
-                           success_uses=p.get("success_uses", 0), user_u=p.get("user_u", 1))
+                           success_uses=p.get("success_uses", 0), user_u=p.get("user_u", 1),
+                           recalls=p.get("recalls", 0))
+
+    def record_recall(self, entry_id) -> None:
+        """Increment recalls counter in-place — payload-only retrieve, no vector fetch."""
+        pts = self._qdrant.retrieve(self.collection, ids=[entry_id],
+                                    with_vectors=False, with_payload=True)
+        if not pts:
+            return
+        current = (pts[0].payload or {}).get("recalls", 0)
+        self._qdrant.set_payload(
+            self.collection,
+            payload={"recalls": current + 1},
+            points=[entry_id],
+        )
 
     def get(self, entry_id) -> MemoryEntry | None:
         pts = self._qdrant.retrieve(self.collection, ids=[entry_id], with_vectors=True)
