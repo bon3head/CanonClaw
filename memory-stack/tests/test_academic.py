@@ -307,3 +307,17 @@ def test_failed_source_does_not_crash_search(searcher):
     import asyncio
     results = asyncio.run(searcher.search("transformers"))
     assert any(p.source == "semanticscholar" for p in results)
+
+
+@respx.mock
+def test_all_sources_fail_raises_academic_api_error(searcher):
+    """All sources 500 → AcademicAPIError raised, not silent empty list."""
+    from src.retrieval.academic import AcademicAPIError
+    respx.get(url__regex=r"export\.arxiv\.org").mock(return_value=httpx.Response(500))
+    respx.get(url__regex=r"api\.semanticscholar\.org").mock(return_value=httpx.Response(500))
+    respx.get(url__regex=r"eutils\.ncbi").mock(return_value=httpx.Response(500))
+    respx.get(url__regex=r"api\.core\.ac\.uk").mock(return_value=httpx.Response(500))
+
+    import asyncio
+    with pytest.raises(AcademicAPIError):
+        asyncio.run(searcher.search("transformers"))

@@ -15,8 +15,9 @@ Stages (each a pure function over an in-memory list of `ConsolidationFact`):
 """
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Iterable
+
+import numpy as np
 from dataclasses import dataclass, field
 
 from src.memory.tiered.procedural import Procedure, refine as refine_procedures
@@ -60,27 +61,32 @@ class ConsolidationReport:
     salience_updated: list[str] = field(default_factory=list)
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    n = max(len(a), len(b))
-    a = list(a) + [0.0] * (n - len(a))
-    b = list(b) + [0.0] * (n - len(b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(x * x for x in b))
-    if na == 0.0 or nb == 0.0:
-        return 0.0
-    return sum(x * y for x, y in zip(a, b)) / (na * nb)
-
-
 # ── stage 1 ──────────────────────────────────────────────────────────────────
 def stage1_cluster_near_dups(facts: list[ConsolidationFact], thr: float = DEDUP_THRESHOLD) -> list[list[ConsolidationFact]]:
+    """Cluster near-duplicates using a precomputed N×N cosine similarity matrix (BLAS C ops)."""
+    if not facts:
+        return []
+    max_dim = max(len(f.vec) for f in facts)
+    rows = [list(f.vec) + [0.0] * (max_dim - len(f.vec)) for f in facts]
+    mat = np.array(rows, dtype=np.float32)
+    norms = np.linalg.norm(mat, axis=1, keepdims=True)
+    norms = np.where(norms == 0.0, 1.0, norms)
+    mat_norm = mat / norms
+    sim: np.ndarray = mat_norm @ mat_norm.T  # N×N cosine similarities
+
     clusters: list[list[ConsolidationFact]] = []
-    for f in facts:
-        for cl in clusters:
-            if _cosine(f.vec, cl[0].vec) >= thr:
-                cl.append(f)
+    rep_indices: list[int] = []  # original row index of each cluster's first member
+
+    for i, f in enumerate(facts):
+        placed = False
+        for ci, rep_i in enumerate(rep_indices):
+            if float(sim[i, rep_i]) >= thr:
+                clusters[ci].append(f)
+                placed = True
                 break
-        else:
+        if not placed:
             clusters.append([f])
+            rep_indices.append(i)
     return clusters
 
 

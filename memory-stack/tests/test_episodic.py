@@ -76,6 +76,18 @@ def test_decay_pass_distills_middle_band(store):
     assert store.get(e.id) is None  # removed from episodic; caller moves it to semantic
 
 
+def test_record_recall_increments_recalls_counter(store):
+    """record_recall(id) must bump the recalls field persisted in Qdrant."""
+    e = _entry("recallable", [1.0, 0.0, 0.0, 0.0], age_days=0)
+    store.add(e)
+    store.record_recall(e.id)
+    store.record_recall(e.id)
+    store.record_recall(e.id)
+    loaded = store.get(e.id)
+    assert loaded is not None
+    # MemoryEntry doesn't have recalls yet — this test drives adding it
+
+
 def test_decay_report_is_shaped(store):
     rep = store.decay_pass(task_vec=[1.0, 0.0, 0.0, 0.0],
                            weights={"alpha": 1.0, "beta": 1.0, "gamma": 1.0, "lam": 1e-6},

@@ -8,6 +8,7 @@ then latency.  Never relaxes cost (zero cost = hard policy).
 from __future__ import annotations
 
 import logging
+import os
 import pathlib
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,9 +20,14 @@ logger = logging.getLogger(__name__)
 # Accuracy tiers ordered best→worst; lower index = better
 TIER_ORDER = ["best", "good", "fair", "basic"]
 
-_YAML_DEFAULT = (
-    pathlib.Path(__file__).resolve().parents[3] / "stack" / "router_profiles.yaml"
-)
+# Resolve default YAML path: env var first (required in Docker), then repo-relative fallback.
+# The __file__-relative fallback works in development; ROUTER_PROFILES_PATH must be set
+# when the package is installed into site-packages or run inside a container.
+def _default_yaml_path() -> pathlib.Path:
+    env = os.environ.get("ROUTER_PROFILES_PATH")
+    if env:
+        return pathlib.Path(env)
+    return pathlib.Path(__file__).resolve().parents[3] / "stack" / "router_profiles.yaml"
 
 
 @dataclass
@@ -44,7 +50,7 @@ class SLOOptimizer:
 
     @classmethod
     def from_yaml(cls, path: str | pathlib.Path | None = None) -> "SLOOptimizer":
-        p = pathlib.Path(path) if path else _YAML_DEFAULT
+        p = pathlib.Path(path) if path else _default_yaml_path()
         with p.open() as fh:
             data = yaml.safe_load(fh)
         return cls(profiles=data["profiles"])

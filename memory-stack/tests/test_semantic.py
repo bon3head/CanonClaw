@@ -103,6 +103,17 @@ def test_dedup_merges_session_ids_and_counters(store):
     assert sorted(r.session_ids) == ["s1", "s2", "s3"]  # union
 
 
+def test_record_recall_increments_counter(store):
+    """record_recall(id) must increment the recalls field in Qdrant."""
+    fid = str(uuid.uuid4())
+    f = Fact(id=fid, text="recall me", vec=[1.0, 0.0, 0.0, 0.0], recalls=0)
+    store.add(f)
+    store.record_recall(fid)
+    store.record_recall(fid)
+    loaded = store.all_facts()
+    assert loaded[0].recalls == 2
+
+
 def test_fact_defaults_to_zero_metadata(store):
     """Existing facts without metadata fields load as zeros/empty."""
     f = Fact(id=str(uuid.uuid4()), text="old fact", vec=[0.0, 1.0, 0.0, 0.0])
