@@ -1,0 +1,79 @@
+model_list:
+
+  # ── LOCAL FAST TIER (LM Studio on host, port 1234) ──────────────────────
+  # host.docker.internal resolves to host from Docker via extra_hosts injection
+  - model_name: Fast
+    litellm_params:
+      model: openai/local-model
+      api_base: http://host.docker.internal:1234/v1
+      api_key: lm-studio
+      temperature: 0.15
+      max_tokens: 512
+      timeout: 30
+
+  # ── CLOUD EXPERT TIER (OpenRouter free — Qwen3 30B A3B) ──────────────────
+  # Verify exact slug at openrouter.ai/models before running
+  - model_name: Expert
+    litellm_params:
+      model: openrouter/qwen/qwen3-30b-a3b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      temperature: 0.45
+      max_tokens: 6144
+      merge_reasoning_content_in_choices: true
+
+  # ── CLOUD HEAVY TIER (OpenRouter — Nemotron Ultra 253B) ───────────────────
+  # Antonio's validated pick for deep reasoning; verify slug at openrouter.ai/models
+  - model_name: Heavy
+    litellm_params:
+      model: openrouter/nvidia/llama-3.1-nemotron-ultra-253b-v1:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      temperature: 0.50
+      max_tokens: 8192
+      merge_reasoning_content_in_choices: true
+
+  # ── CLOUD CODE TIER (OpenRouter — Qwen3 Coder 480B A35B MoE) ─────────────
+  # Antonio's top pick for code; verify slug at openrouter.ai/models
+  - model_name: Code-Heavy
+    litellm_params:
+      model: openrouter/qwen/qwen3-coder-480b-a35b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      temperature: 0.20
+      max_tokens: 8192
+
+  # ── NVIDIA NIM (optional) ─────────────────────────────────────────────────
+  - model_name: NIM-Llama70B
+    litellm_params:
+      model: nvidia_nim/meta/llama3-70b-instruct
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+
+  # ── UNIVERSITY HYDRA (SUNY New Paltz OpenWebUI) ───────────────────────────
+  - model_name: Hydra-phi4
+    litellm_params:
+      model: openai/phi4:latest
+      api_base: https://gpt.hydra.newpaltz.edu/api/v1
+      api_key: os.environ/HYDRA_SESSION_TOKEN
+
+  - model_name: Hydra-gemma3-12b
+    litellm_params:
+      model: openai/gemma3:12b
+      api_base: https://gpt.hydra.newpaltz.edu/api/v1
+      api_key: os.environ/HYDRA_SESSION_TOKEN
+
+  # ── LOCAL EMBEDDING (mxbai-embed-large-v1 via LM Studio) ─────────────────
+  - model_name: mxbai-embed
+    litellm_params:
+      model: openai/text-embedding-mxbai-embed-large-v1
+      api_base: http://host.docker.internal:1234/v1
+      api_key: lm-studio
+
+router_settings:
+  merge_reasoning_content_in_choices: true
+  fallbacks:
+    - {"Fast": ["Expert", "Heavy"]}
+    - {"Expert": ["Heavy"]}
+    - {"Code-Heavy": ["Expert", "Heavy"]}
+    - {"Hydra-phi4": ["Expert"]}
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_connection_pool_limit: 10
