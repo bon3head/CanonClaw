@@ -78,6 +78,31 @@ def test_fact_persists_consolidation_metadata(store):
     assert sorted(r.session_ids) == ["s1", "s2", "s3"]
 
 
+def test_dedup_merges_session_ids_and_counters(store):
+    """Near-duplicate fact: survivor accumulates session_ids union + summed counters."""
+    base = Fact(
+        id=str(uuid.uuid4()), text="base", vec=[1.0, 0.0, 0.0, 0.0],
+        uses=3, success_uses=2, recalls=1, session_ids=["s1", "s2"],
+    )
+    store.add(base)
+
+    # Near-duplicate (same direction + tiny noise → cosine >= 0.92)
+    dup = Fact(
+        id=str(uuid.uuid4()), text="dup", vec=[1.0, 0.01, 0.0, 0.0],
+        uses=4, success_uses=1, recalls=2, session_ids=["s2", "s3"],
+    )
+    added = store.add(dup)
+    assert added is False  # was deduped
+
+    facts = store.all_facts()
+    assert len(facts) == 1
+    r = facts[0]
+    assert r.uses == 7                          # 3 + 4
+    assert r.success_uses == 3                  # 2 + 1
+    assert r.recalls == 3                       # 1 + 2
+    assert sorted(r.session_ids) == ["s1", "s2", "s3"]  # union
+
+
 def test_fact_defaults_to_zero_metadata(store):
     """Existing facts without metadata fields load as zeros/empty."""
     f = Fact(id=str(uuid.uuid4()), text="old fact", vec=[0.0, 1.0, 0.0, 0.0])
