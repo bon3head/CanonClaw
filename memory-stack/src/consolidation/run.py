@@ -1,10 +1,10 @@
 """Consolidation entrypoint.
 
 Usage:
-    uv run python -m src.consolidation.run [--collection episodic] [--dry-run]
+    uv run python -m src.consolidation.run [--collection semantic] [--dry-run]
 
-Loads all ConsolidationFacts from the semantic store, runs the 9-stage flywheel,
-and prints a summary report.  In dry-run mode nothing is persisted.
+Loads all facts from the semantic store, runs the 9-stage flywheel, then
+writes mutated facts back and deletes archived ones (unless --dry-run).
 """
 from __future__ import annotations
 
@@ -16,8 +16,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def _facts_from_semantic(collection: str, qdrant_url: str):
-    """Load Qdrant semantic facts as ConsolidationFacts."""
+def _load_facts(collection: str, qdrant_url: str):
     from src.memory.tiered.semantic import SemanticStore
     from src.consolidation.flywheel import ConsolidationFact
 
@@ -34,7 +33,38 @@ def _facts_from_semantic(collection: str, qdrant_url: str):
             recalls=f.recalls,
             session_ids=tuple(f.session_ids),
         ))
-    return facts
+    return store, facts
+
+
+def _writeback(store, facts, report) -> None:
+    """Upsert all mutated facts; delete archived ones from the index."""
+    from src.memory.tiered.semantic import Fact
+    from qdrant_client.models import PointIdsList
+
+    archived_ids = set(report.archived)
+
+    # Delete archived facts first
+    if archived_ids:
+        store._qdrant.delete(
+            store.collection,
+            points_selector=PointIdsList(points=list(archived_ids)),
+        )
+        logger.info("Deleted %d archived facts", len(archived_ids))
+
+    # Upsert remaining facts with updated metadata
+    for cf in facts:
+        if cf.id in archived_ids:
+            continue
+        store._upsert(Fact(
+            id=cf.id,
+            text=cf.text,
+            vec=cf.vec,
+            confidence=cf.confidence,
+            uses=cf.uses,
+            success_uses=cf.success_uses,
+            recalls=cf.recalls,
+            session_ids=list(cf.session_ids),
+        ))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     from src.consolidation.flywheel import run_consolidation
 
     logger.info("Loading facts from collection '%s'…", args.collection)
-    facts = _facts_from_semantic(args.collection, args.qdrant_url)
+    store, facts = _load_facts(args.collection, args.qdrant_url)
     logger.info("Loaded %d facts", len(facts))
 
     if not facts:
@@ -70,7 +100,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         logger.info("Dry-run: no changes persisted.")
     else:
-        logger.info("Promoted IDs: %s", report.promoted or "(none)")
+        _writeback(store, facts, report)
+        logger.info(
+            "Write-back complete. Promoted IDs: %s", report.promoted or "(none)"
+        )
 
     return 0
 

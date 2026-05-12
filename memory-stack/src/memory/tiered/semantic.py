@@ -86,9 +86,19 @@ class SemanticStore:
                                          with_vectors=True, with_payload=True).points
         if hits and hits[0].score >= self.DEDUP_THRESHOLD:
             survivor = self._to_fact(hits[0])
-            merged = sorted(set(survivor.sources) | set(fact.sources))
-            if merged != sorted(survivor.sources):
-                survivor.sources = merged
+            new_sources = sorted(set(survivor.sources) | set(fact.sources))
+            new_sessions = sorted(set(survivor.session_ids) | set(fact.session_ids))
+            changed = (
+                new_sources != sorted(survivor.sources)
+                or new_sessions != sorted(survivor.session_ids)
+                or fact.uses or fact.success_uses or fact.recalls
+            )
+            if changed:
+                survivor.sources = new_sources
+                survivor.session_ids = new_sessions
+                survivor.uses += fact.uses
+                survivor.success_uses += fact.success_uses
+                survivor.recalls += fact.recalls
                 self._upsert(survivor)
             return False
         self._upsert(fact)
