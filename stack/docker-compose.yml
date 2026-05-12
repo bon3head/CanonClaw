@@ -1,0 +1,51 @@
+services:
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: stack-litellm
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    env_file:
+      - .env
+    # DATABASE_URL inline-empty so it never leaks into Open WebUI via shared env_file
+    environment:
+      DATABASE_URL: ""
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--detailed_debug"]
+    restart: unless-stopped
+    # Required on Linux: resolves host.docker.internal → host LAN IP
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - llm-net
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: stack-openwebui
+    ports:
+      - "3000:8080"
+    volumes:
+      - openwebui_data:/app/backend/data
+    environment:
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${LITELLM_MASTER_KEY}
+      WEBUI_SECRET_KEY: ${OPENWEBUI_SECRET_KEY}
+      ENABLE_FORWARD_USER_INFO_HEADERS: "True"
+      OLLAMA_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      - litellm
+    # Required on Linux: needed for SearXNG URL resolution to host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - llm-net
+
+volumes:
+  openwebui_data:
+
+networks:
+  llm-net:
+    external: true
+    name: memory-stack_llm-net

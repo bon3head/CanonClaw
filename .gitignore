@@ -1,0 +1,8 @@
+stack/.env
+
+# PaperCoder outputs — regenerable via scripts/paper2code_generate.sh
+papers/agentic-stack/generated/*_repo/
+papers/agentic-stack/generated/_logs/
+
+__pycache__/
+*.pyc
