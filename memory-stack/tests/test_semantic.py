@@ -52,3 +52,39 @@ def test_add_keeps_distinct_facts(store):
     assert store.add(a) is True
     assert store.add(b) is True            # orthogonal -> not a dup
     assert len(store.all_facts()) == 2
+
+
+# ── consolidation metadata round-trip ────────────────────────────────────────
+
+def test_fact_persists_consolidation_metadata(store):
+    """uses, success_uses, recalls, session_ids must survive an upsert/load round-trip."""
+    fid = str(uuid.uuid4())
+    f = Fact(
+        id=fid,
+        text="Python is great",
+        vec=[1.0, 0.0, 0.0, 0.0],
+        uses=5,
+        success_uses=3,
+        recalls=2,
+        session_ids=["s1", "s2", "s3"],
+    )
+    store.add(f)
+    loaded = store.all_facts()
+    assert len(loaded) == 1
+    r = loaded[0]
+    assert r.uses == 5
+    assert r.success_uses == 3
+    assert r.recalls == 2
+    assert sorted(r.session_ids) == ["s1", "s2", "s3"]
+
+
+def test_fact_defaults_to_zero_metadata(store):
+    """Existing facts without metadata fields load as zeros/empty."""
+    f = Fact(id=str(uuid.uuid4()), text="old fact", vec=[0.0, 1.0, 0.0, 0.0])
+    store.add(f)
+    loaded = store.all_facts()
+    r = loaded[0]
+    assert r.uses == 0
+    assert r.success_uses == 0
+    assert r.recalls == 0
+    assert r.session_ids == []

@@ -23,6 +23,12 @@ class Fact:
     vec: list[float]
     sources: list[str] = field(default_factory=list)   # episodic-entry ids this was distilled from
     confidence: float = 1.0
+    # Consolidation flywheel metadata — persisted so re-consolidation passes
+    # can reconstruct full ConsolidationFact objects without losing history.
+    uses: int = 0
+    success_uses: int = 0
+    recalls: int = 0
+    session_ids: list[str] = field(default_factory=list)
 
 
 class SemanticStore:
@@ -49,13 +55,30 @@ class SemanticStore:
     @staticmethod
     def _to_fact(pt) -> Fact:
         p = pt.payload or {}
-        return Fact(id=pt.id, text=p.get("text", ""), vec=list(pt.vector or []),
-                    sources=list(p.get("sources", [])), confidence=p.get("confidence", 1.0))
+        return Fact(
+            id=pt.id,
+            text=p.get("text", ""),
+            vec=list(pt.vector or []),
+            sources=list(p.get("sources", [])),
+            confidence=p.get("confidence", 1.0),
+            uses=p.get("uses", 0),
+            success_uses=p.get("success_uses", 0),
+            recalls=p.get("recalls", 0),
+            session_ids=list(p.get("session_ids", [])),
+        )
 
     def _upsert(self, fact: Fact) -> None:
         self._qdrant.upsert(self.collection, points=[PointStruct(
             id=fact.id, vector=fact.vec,
-            payload={"text": fact.text, "sources": list(fact.sources), "confidence": fact.confidence},
+            payload={
+                "text": fact.text,
+                "sources": list(fact.sources),
+                "confidence": fact.confidence,
+                "uses": fact.uses,
+                "success_uses": fact.success_uses,
+                "recalls": fact.recalls,
+                "session_ids": list(fact.session_ids),
+            },
         )])
 
     def add(self, fact: Fact) -> bool:

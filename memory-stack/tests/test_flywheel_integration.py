@@ -116,20 +116,26 @@ def test_flywheel_promotes_multi_session_facts(qdrant_client, unique_suffix):
 
 
 def test_flywheel_no_promotion_below_session_threshold():
-    """Facts from only 2 distinct sessions must NOT be promoted (threshold=3)."""
+    """Cluster spanning only 2 distinct sessions must NOT be promoted (threshold=3).
+
+    Each fact carries one session tag — the flywheel unions them across the cluster.
+    With 3 facts: session_A, session_A, session_B → union = {A, B} (size 2) → no promote.
+    This mirrors how real data arrives: one session_id per fact, not a pre-merged tuple.
+    """
     from src.consolidation.flywheel import ConsolidationFact, run_consolidation
 
+    session_tags = [("session_A",), ("session_A",), ("session_B",)]
     facts = [
         ConsolidationFact(
             id=f"fact_{i}",
             text="same text",
             vec=_similar_vec(1),
-            session_ids=("session_A", "session_B"),  # only 2 unique
+            session_ids=sids,
         )
-        for i in range(3)
+        for i, sids in enumerate(session_tags)
     ]
 
     report = run_consolidation(facts)
     assert report.promoted == [], (
-        f"Expected no promotions for 2-session facts; got {report.promoted}"
+        f"Expected no promotions for 2-session cluster; got {report.promoted}"
     )
