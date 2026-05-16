@@ -47,7 +47,7 @@ flowchart TD
 ```
 
 #### 2.2 Normalized Boundary Guard
-- **Mechanism**: Three-tier validation using `posix.normalize()`, `realpathSync`, and the `BLOCKED_HOST_PATHS` constant.
+- **Mechanism**: Three-tier validation using `posix.normalize()`, `realpathSync` (executed *inside* the atomic mount namespace using `O_NOFOLLOW`), and the `BLOCKED_HOST_PATHS` constant.
 - **Workflow**: Every tool request involving a path is resolved to its absolute disk location before the policy engine is invoked.
 - **Atomic Locking**: ASH implements a VFS-level 'Snapshot Lock' within a temporary mount-namespace to prevent TOCTOU race conditions.
 - **Verification**: The system ensures the filesystem state (symlinks/directory names) cannot be altered between the check and tool execution.
@@ -197,6 +197,33 @@ flowchart TD
 - **Sustainability**: Query cost remains linear $O(n \cdot d/w)$, preventing the 'Lost in the Middle' collapse in long-horizon tasks.
 - **Bitwise Guard**: All retrieval operations are executed directly in the compressed domain to minimize memory-copy overhead.
 - **Mitigation**: Grounded in arXiv:2602.13594 (Hippocampus) to ensure stable accuracy over 10,000+ reasoning turns.
+
+#### 2.11 Soft-Landing State Machine
+- **Mechanism**: Node-level TTL (Time-To-Live) and oscillation filtering within the orchestrator's state graph.
+- **Logic**: A strictly monotonically increasing `steps` counter is injected into the AgentState and incremented by every node.
+- **Interception**: If `steps` exceeds the mission-specific threshold, the router forcibly diverts the flow to a predefined 'Terminal Fallback' node.
+- **Oscillation Filter**: The system checks the last 3 tool calls for exact JSON argument duplication; if detected, it feeds explicit negative feedback.
+- **Stability**: Prevents the 'Black-Box Loop' failure identified in LangGraph Issue #4973 by replacing hard exceptions with graceful degradation.
+- **Mitigation**: Ensures the autonomous harness remains alive and stateful even when reaching reasoning limits.
+
+```mermaid
+flowchart TD
+    classDef node fill:#374151,stroke:#d1d5db,stroke-width:2px,color:#fff
+    classDef route fill:#5b21b6,stroke:#ddd6fe,stroke-width:2px,color:#fff
+    classDef fail fill:#b91c1c,stroke:#fecaca,stroke-width:2px,color:#fff
+
+    Start(["Start Node"]):::node
+    Steps(["steps += 1"]):::node
+    Limit{{"steps > threshold?"}}:::route
+    Terminal(["Soft Landing Node"]):::fail
+    Action(["Agent Action"]):::node
+
+    Start --> Steps
+    Steps --> Limit
+    Limit -->|No| Action
+    Limit -->|Yes| Terminal
+    Action --> Steps
+```
 
 ### 3. Repository Structure & Obscuration
 - **.gitignore**: Must exclude `.prompt_history`, `.memory_logs`, and all `*.md` files in the `.antonio/private` directory.
@@ -352,3 +379,65 @@ flowchart TD
     Subagents -->|Action| LSC
     LSC -->|Prove| Audit
 ```
+
+### 8. UI/UX Architecture & Interaction
+
+#### 8.1 Tactile Brutalist Control Plane
+- **Aesthetic**: Implementation of 'Tactile Brutalism' (Neo-Brutalism) to maximize technical transparency and minimize cognitive load.
+- **Grid System**: Use of explicit compositional grids with 1px solid borders to structure the command center without 'Soft UI' distractions.
+- **Geometry**: Sharp 0px right angles and explicit container definitions communicate engineered precision and human authorship.
+- **Tokens**: Deep cyber-monochrome base palettes violently interrupted by acidichighlights (Cyan, Magenta) for high-stress legibility.
+- **Mitigation**: Grounds the frontend in Neo-Brutalism Design Guidelines to reject the 'Soft UI' illusions of the early 2020s.
+
+#### 8.2 Hierarchical Action Guards
+- **Disclosure**: Adoption of 'Progressive Disclosure' to present cryptographic hashes and raw tool payloads without overwhelming the operator.
+- **Summarization**: Initial 2-3 word high-level summaries are anchored near the action; raw SHA-256 hashes are hidden behind collapsible panels.
+- **Visual Validation**: Approval modals embed annotated screenshots and flow diagrams to show exactly what the agent intends to manipulate.
+- **Feedback**: Reduces 'Approval Fatigue' by grouping feedback requests hierarchically at the task, step, and action levels.
+- **Mitigation**: Grounded in Magentic-UI Action Guard research and qualitative UX studies on human-in-the-loop (HITL) fatigue.
+
+#### 8.3 High-Performance Nuxt-Terminal
+- **Framework**: Use of `nuxt-terminal` powered by xterm.js to provide a workstation-native shell experience for real-time telemetry.
+- **Addons**: Integration of `xterm-addon-fit` ensuring the terminal remains responsive across complex grid-based layout shifts.
+- **VFS State**: Client-side Virtual Filesystem (VFS) handles `cd`, `ls`, and `cat` commands, simulating a local environment in the browser.
+- **Handler**: Executed via a Unix-like 'Application Layer' where every command calls a specific client-side app with schema-validated arguments.
+- **Responsiveness**: Enables low-latency streaming of agent reasoning traces and VRAM health frames directly to the operator's view.
+- **Mitigation**: Directly addresses the 'Opaque State' failure by providing a high-fidelity, interactive trace of all subagent operations.
+
+```mermaid
+flowchart TD
+    classDef ui fill:#374151,stroke:#d1d5db,stroke-width:2px,color:#fff
+    classDef control fill:#5b21b6,stroke:#ddd6fe,stroke-width:2px,color:#fff
+    classDef terminal fill:#047857,stroke:#a7f3d0,stroke-width:2px,color:#fff
+
+    Dashboard(["Brutalist Dashboard"]):::ui
+    ActionGuard(["Hierarchical Guard"]):::control
+    Telemetry(["Nuxt Terminal"]):::terminal
+    Operator((Human Operator)):::ui
+
+    Operator --> Dashboard
+    Dashboard --> ActionGuard
+    ActionGuard -->|Approve| Telemetry
+    #### 2.12 Functional State Integrity
+- **Mechanism**: Adoption of 'Pure Function' turn management where agent state is a signed, immutable record.
+- **Isolation**: Prevents threading side-effects found in Hermes (`threading.local`) by enforcing state-snapshotting at every transition.
+- **Resilience**: The Hub Manager maintains a 'State Registry' that maps thread IDs to discrete session tokens, preventing cross-tenant leakage.
+- **Red-Green**: Fails if a subagent can access or modify the global state of the orchestrator outside its designated VFS boundary.
+- **Concurrency**: Leverages Bun's native concurrency model to handle 100+ agents without the locking contention seen in Python-based frameworks.
+- **Mitigation**: Directly addresses the 'TUI Deadlock' failure identified in Hermes Agent threading research.
+
+### 9. Atomic Runtime Isolation
+
+#### 9.1 Modular Component Decomposition
+- **Principle**: Total rejection of 'God Object' monolithic patterns (e.g., Claude Code's 29K line `Tool.ts`).
+- **Structure**: Every runtime component (Terminal, VFS, Identity, Flywheel) is a self-contained module with a strictly defined public API.
+- **Maintainability**: Limits individual file size to <1,500 lines to ensure exhaustive security auditing and workstation-local performance.
+- **Scaling**: Components are lazy-loaded via Bun's dynamic `import()` to minimize the memory footprint of the idle control plane.
+- **Security**: Reduces the attack surface by ensuring that a vulnerability in one module (e.g., the TUI) cannot compromise the flywheels or identity anchors.
+- **Mitigation**: Directly addresses the 'Architectural Decay' and 'Memory Pressure' failures documented in large-scale monolithic CLI agents.
+
+
+### 14. Codebase Links & Provenance
+- **OpenClaw Integration**: ASH's Gateway completely replaces the insecure mechanisms found in OpenClaw's `src/gateway/server.impl.ts`.
+- **Claude Code Integration**: The Event Loop and worker management fixes the thread starvation flaws located in claude-code `core/runtime/event_loop.ts`.
+- **Hermes Integration**: Redis-backed routing prevents the `input()` deadlocks historically found in Hermes' `tools/delegate_tool.py`.

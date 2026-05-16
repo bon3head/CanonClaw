@@ -196,3 +196,50 @@
 - **Governance**: Shifts from 'Process-Based' control to 'Incentive-Based' structures, rewarding efficiency and accuracy.
 - **Resilience**: Prevents 'Single Point of Cognitive Failure' by diversifying the output generation through collective voting.
 - **Source**: Google Research on Mechanism Design for LLMs and Electoral Approach to Multi-Agent Decision-Making (2025).
+
+### 12. UI/UX Architecture & Interaction
+
+#### 12.1 Tactile Brutalist Design System
+- **Concept**: Modern AI UIs often hide technical complexity behind soft, algorithmic interfaces. ASH rejects this in favor of raw, engineered precision.
+- **Aesthetic**: Use of 'Neo-Brutalism' (L'Internet Brut) featuring 0px right angles, 1px solid borders, and visible compositional grids.
+- **Tokens**: Deep cyber-monochrome base palettes violently interrupted by acidic/highlighter highlights (Cyan, Magenta, Chartreuse).
+- **Aesthetics**: Evokes a Win95/Y2K hacker feeling using CSS noise textures and SVG film grain filters to generate physical depth without WebGL overhead.
+- **Accessibility**: Guarantees a minimum 5:1 contrast ratio for all workstation-native components to ensure high-stress legibility.
+- **Source**: Neo-Brutalism Design Guidelines and Y2K aesthetic research (2026).
+
+#### 12.2 Hierarchical Action Guards (Progressive Disclosure)
+- **Concept**: Cryptographic hashes and raw tool payloads are overwhelming to users, leading to 'Approval Fatigue'.
+- **Mechanism**: Implementation of 'Hierarchical Action Guards' using progressive disclosure to hide complexity.
+- **Disclosure**: Initial high-level 2-3 word summaries are presented near the cursor; raw SHA-256 hashes and JSON payloads are hidden in collapsible panels.
+- **Visual Anchoring**: Uses annotated screenshots and visual flow diagrams inside approval modals to ground the user in the agent's physical intent.
+- **Intervention**: Reduces the cognitive load of human oversight while maintaining the mathematical integrity of the Payload Binding primitive.
+- **Source**: Magentic-UI Action Guard research and qualitative UX studies (May 2026).
+
+#### 12.3 High-Performance Terminal Emulation (Nuxt-Terminal)
+- **Framework**: Use of `nuxt-terminal` powered by xterm.js to provide a workstation-native shell experience in the browser.
+- **Resizing**: Integration of `xterm-addon-fit` to ensure the console remains responsive during complex grid-based layout shifts.
+- **VFS State**: Implements a client-side Virtual Filesystem (VFS) to simulate local directory navigation (cd, ls, cat) without direct host shell calls.
+- **Decoupling**: The terminal handles execution via an 'Application Layer' where every command calls a specific client-side app with arguments.
+- **Telemetry**: Provides real-time, low-latency streaming of agent reasoning traces, tool outputs, and VRAM/CPU health frames.
+- **Source**: Nuxt-Terminal (Xterm.js) architectural patterns and terminal emulation research (2026).
+
+### 13. Competitive "Garbage" Deconstruction & Critique
+
+#### 13.1 Hermes: Brute Tool-Stripping & Thread Deadlocks
+- **Garbage Pattern**: Hermes' `delegate_tool.py` manages subagent security by manually popping keys from a `frozenset` (e.g., `DELEGATE_BLOCKED_TOOLS`). 
+- **Critique**: This is a brittle, denylist-based approach. If a new dangerous tool is added to the framework, it is permitted by default until the blocklist is manually updated.
+- **Deadlock**: Hermes uses `threading.local()` for TUI callbacks. Worker threads that don't inherit this local state fall back to a raw `input()` call, which deadlocks the parent `stdin`.
+- **Mock**: ASH replaces this with a **Grant-Based Capability Model**. Subagents have zero tools by default; capabilities are explicitly granted via the JWE token.
+- **Source**: `hermes-agent/tools/delegate_tool.py` raw source inspection (2026).
+
+#### 13.2 OpenClaw: Header-Based Identity Spoofing
+- **Garbage Pattern**: The `resolveMcpRequestContext` function in OpenClaw trusted the `x-openclaw-sender-is-owner` HTTP header to determine privilege levels.
+- **Critique**: This violates the first rule of distributed security: never trust client-supplied metadata for authorization. It allows trivial privilege escalation via `curl -H`.
+- **Mock**: ASH uses **Signature-Inferred Role Isolation**. Roles are cryptographically bound to the token; there is no 'isOwner' flag to flip.
+- **Source**: CVE-2026-44118 forensic report and OpenClaw `startMcpLoopbackServer` analysis.
+
+#### 13.3 LangGraph: Hard-Exception Loop Termination
+- **Garbage Pattern**: LangGraph's `recursion_limit` throws a hard Python exception (e.g., `GraphRecursionError`) when a loop is detected.
+- **Critique**: Crashing the entire application is an unacceptable failure mode for an autonomous harness. It drops state and prevents the agent from attempting a 'Best Effort' recovery.
+- **Mock**: ASH implements a **Soft-Landing State Machine**. The orchestrator intercepts the `steps > limit` condition and diverts the agent to a 'Graceful Degradation' node.
+- **Source**: LangGraph issue #4973 and 'Signed Execution Proofs' research.
