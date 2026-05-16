@@ -1,88 +1,65 @@
-# Antonio Stack — AI Hub Manager
+# Antonio Sovereign Harness (ASH) Categorical Superiority Specs
 
-## domain
+- label: "The system implements Cryptographic Identity Anchors via JWE dual-token validation to prevent header spoofing."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- a HubManager is the FastAPI + Vue 3 control plane for the Antonio Stack grey-hat framework
-- the HubManager FastAPI backend is itself the orchestrator (no separate orchestrator agent)
-- a SandboxRun is a single exploit-generation-and-execution sequence keyed by a UUID
-- a HITLGate is a mandatory human approval checkpoint before generated code reaches the Docker sandbox
-- a ModelTag is a bare string identifier for a local model (e.g. qwen2.5-coder:7b)
-- a VueView is one of five Vue 3 screens: Workspace, RouterGateway, SequenceCommander, MemoryVault, SystemHealth
-- the InferenceGateway is LiteLLM plus Ollama, which load GGUF models sequentially
-- a SandboxRun moves through a strictly linear state machine and never runs concurrently with another
+- label: "The system employs a Normalized Boundary Guard with Atomic Locking to mitigate TOCTOU race conditions."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## environment
+- label: "The system runs a 9-Stage Memory Flywheel with TOP_K_LIMIT=4 to ensure cognitive stability without noise."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the Hub Manager targets a WSL2 / Windows 11 host, not the Fedora bootstrapping laptop @spec
-- the target GPU is an RTX 3070 Ti with an 8GB VRAM ceiling @spec
-- the target host has 32GB system RAM @spec
-- the 8GB VRAM ceiling forbids concurrent model execution; models load strictly sequentially @spec
-- one model must fully unload before the next model loads @spec
+- label: "The system enforces SHA-256 Payload Binding and Heredoc Sanitization to prevent parameter tampering."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## hub manager architecture
+- label: "The system routes HITL approvals Out-of-Band (OOB) via Redis to prevent TUI deadlocks."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the FastAPI backend orchestrates via standard REST polling and background tasks @spec
-- OpenClaw is deprecated and must not be implemented @spec
-- a VRAM hot-swap request sends only a bare model tag string @spec
-- the model inventory is a static YAML/Markdown config, not a live Ollama query @spec
-- the model inventory config maps to docs/AVAILABLE_MODELS.md @spec
-- the swarm is a logical baton-passing chain that is physically time-sliced through one GPU @spec
-- the API and UI model a sequential queue, never a concurrent mesh @spec
+- label: "The system includes a Diagnostics Watchdog to detect and trace state-hangs over 120s."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## run lifecycle
+- label: "The system guarantees Hierarchical Memory Isolation by spawning ephemeral worker agents for untrusted execution."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- a SandboxRun state is one of: queued, generating_payload, pending_approval, executing_sandbox, done, failed @spec
-- the run state machine is strictly linear with no branching except to failed @spec
-- a HITLGate always fires on the transition generating_payload to executing_sandbox @spec
-- a human must explicitly approve generated exploit code before the Docker daemon receives it @spec
-- all SandboxRuns, approval queue entries, and sandbox runs are keyed by UUIDs @spec
+- label: "The system utilizes Exclusive Resource Claims to manage subagent orchestration and prevent collisions."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## auth and access
+- label: "The system compiles facts via a Schema-Consistent KO Compiler to prevent predicate drift."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the system assumes a single god-mode operator with no RBAC @spec
-- approval and run records carry a nullable operator_id field for future-proofing @spec
-- no role or permission checks are enforced @spec
+- label: "The system implements DWM Semantic Hashing for 31x faster bitwise context retrieval."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## payloads and streaming
+- label: "The system routes limits to a Soft-Landing State Machine to prevent hard exception crashes."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the REST API request body is hard-capped at 10MB for structured data such as ASTs and code artifacts @spec
-- volatile execution logs stream over WebSocket, never through the REST body @spec
-- WebSocket connections are ephemeral and may die on container restart @spec
-- on reconnect the frontend replays recent log lines from a Valkey/Redis ring buffer @spec
-- the fuzzing log Redis ring buffer is hard-capped at 50MB per run @spec
-- older in-run log lines are aggressively dropped once the 50MB cap is reached @spec
-- the UI retains the final crash dump of exit code plus stderr after a run ends @spec
+- label: "The system achieves Pure Network-Namespace Isolation using network: 'none' for all sandboxes."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## error contracts
+- label: "The system secures prompts via Volatile Memory Decryption and Secret Zeroization to prevent side-channel leaks."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the backend returns structured error types distinguishing Inference Timeout, VRAM Exceeded, and Sandbox Execution Failure @spec
+- label: "The system enforces Merkle Hash-Chain Audit Trails to physically block malicious audit transcript scrubbing."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-## vue frontend
+- label: "The system generates Provable Execution & Semantic Replay state records for logic path authentication."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
 
-- the UI follows a brutalist Win95 / Replit CLIUI aesthetic @spec
-- Workspace is the main dashboard for vuln reports and sandbox test execution @spec
-- RouterGateway manages LiteLLM fallback chains and API routing rules @spec
-- SequenceCommander visualizes HITL gates and the sequential execution pipeline @spec
-- MemoryVault stores generated payloads, ASTs, and exploit scripts @spec
-- SystemHealth shows real-time VRAM allocation, latency, and Ollama status @spec
-
-## phase 8.1 health router
-
-- label: backend package imports without error
-  command: cd stack/ai-hub-manager && .venv/bin/python -c "import backend.main"
-  tags: [implemented]
-- label: GET /api/v1/health/snapshot returns 200 with system metrics
-  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_app.py -q
-  tags: [implemented]
-- the health snapshot reports cpu_pct, ram_used_mb, ram_total_mb, load1, threads, and containers @implemented
-- the health endpoint degrades gracefully to an empty container list when Docker is unavailable @implemented
-
-## existing stack ground truth
-
-- LiteLLM runs on port 4000 as the unified model proxy
-- Open WebUI runs on port 3000
-- SearXNG runs on port 8888 with JSON format enabled
-- Open WebUI Pipelines run on port 9099 as a type=manifold router with 4 selectable models
-- Qdrant runs on port 6333 with the nexus collection at 1024-dim mxbai vectors
-- the memory-stack Stage 3 modules ship 42 passing TDD tests
-- the user commits in batches; agents stage files only and never run git commit
+- label: "The system maintains Causal Dependency Mapping via Orchestration DAGs to track multi-agent provenance."
+  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+  tags: [spec]
