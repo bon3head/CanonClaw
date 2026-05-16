@@ -1,0 +1,33 @@
+[project]
+name = "ai-hub-manager"
+version = "0.1.0"
+description = "Antonio Stack AI Hub Manager — FastAPI + Vue 3 control center"
+requires-python = ">=3.11"
+
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "websockets",
+    "httpx>=0.27",
+    "redis[asyncio]>=5.0",
+    "qdrant-client>=1.12",
+    "psutil>=5.9",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+    "fakeredis[aioredis]>=2.21",
+    "respx>=0.21",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["backend", "backend.routers"]
