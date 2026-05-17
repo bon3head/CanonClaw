@@ -5,16 +5,25 @@ export function parseVaultFile(content: string): VaultMetadata {
     throw new Error("SUBSTANTIALITY_INVARIANT_VIOLATION");
   }
   
-  const idMatch = content.match(/ID:\s*(\w+)/);
-  const statusMatch = content.match(/Status:\s*(\w+)/);
+  // Minimal regex extraction of fact_id and status from hypothetical Markdown
+  const idMatch = content.match(/ID:\s*(\w+)/i);
+  const statusMatch = content.match(/Status:\s*(spec|implemented)/i);
   
+  const tddProofMatch = content.match(/TDD Proof:\s*([\s\S]*?)(?=Adversarial Audit:|$)/i);
+  const auditMatch = content.match(/Adversarial Audit:\s*([\s\S]*?)(?=Verification Token:|$)/i);
+  const tokenMatch = content.match(/Verification Token:\s*([a-f0-9]+)/i);
+
   if (!idMatch) throw new Error("MISSING_FACT_ID");
   
   return {
     fact_id: idMatch[1],
     label: "Placeholder",
     last_updated: new Date().toISOString(),
-    status: statusMatch ? statusMatch[1] as any : 'spec',
-    pillars: { tdd_proof: "", adversarial_audit: "", verification_token: "" }
+    status: statusMatch ? statusMatch[1].toLowerCase() as 'spec' | 'implemented' : 'spec',
+    pillars: { 
+      tdd_proof: tddProofMatch ? tddProofMatch[1].trim() : "", 
+      adversarial_audit: auditMatch ? auditMatch[1].trim() : "", 
+      verification_token: tokenMatch ? tokenMatch[1].trim() : "" 
+    }
   };
 }
