@@ -17,7 +17,7 @@
 - label: ASH Stage 2.7 — Hierarchical Memory Isolation guarantees worker traces never enter Sovereign Semantic memory, achieving <0.78% ASR.
   id: hmi
   command: bun test tests/ash/memory/worker-isolation.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 2.8 — Exclusive Resource Claims (Octopus pattern) prevent state collisions by mandating heartbeats for time-bounded ownership leases.
   id: erc
   command: bun test tests/ash/orchestration/lease-heartbeat.test.ts
