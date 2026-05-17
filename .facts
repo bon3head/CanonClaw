@@ -1,3 +1,63 @@
+- label: ASH Stage 2.9 — KO Compiler enforces deterministic (S,P,O) extraction using an immutable snake_case ontology to prevent predicate drift.
+  id: k0c
+  command: bun test tests/ash/ko-compiler/ontology-enforcement.test.ts
+  tags: [implemented]
+- label: ASH Stage 2.10 — DWM Hashing implements bitwise semantic retrieval over binary signatures to maintain O(n) scaling for 10,000+ facts.
+  id: dwm
+  command: bun test tests/ash/memory/dwm-scaling.test.ts
+  tags: [spec]
+- label: ASH Stage 2.11 — Soft-Landing State Machine diverts execution to Terminal Fallback nodes when monotonic step counters exceed mission-specific TTL.
+  id: sls
+  command: bun test tests/ash/orchestration/step-ttl.test.ts
+  tags: [spec]
+- label: ASH Stage 2.6 — Diagnostics Watchdog forces context unloading and state-dumping if a subagent hangs >120s without a heartbeat.
+  id: dwt
+  command: bun test tests/ash/diagnostics/watchdog-force-unload.test.ts
+  tags: [implemented]
+- label: ASH Stage 2.7 — Hierarchical Memory Isolation guarantees worker traces never enter Sovereign Semantic memory, achieving <0.78% ASR.
+  id: hmi
+  command: bun test tests/ash/memory/worker-isolation.test.ts
+  tags: [spec]
+- label: ASH Stage 2.8 — Exclusive Resource Claims (Octopus pattern) prevent state collisions by mandating heartbeats for time-bounded ownership leases.
+  id: erc
+  command: bun test tests/ash/orchestration/lease-heartbeat.test.ts
+  tags: [implemented]
+- label: ASH Stage 6.1 — Merkle Hash-Chain Audit Trails physically block record reordering by storing the chain head in the OS-native keychain.
+  id: mhc
+  command: bun test tests/ash/audit/merkle-integrity.test.ts
+  tags: [spec]
+- label: ASH Stage 6.2 — Provable Execution generates signed execution records that enable bit-perfect semantic replay of logic paths post-crash.
+  id: pes
+  command: bun test tests/ash/audit/semantic-replay.test.ts
+  tags: [spec]
+- label: ASH Stage 6.3 — Causal Dependency Mapping identifies coordinating 'role-creep' by tracking signed decision provenance in orchestration DAGs.
+  id: cdm
+  command: bun test tests/ash/audit/causal-drift.test.ts
+  tags: [spec]
+- label: ASH Stage 3.0 — AI Footprint Obscuration hides the 'Antonio' identity by storing system prompts as non-standard binary blobs encrypted via JWE.
+  id: afo
+  command: bun test tests/ash/security/prompt-obscuration.test.ts
+  tags: [spec]
+- label: ASH Stage 4.1 — Network Namespace isolation collapsed to 'network: none' prevents side-channel token exfiltration to external C2 nodes.
+  id: nls
+  command: bun test tests/ash/security/namespace-isolation.test.ts
+  tags: [spec]
+- label: ASH Stage 5.1 — Zeroizing<String> protocols mandate constant-time memory erasure of plaintext prompts immediately after LLM ingestion.
+  id: zrs
+  command: bun test tests/ash/security/memory-zeroization.test.ts
+  tags: [spec]
+- label: ASH Stage 7.1 — Agent ELO Routing (K=32) prioritizes expert models for high-risk exploit generation based on verifiable historical success.
+  id: elo
+  command: bun test tests/ash/orchestration/elo-matching.test.ts
+  tags: [spec]
+- label: ASH Stage 7.2 — Decentralized (Localized) Consensus uses ISRaft to achieve subgroup state agreement without central Hub bottlenecks.
+  id: dlc
+  command: bun test tests/ash/orchestration/localized-consensus.test.ts
+  tags: [spec]
+- label: ASH Stage 8.1 — Tactile Brutalist Control Plane enforces 1px sharp-grid geometry to ensure absolute technical transparency for the operator.
+  id: tbc
+  command: bun test tests/ash/ui/brutalist-geometry.test.ts
+  tags: [spec]
 # Antonio Stack — AI Hub Manager
 
 ## domain
