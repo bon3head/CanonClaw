@@ -1,50 +1,75 @@
-# ASH TDD Loop Primer — Live Execution Status
+# ASH Primer — Contract Enforcement Engine, Phase 1 Execution
 
-## ARCHITECTURAL BASELINE (TRUTHFULLY VERIFIED)
-- **Hub Manager (Python)**: 71/71 PASS.
-- **Competitor Knowledge**: 76KB Knowledge Base (42 cycles) verified.
-- **Agentic Contract**: "Loom & Sentinel" Active. `tests/ash/contract/fact_integrity.test.ts` is GREEN.
-- **System Status**: All tests passing (202 pass / 0 fail).
+## MISSION
+Executing the **Agentic Contract Enforcement Engine — Phase 1** plan via the
+superpowers:subagent-driven-development skill (fan-out implementers + paired
+spec & code-quality reviewers, per user mandate).
 
-## ASH CORE PROGRESS (86/218 facts @implemented)
-- **Downgraded (Contract Violation)**: `cdm` and `afo` returned to `@spec` because they were promoted against a failing test without witnessed audit/token proof.
-- **Implemented Foundation**: k0c, dwt, erc, dwm, sls, hmi (✓ 100+ tests GREEN).
+- **Plan:** `docs/superpowers/plans/2026-05-17-contract-enforcement-phase1.md` (10 tasks)
+- **Spec:** `docs/superpowers/specs/2026-05-17-agentic-contract-enforcement-engine-design.md`
+- **Manual (authoritative):** `docs/docs/AGENTIC_CONTRACT_MANUAL.md`
+- **Branch:** `stage3-hub-manager`. Commit allowed; **push DENIED** (global settings).
+- `docs/` is gitignored (global `~/.gitignore_global`) — plan/spec live on disk, uncommitted.
 
-## CRITICAL GATES (@SPEC)
+## THE 3 PILLARS (fact promotion gate — see memory feedback-three-pillars)
+1. TDD Proof — watched RED→GREEN, verbatim `bun test` stdout.
+2. Adversarial Audit — Claude line-level code review + NLM theoretical/SOTA.
+3. Verification Token — Ed25519 sig over evidenceDigest, verified vs `loom.pub`.
+Facts = process-control guardrails, NOT production logic. Zero external deps.
 
+## COMMITS THIS PHASE (on stage3-hub-manager)
+- b929746 fix(audit): DagNode freeze (pre-Phase-1)
+- b3cace9 T1 types  | d63332f T1 doc polish
+- 1a9a884 T2 evidence | c7e2da5 T3 crypto | c114df0 T5 tdd-runner | 3862360 T6 vault-parser
 
-### Task 6 (cdm) — Causal Dependency Mapping
-- **Status**: RETURNED TO @SPEC.
-- **Fix**: Empty-scope bug resolved by Claude (05-17).
-- **Mandate**: Must undergo fresh Adversarial Review and Verification before promotion.
+## WAVE 1 STATUS — Tasks 1,2,3,5,6 implemented + committed; reviews done
+Scoped tests GREEN: 17/17 contract tests pass (types1+evidence3+crypto5+tdd-runner3+vault-parser5).
 
-### Task 7 (afo) — AI Footprint Obscuration
-- **Status**: RETURNED TO @SPEC.
-- **Mandate**: Skeptical audit required for `zeroizeMemory()` JIT optimization.
+| Task | File | Spec review | Code-quality review | Outstanding fix |
+|---|---|---|---|---|
+| T1 types | contract/types.ts | OK | issues addressed (d63332f) | none — DONE |
+| T2 evidence | contract/evidence.ts | OK | APPROVED | optional: ambiguity-test comment, pinned-vector test |
+| T3 crypto | contract/crypto.ts | OK | APPROVED w/ fix | **signDigest must validate digestHex is even-length hex** (Important) |
+| T5 tdd-runner | contract/tdd-runner.ts | OK | CHANGES REQUESTED | **I-1 unclosed quote -> throw/report (silent malformed token); I-2 capture stderr into TddResult** |
+| T6 vault-parser | contract/vault-parser.ts | mostly | CHANGES REQUESTED | **C1 CRITICAL: a `## ` line inside the ```text TDD fence corrupts tdd_proof silently — make requireSection fence-aware OR throw VaultSchemaError if tdd_proof is a bare fence fragment; add a test. I3: enforce ```text fence is mandatory** |
 
-### Task 8 (nls) — Network Isolation
-- **Status**: @SPEC (FIX REQUIRED).
-- **Mandate**: Implement physical `bwrap` enforcement.
+## IMMEDIATE NEXT ACTIONS (resume here)
+1. **Dispatch fix subagents** for T3, T5, T6 (reuse implementer agents via SendMessage):
+   - T3 implementer `a93f0dc7e040a1a63` — add digestHex hex-validation guard to signDigest + a test.
+   - T5 implementer `aa335aae14593c839` — fix I-1 (unclosed quote) + I-2 (stderr capture; add `stderr` to TddResult) + edge-case tests.
+   - T6 implementer `a45f3880a85e90e7b` — fix C1 (fence-aware section extraction / bare-fence guard) + I3 + add `## `-in-fence test.
+   Each fix: commit, then RE-REVIEW with the same code-quality reviewer.
+2. After T3/T5/T6 re-reviewed clean -> **Wave 2** (fan out, all deps now met):
+   - **T4** loom-key.ts + scripts/contract-keygen.ts + .gitignore (`.contract/`) — depends T3. Includes one-time real keygen: `ASH_LOOM_PASSPHRASE="$(openssl rand -hex 16)" bun scripts/contract-keygen.ts` -> commits `src/ash-core/contract/loom.pub`.
+   - **T7** vault-writer.ts — depends T6.
+   - **T9** sentinel.ts + rewrite tests/ash/contract/sentinel.test.ts — depends T6.
+   (T4, T7, T9 are disjoint files -> safe to parallelize.)
+3. **T8** supervisor.ts (signEvidence + authorizePromotion) — depends T2,3,4,6. After Wave 2.
+4. **T10** engine-roundtrip.test.ts + full `bun test tests/ash` must be GREEN (203 prior + new).
+5. Final code-review subagent over the whole Phase 1 implementation.
 
-### Task 9 (zrs) — Zeroizing Strings
-- **Status**: @SPEC (REFACTOR REQUIRED).
-- **Mandate**: Implement Uint8Array-based zeroization to prevent V8 heap leaks.
+## EXECUTION RULES
+- Fan out implementers for disjoint-file tasks; parallel implementers DO NOT run git
+  (controller commits sequentially to avoid index-lock races). Reviewers are read-only -> fully parallel.
+- Every subagent prompt MUST include: the 3 Pillars, contract context, and skill invocation
+  (implementers invoke superpowers:test-driven-development; strict RED->GREEN).
+- Each implementer runs ONLY its scoped test, never the full suite (mid-wave the suite is
+  intentionally broken until T9 rewrites the old sentinel.test.ts).
+- Reviewer found issues -> same implementer fixes -> re-review until clean. No skipping.
 
-### CMD-001 through 006 — Skill Resolution
-- **Status**: @SPEC GATES ACTIVE.
+## SUBAGENT IDS (SendMessage to continue with context)
+Implementers: T1 a3d4bb1c4f8d3e4c0 | T2 af999f90d456d2619 | T3 a93f0dc7e040a1a63 |
+T5 aa335aae14593c839 | T6 a45f3880a85e90e7b
+Reviewers: T2spec ace3d50690bd793f9 / T2qual a2e42c0afadc570a9 |
+T3spec a1701159163fe9d2d / T3qual a365aff6a543438d6 |
+T5spec ae359b8348e9be787 / T5qual a9340eec955fe2a81 |
+T6spec ab9967640c2e83cfa / T6qual a2bddb546a681ff00
 
-## MISSION: ADVERSARIAL REVIEW (RE-ALIGNED)
-- **Implementer**: Claude (Opus)
-- **Reviewer/Planner**: Gemini (Reviewer/Planner)
-- **Goal**: Skeptical audit of `cdm`, `afo`, `nls`, `zrs` + replacement of mocks with physical enforcement.
-
-## COMMANDS
-```bash
-# Run full ASH suite
-bun test tests/ash
-
-# NLM Re-Auth (LAST: 5/17 7:15PM EDT)
-nlm login --manual --file docs/AGENTcookiesFILE.txt
-```
-
-**Next Action: Proceed to Task 6 (cdm) promotion via Agentic Contract (TDD ✓ -> Audit -> Token).**
+## CONTRACT-CODE FACTS (verified earlier this session)
+- Contract enforcement was STUBBED before this work: old supervisor.ts checked a hex string,
+  never crypto-verified; vault empty (dummy.md only); 86 facts @implemented with NO vault evidence.
+- Phase 1 builds the real engine. Phase 2 = legacy 86-fact fail-closed audit (separate plan).
+  Phase 3 = Sentinel auto-revert teeth + CI promotion wiring.
+- cdm & afo were downgraded @spec correctly (committed); nls & zrs remain @spec stubs.
+- evidenceDigest uses length-prefixed encoding (uint32BE) — anti field-ambiguity.
+- Loom key: `~/.ash/loom.key` (outside repo, 0600, passphrase-encrypted); `loom.pub` committed.
