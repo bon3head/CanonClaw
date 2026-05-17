@@ -1,0 +1,31 @@
+# Static model inventory for the Antonio Stack engine.
+# The Hub Manager NEVER queries Ollama live for inventory — this file is the
+# single source of truth (mirrors docs/AVAILABLE_MODELS.md). vram_gb is the
+# approximate VRAM footprint when the model is resident on the RTX 3070 Ti.
+models:
+  - tag: Fast
+    tier: fast
+    provider: lmstudio
+    vram_gb: 4
+  - tag: Code-Fast
+    tier: code-fast
+    provider: lmstudio
+    vram_gb: 4
+  - tag: qwen2.5-coder:7b
+    tier: code-heavy
+    provider: ollama
+    vram_gb: 6
+  - tag: Expert
+    tier: expert
+    provider: openrouter
+    vram_gb: 0
+  - tag: Hydra-phi4
+    tier: hosted
+    provider: newpaltz
+    vram_gb: 0
+  # Catalogued but cannot fit the 8GB ceiling — selecting it fails fast with
+  # a vram_exceeded error rather than OOM-ing the GPU.
+  - tag: llama3:70b
+    tier: heavy
+    provider: ollama
+    vram_gb: 40

@@ -1,0 +1,90 @@
+{
+  "prompt": "what is 2+2",
+  "wall_time": 52.60270622200187,
+  "results": [
+    {
+      "model": "gpt-oss:120b",
+      "text": "",
+      "latency": 4.06531559600262,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "phi4:latest",
+      "text": "2 + 2 equals 4.",
+      "latency": 14.345438213000307,
+      "finish_reason": "stop",
+      "error": null
+    },
+    {
+      "model": "deepseek-coder-v2:16b",
+      "text": "",
+      "latency": 20.283299367001746,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "internlm2:20b",
+      "text": "",
+      "latency": 11.982984832000511,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "gemma3:27b",
+      "text": "",
+      "latency": 52.02353841600416,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "gemma3:4b",
+      "text": "2 + 2 = 4\n",
+      "latency": 29.69983144500293,
+      "finish_reason": "stop",
+      "error": null
+    },
+    {
+      "model": "gemma3:12b",
+      "text": "2 + 2 = 4\n",
+      "latency": 43.6782025049979,
+      "finish_reason": "stop",
+      "error": null
+    },
+    {
+      "model": "llama3.3:latest",
+      "text": "",
+      "latency": 21.557720707001863,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "llama3.2:1b",
+      "text": "Two plus two equals four.",
+      "latency": 6.2068128820028505,
+      "finish_reason": "stop",
+      "error": null
+    },
+    {
+      "model": "llama3.2-vision:11b",
+      "text": "",
+      "latency": 0.7692276849993505,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "deepseek-r1:70b",
+      "text": "",
+      "latency": 4.249013541993918,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    },
+    {
+      "model": "deepseek-r1:32b",
+      "text": "",
+      "latency": 20.836819750998984,
+      "finish_reason": "",
+      "error": "null response (model not loaded)"
+    }
+  ]
+}

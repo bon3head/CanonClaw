@@ -1,0 +1,21 @@
+# Routing profiles — consumed by the routing router (GET/PUT /api/v1/routing/config)
+# and the vendored SLOOptimizer. accuracy_tier is one of: best | good | fair | basic.
+profiles:
+  lmstudio_local:
+    accuracy_tier: fair
+    ttft_ms: 200
+    tpot_ms_per_token: 8
+    cost_per_1k_tokens: 0.0
+    rate_limit_rpm: 0
+  hosted_free:
+    accuracy_tier: good
+    ttft_ms: 600
+    tpot_ms_per_token: 12
+    cost_per_1k_tokens: 0.0
+    rate_limit_rpm: 20
+  hosted_paid:
+    accuracy_tier: best
+    ttft_ms: 400
+    tpot_ms_per_token: 6
+    cost_per_1k_tokens: 3.0
+    rate_limit_rpm: 1000

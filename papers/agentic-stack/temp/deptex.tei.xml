@@ -1,0 +1,955 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">DEPTEX: Organization-First Open Source Dependency Risk Monitoring</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author>
+							<persName><forename type="first">Henry</forename><surname>Ruckman-Utting</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Vrushal</forename><surname>Nedungadi</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Taiga</forename><surname>Okuma</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Letian</forename><surname>Wang</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Stephen</forename><surname>Ehebald</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<author role="corresp">
+							<persName><forename type="first">Mohammad</forename><forename type="middle">A</forename><surname>Tayebi</surname></persName>
+							<email>tayebi@sfu.ca</email>
+							<affiliation key="aff0">
+								<orgName type="department">School of Computing Science</orgName>
+								<orgName type="institution">Simon Fraser University</orgName>
+								<address>
+									<settlement>Burnaby</settlement>
+									<country key="CA">Canada</country>
+								</address>
+							</affiliation>
+						</author>
+						<title level="a" type="main">DEPTEX: Organization-First Open Source Dependency Risk Monitoring</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date/>
+						</imprint>
+					</monogr>
+					<idno type="MD5">F454DBF4E44C71A67C40D7F583403005</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.7.3" ident="GROBID" when="2026-05-11T11:22+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<textClass>
+				<keywords>
+					<term>Open Source Security</term>
+					<term>Dependency Analysis</term>
+					<term>Vulnerability Management</term>
+					<term>Organizational Security Governance</term>
+					<term>Reachability Analysis</term>
+					<term>DevSecOps</term>
+				</keywords>
+			</textClass>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p>Open-source software (OSS) dependencies introduce systemic risks that are difficult to manage at scale. Existing Software Composition Analysis (SCA) and reachability tools generate severe alert fatigue by treating risk as an intrinsic component property, ignoring semantic context and forcing enterprises into rigid compliance frameworks. We present DEPTEX, an organization-first, graph-based platform treating supply chain risk as emergent. DEPTEX introduces Execution Path Dominance (EPD), fusing Code Property Graph (CPG) slicing with Large Language Model (LLM) semantic verification to calculate a vulnerability's true operational blast radius. To handle bespoke compliance, DEPTEX abstracts governance into a programmable "As Code" engine, enabling security teams to natively enforce dynamic pull request policies, custom asset tiers, and external API integrations. By shifting from reactive scanning to contextaware governance, DEPTEX enables proactive, efficient, and aligned supply chain risk management.</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>I. INTRODUCTION</head><p>Open Source Software (OSS) is foundational to modern development, comprising the majority of shipped code in enterprise environments <ref type="bibr" target="#b34">[35]</ref>. While leveraging open-source packages accelerates delivery, it introduces systemic risks: vulnerabilities, malicious compromises, and complex license violations. The industry has responded with Software Composition Analysis (SCA) tools and advanced reachability analyzers <ref type="bibr" target="#b31">[32]</ref>, <ref type="bibr" target="#b32">[33]</ref>. These legacy tools successfully provide component-level signals, such as base severity and binary reachability, to identify flawed dependencies.</p><p>However, these signals critically lack organizational context. A vulnerability reachable via an unauthenticated, public-facing API receives the exact same severity as one in an offline background script. Consequently, engineering teams suffer from severe Type-B alert fatigue <ref type="bibr" target="#b2">[3]</ref>, <ref type="bibr" target="#b41">[42]</ref>, overwhelmed by technically reachable but operationally benign alerts.</p><p>Furthermore, real-world governance is rarely as straightforward as globally allowing or denying specific licenses. Enterprises operate under bespoke constraints-such as requiring proprietary legal approvals for packages touching payment gateways. Because legacy platforms rely on rigid checkboxes, organizations expend significant resources building custom internal "wrapper" tools just to filter noise and map alerts to their actual structure.</p><p>To address this disconnect and the systemic failures of legacy scanners-namely organizational blind spots, reactive awareness, and stakeholder disconnect-we introduce DEP-TEX, an organization-first software supply chain platform. DEPTEX posits that supply chain risk is emergent-arising from how dependencies, assets, and operational environments interact.</p><p>This paper presents the design and architecture of DEPTEX. We make the following core contributions, which concurrently serve as our primary architectural design goals: ▷ Programmable Governance (Security "As Code"): We abstract compliance into an extensible, declarative model, allowing organizations to integrate bespoke external enterprise APIs, define highly specific dependency constraints, and natively enforce dynamic pull request gatekeeping. ▷ Context-Aware Prioritization (Depscore): We introduce Execution Path Dominance (EPD), an algorithm fusing deterministic Framework-Forward Reachability with Large Language Model (LLM) semantic verification to calculate the true operational blast radius of a vulnerability, drastically reducing false-positive urgency.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>II. BACKGROUND AND PROBLEM CONTEXT</head></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Related Work and Industry Limitations</head><p>Alert Fatigue and Binary Reachability. The explosive growth of the software supply chain necessitates automated SCA tools <ref type="bibr" target="#b34">[35]</ref>. However, extensive research indicates these tools are severely hampered by notification fatigue <ref type="bibr" target="#b2">[3]</ref>, <ref type="bibr" target="#b0">[1]</ref>, <ref type="bibr" target="#b41">[42]</ref>. Developers frequently ignore remediation requests due to high volume, with only ∼32% of automated pull requests being merged <ref type="bibr" target="#b22">[23]</ref>. While vulnerability detection is mature, effective prioritization remains unsolved <ref type="bibr" target="#b1">[2]</ref>.</p><p>Modern commercial tools <ref type="bibr" target="#b32">[33]</ref> introduced Advanced Reachability Analysis using Call Graphs and Abstract Syntax Trees (AST). Yet, these tools still yield binary outputs (True/False) lacking semantic environmental context. Treating an offline script vulnerability with the same urgency as a public API failure fundamentally fails to reduce Type-B alert fatigue. The Operational Burden of Governance. Because current tools fail to semantically contextualize reachability, the burden of filtering noise falls entirely on the organization. Enterprises must build brittle, bespoke internal tooling to wrap around arXiv:2605.00179v1 [cs.SE] 30 Apr 2026 legacy scanners to map alerts to their actual infrastructure. This paradigm is highly inefficient, decentralizes the security posture, and fails to scale with complex compliance requirements.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Problem Formulation</head><p>Despite adopting state-of-the-art tools, organizations remain reactive. Only 15% of CISOs claim full visibility into their open-source usage <ref type="bibr" target="#b28">[29]</ref>, and 72% of professionals identify supply chain security as a critical blind spot <ref type="bibr" target="#b19">[20]</ref>. We identify three core problems facing enterprise supply chain security: ▷ Organizational Blind Spots: Open-source usage is fragmented across repositories, leaving no single stakeholder with a unified view of organizational risk. ▷ Reactive Awareness: Risks generally become visible only after a scan completes or an external disclosure occurs, rather than being proactively intercepted during the continuous integration (PR) process. ▷ Stakeholder Disconnect: Legacy signals are directed as raw alerts to developers. This isolates engineering managers and compliance officers, resulting in poorly coordinated decision-making.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>III. THE CONCEPTUAL FRAMEWORK</head><p>We posit that supply chain risk is emergent: it arises from how dependencies, assets, owners, and operational contexts interact. To operationalize this, our conceptual model treats the organization as the primary unit of analysis, supporting reasoning about risk propagation and governance metrics.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Typed Property Graph Abstraction</head><p>We model supply chain information as a typed property graph G = (V, E, τ V , τ E , A), where V is the set of nodes, E ⊆ V × V is the set of directed edges, τ V and τ E assign types to nodes and edges, and A defines attributes.</p><p>The core node types (T V ) map the enterprise ecosystem: Organizations (Org) and Units (Unit) define the hierarchy; Assets </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Integrity Constraints and Impact</head><p>The model enforces structural constraints to support consistent reasoning, such as Ownership completeness. If an asset lacks an owner, it exhibits a governance risk gap. For asset a:</p><formula xml:id="formula_0">OwnershipGap(a) ≜ ¬∃u ∈ V : τ V (u) = Unit ∧ (u, a) ∈ E ∧ τ E (u, a) = owns</formula><p>Given a risk signal s, we define the topological blast radius by deriving the affected assets and units via dependency reachability:</p><formula xml:id="formula_1">AffectedAssets(s) ≜ {a ∈ V | τ V (a) = Asset ∧ ∃c ∈ V : τ V (c) = Comp ∧ (s, c) ∈ E ∧ (a, c) ∈ E} AffectedUnits(s) ≜ {u ∈ V | τ V (u) = Unit ∧ ∃a ∈ AffectedAssets(s) : (u, a) ∈ E}</formula></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Risk Propagation and Governance</head><p>A central design principle is that a component-level signal does not directly yield actionable organizational risk. Risk emerges via contextualization. For a signal s and an affected asset a, we define a contextual contribution using a monotone function ϕ:</p><formula xml:id="formula_2">Contrib(s, a) ≜ ϕ sev(s), conf(s), direct(a, s), scope(a, s), exposure(a), critical(a), OwnershipGap(a)</formula><p>This risk is then mathematically aggregated upward to the team (Unit) and enterprise (Org) levels to provide a prioritized, organization-first ranking:</p><formula xml:id="formula_3">UnitRisk(s, u) ≜ Agg {Contrib(s, a) | (u, a) ∈ E, τ E (u, a) = owns} OrgRisk(s) ≜ Agg ({UnitRisk(s, u) | τ V (u) = Unit})</formula><p>By abstracting risk in this manner, the graph natively supports actionable governance metrics, including organizational exposure (|AffectedAssets(s)|), cross-team coordination overhead (|AffectedUnits(s)|), and specific ownership gaps within the blast radius. </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>IV. SYSTEM ARCHITECTURE</head><p>The DEPTEX platform operationalizes the conceptual Typed Property Graph through a suite of automated, context-aware features. Unlike legacy tools that treat repositories as isolated silos, DEPTEX is fundamentally designed around the organizational hierarchy. Every architectural decision-from the ingestion of SBOMs to the routing of notifications-is mapped against the graph's entity relationships. By defining which Unit owns which Asset and assigning business-logic modifiers, the platform ensures that risk calculations are judged by their operational blast radius within the enterprise structure.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Pillar I: Programmable Governance</head><p>Legacy Application Security Posture Management (ASPM) tools typically utilize rigid RBAC and binary compliance states (Compliant vs. Non-Compliant). DEPTEX reverses this paradigm with a Security "As Code" execution engine-an AI-assisted JavaScript sandbox that runs natively within the platform to evaluate organizational data against programmable logic.</p><p>To   2) Semantic Verification: To prevent context bloat, the system extracts only the specific functional code blocks identified in the slice. These are passed to a constrained LLM agent utilizing strictly typed JSON schemas. The agent classifies the entry point exposure (W entry ), weighting public-facing APIs (1.0) higher than internal background tasks (0.1). Simultaneously, it performs semantic reasoning to verify if custom sanitization logic (is_sanitized) neutralizes the vulnerability's precondition.</p><p>3) Geometric Decay Calculation: The final Depscore models "path friction." As malicious payloads cross function boundaries, exploitation probability decreases. We model this as:</p><formula xml:id="formula_4">EP D = W entry × α d</formula><p>where α is the attenuation factor (e.g., 0.85). If the agent concludes is_sanitized is true, the EP D is strictly forced to 0.0, mathematically eliminating the false positive from the Unit leaderboard.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>V. EVALUATION AND COMPARATIVE ANALYSIS</head><p>We evaluate DEPTEX through operational scenarios demonstrating its programmable governance, followed by a featurelevel comparison against Dependabot, Dependency-Track, and Snyk.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Operational Use Cases and Validation</head><p>We present four operational scenarios showing how programmable governance and contextual prioritization resolve the systemic failures of legacy SCA tools.</p><p>1) Use Case 1: External API PR Gatekeeping: Scenario: A heavily regulated enterprise requires proprietary legal review before any new open-source library is merged into production, forcing developers to manually open legal tickets and creating severe CI/CD bottlenecks. Outcome (DEPTEX Solution): Using the PR as Code execution context, a DevSecOps architect authors a policy that intercepts dependency graph additions, packages the library's metadata, and queries the enterprise's internal Legal API. If the API returns an "Unapproved" status, the PR is dynamically blocked with an explanatory comment.</p><p>2) Use Case 2: Context-Aware Alert Routing: Scenario: A zero-day vulnerability simultaneously affects a Payment Gateway (Asset Tier 1) and an Internal Analytics Dashboard (Asset Tier 3), causing standard reachability tools to page all maintainers across both projects and generate Type-B alert fatigue for the internal tools team. Outcome (DEPTEX Solution): Using Notifications as Code, the alert routing script evaluates Asset Tier before dispatching webhooks. The Tier 1 asset immediately triggers a PagerDuty incident for the payments team; the Tier 3 asset suppresses the page and silently opens a Jira backlog ticket instead.</p><p>3) Use Case 3: Prioritization via Depscore (EPD): Scenario: A critical CVSS 9.8 vulnerability in a ubiquitous parsing library flags 10 reachable repositories via a commercial binary reachability scanner. Outcome (DEPTEX Solution): The Depscore engine analyzes the 10 structurally reachable assets. In 8 repositories, the semantic LLM agent identifies that the vulnerable package is invoked exclusively via an offline background batch script (low W entry ) and sits 6 function hops deep (d = 6), yielding a negligible EPD that safely downgrades the alerts. The remaining 2 repositories show direct, unauthenticated public API exposure and receive an EPD of 92.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Tool Comparison</head><p>To contextualize DEPTEX against the broader ecosystem, we compare its capabilities with established industry standards: Dependabot (automated remediation), Dependency-Track (SBOM-centric inventory), and Snyk (commercial SaaS scanning). As summarized in Table <ref type="table" target="#tab_0">I</ref> DEPTEX achieves parity on baseline features but differentiates itself in how risk is measured and enforced: by calculating risk contextually against an asset's operational exposure, it eliminates the false-positive noise inherent to Dependency-Track. Its self-hosted architecture further ensures that sensitive dependency data remains internal, allowing the "As Code" governance engine to securely query proprietary enterprise APIs and enforce bespoke workflows that commercial SaaS solutions cannot support.</p></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0"><head></head><label></label><figDesc>(Asset) represent deployables; Components (Comp) represent dependencies; Actors (Actor) denote maintainers; and Risk Signals (Signal) represent observed vulnerabilities. Edges (T E ) map operational realities: Org contains ----→ Unit, Unit owns ---→ Asset, and Asset depends_on ------→ Comp (encoding scope and directness attributes). Vulnerabilities map as Signal affects ---→ Comp.</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_1"><head>Figure 1 :</head><label>1</label><figDesc>Figure 1: The hierarchical risk propagation model. Vulnerability signals (Signal) are quantified via contextual contributions (Contrib(s, a)) and aggregated upwards through the organizational structure.</figDesc><graphic coords="2,48.96,570.46,514.03,116.10" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_2"><head></head><label></label><figDesc>faithfully represent the Org, Unit, and Actor entities, DEPTEX introduces granular modeling: ▷ Asset Tiers: Projects are categorized into custom tiers (e.g., Payment Gateway, Public API). Each tier carries an Importance Modifier, a scalar value directly influencing the Contrib(s, a) risk calculation. ▷ Custom Compliance Statuses: Users define a bespoke taxonomy of states (e.g., Legal Hold, Quarantined) aggregated via an interactive UI, allowing leadership to instantly assess the distribution of UnitRisk. The cornerstone of this pillar is the execution engine, supporting four primary contexts: (i) Status as Code, programmatically triggering compliance transitions based on asset attributes; (ii) Policy as Code, enforcing standards on individual Comp metadata; (iii) Pull Request (PR) as Code, acting as a CI/CD gatekeeper by evaluating the delta of a proposed change against Asset Tiers; and (iv) Notifications as Code, dispatching event-driven alerts (e.g., PagerDuty, Slack) only after verifying structural reachability and criticality.</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_3"><head>Figure 2 :</head><label>2</label><figDesc>Figure 2: System architecture.</figDesc><graphic coords="3,48.96,542.36,251.03,169.10" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_4"><head>Figure 3 :</head><label>3</label><figDesc>Figure 3: The Depscore calculation pipeline.</figDesc><graphic coords="3,311.98,50.55,251.04,256.04" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_0"><head>Table I :</head><label>I</label><figDesc>, while baseline features are well-supported across modern tools, DEPTEX addresses a persistent gap in organization-level contextual risk governance. While Dependabot provides seamless baseline PR automation, it fragments situational awareness by generating hundreds of Feature Comparison of SCA Tools isolated alerts across independent repositories. Dependency-Track offers excellent self-hosted SBOM aggregation and license auditing but relies entirely on static, non-contextual severity metrics (e.g., base CVSS). Snyk provides advanced scanning and partial reachability insights but operates as a SaaS platform with rigid, vendor-defined compliance frameworks that struggle to accommodate bespoke enterprise logic.</figDesc><table><row><cell>Feature</cell><cell>Depend.</cell><cell>D-Track</cell><cell>Snyk</cell><cell>Deptex</cell></row><row><cell>CI/CD &amp; Ticketing Integrations</cell><cell>✓</cell><cell>✓</cell><cell>✓</cell><cell>✓</cell></row><row><cell>License &amp; Compliance Auditing</cell><cell>✗</cell><cell>✓</cell><cell>✓</cell><cell>✓</cell></row><row><cell>Org-Wide Portfolio View</cell><cell>✗</cell><cell>✓</cell><cell>✓</cell><cell>✓</cell></row><row><cell>Self-Hosted Deployment</cell><cell>Partial</cell><cell>✓</cell><cell>✗</cell><cell>✓</cell></row><row><cell>Structural Reachability (CPG)</cell><cell>✗</cell><cell>✗</cell><cell>Partial</cell><cell>✓</cell></row><row><cell>Contextual Vulnerability Scoring</cell><cell>✗</cell><cell>✗</cell><cell>✗</cell><cell>✓</cell></row><row><cell>Programmable "As Code" Policy</cell><cell>✗</cell><cell>✗</cell><cell>✗</cell><cell>✓</cell></row></table></figure>
+		</body>
+		<back>
+
+			<div type="acknowledgement">
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>VI. CONCLUSION AND FUTURE WORK</head><p>We presented DEPTEX, an organization-first software supply chain platform. By treating risk as an emergent property of the organizational graph, DEPTEX addresses the systemic failures of legacy SCA tools. Execution Path Dominance (EPD) provides contextual prioritization, while our Security "As Code" engine allows enterprises to natively enforce bespoke compliance. Ultimately, DEPTEX shifts security from reactive, component-level scanning to proactive, organizationally aligned governance.</p><p>Future work will focus on longitudinal enterprise case studies to quantify the reduction in Type-B alert fatigue. Additionally, integrating Static Application Security Testing (SAST) and secrets detection into the software will evolve DEPTEX into a comprehensive Application Security Posture Management (ASPM) platform. Tool Availability: DEPTEX is available as a web application at https://deptex.dev. To support reproducibility and future research, the complete platform is open source at https:// github.com/deptex/deptex.</p></div>
+			</div>
+
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct xml:id="b0">
+	<analytic>
+		<title level="a" type="main">On the Use of Dependabot Security Pull Requests</title>
+		<author>
+			<persName><forename type="first">M</forename><surname>Alfadel</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><forename type="middle">E</forename><surname>Costa</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">E</forename><surname>Shihab</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Adams</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. MSR</title>
+		<meeting>MSR</meeting>
+		<imprint>
+			<date type="published" when="2021">2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. Alfadel, D. E. Costa, E. Shihab, and B. Adams, On the Use of Dependabot Security Pull Requests, in Proc. MSR, 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b1">
+	<analytic>
+		<title level="a" type="main">A survey on software vulnerability prioritization</title>
+		<author>
+			<persName><forename type="first">A</forename><forename type="middle">H M</forename><surname>Al-Sharif</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">J. Syst. Softw</title>
+		<imprint>
+			<biblScope unit="volume">201</biblScope>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. H. M. Al-Sharif et al., A survey on software vulnerability prioritiza- tion, J. Syst. Softw., vol. 201, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b2">
+	<analytic>
+		<title level="a" type="main">Why Software Developers Do Not Use Static Analysis Tools to Find Bugs</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Amreen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">N</forename><forename type="middle">A Z</forename><surname>Sadi</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><forename type="middle">K</forename><surname>Roy</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM 41st Intl. Conf. on Softw. Eng. (ICSE)</title>
+		<meeting>IEEE/ACM 41st Intl. Conf. on Softw. Eng. (ICSE)</meeting>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Amreen, N. A. Z. Sadi, and C. K. Roy, Why Software Developers Do Not Use Static Analysis Tools to Find Bugs, in Proc. IEEE/ACM 41st Intl. Conf. on Softw. Eng. (ICSE), 2019.</note>
+</biblStruct>
+
+<biblStruct xml:id="b3">
+	<analytic>
+		<author>
+			<persName><forename type="first">Nist</forename><surname>Cisa</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Defending Against Software Supply Chain Attacks, Cybersecurity and Infrastructure Security Agency</title>
+		<meeting><address><addrLine>Washington, DC</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2021-04">Apr. 2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">CISA and NIST, Defending Against Software Supply Chain Attacks, Cybersecurity and Infrastructure Security Agency, Washington, DC, Info. Sheet, Apr. 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b4">
+	<analytic>
+		<title level="a" type="main">Securing the Software Supply Chain: Recommended Practices Guide for Developers</title>
+		<author>
+			<persName><surname>Cisa</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Cybersecurity &amp; Infrastructure Security Agency</title>
+		<imprint>
+			<date type="published" when="2022-08">Aug. 2022</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">CISA, Securing the Software Supply Chain: Recommended Practices Guide for Developers, Cybersecurity &amp; Infrastructure Security Agency, Aug. 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b5">
+	<monogr>
+		<author>
+			<persName><surname>Cisa</surname></persName>
+		</author>
+		<title level="m">Types of Software Bill of Materials (SBOM) Documents, Cybersecurity &amp; Infrastructure Security Agency, Info. Sheet</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">CISA, Types of Software Bill of Materials (SBOM) Documents, Cyber- security &amp; Infrastructure Security Agency, Info. Sheet, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b6">
+	<monogr>
+		<title level="m" type="main">Reported Supply Chain Compromise Affecting XZ Utils Data Compression Library (CVE-2024-3094), CISA, Alert AA24-090A</title>
+		<author>
+			<persName><surname>Cisa</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2024-03">Mar. 2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">CISA, Reported Supply Chain Compromise Affecting XZ Utils Data Compression Library (CVE-2024-3094), CISA, Alert AA24-090A, Mar. 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b7">
+	<analytic>
+		<title level="a" type="main">Visualizing Software Systems Dependencies: A Systematic Mapping Study</title>
+		<author>
+			<persName><forename type="first">J</forename><forename type="middle">P</forename><surname>Cornejo-Lupa</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">IEEE Access</title>
+		<imprint>
+			<biblScope unit="volume">9</biblScope>
+			<date type="published" when="2021">2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. P. Cornejo-Lupa et al., Visualizing Software Systems Dependencies: A Systematic Mapping Study, IEEE Access, vol. 9, 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b8">
+	<analytic>
+		<title level="a" type="main">Identifying reachable vulnerabilities in software dependencies</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Dann</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ICSE</title>
+		<meeting>ICSE</meeting>
+		<imprint>
+			<date type="published" when="2021">2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Dann et al., Identifying reachable vulnerabilities in software depen- dencies, in Proc. ICSE, 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b9">
+	<analytic>
+		<title level="a" type="main">Screening for Exploitable Vulnerabilities in Open Source Dependencies</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Dashevskyi</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">IEEE Trans. Softw. Eng</title>
+		<imprint>
+			<biblScope unit="volume">45</biblScope>
+			<biblScope unit="issue">10</biblScope>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Dashevskyi et al., Screening for Exploitable Vulnerabilities in Open Source Dependencies, IEEE Trans. Softw. Eng., vol. 45, no. 10, 2019.</note>
+</biblStruct>
+
+<biblStruct xml:id="b10">
+	<analytic>
+		<title level="a" type="main">On the evolution of technical lag in the npm, PyPI, and RubyGems ecosystems</title>
+		<author>
+			<persName><forename type="first">T</forename><surname>Decan</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ICSME</title>
+		<meeting>ICSME</meeting>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. Decan et al., On the evolution of technical lag in the npm, PyPI, and RubyGems ecosystems, in Proc. ICSME, 2018.</note>
+</biblStruct>
+
+<biblStruct xml:id="b11">
+	<monogr>
+		<title level="m" type="main">Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket Submissions</title>
+		<author>
+			<persName><surname>Fda</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2023-09">Sep. 2023</date>
+			<publisher>U.S. Food &amp; Drug Admin., Guidance</publisher>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">FDA, Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket Submissions, U.S. Food &amp; Drug Admin., Guidance, Sep. 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b12">
+	<analytic>
+		<title level="a" type="main">A sentence-matching method for automatic license identification</title>
+		<author>
+			<persName><forename type="first">D</forename><forename type="middle">M</forename><surname>German</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Y</forename><surname>Manabe</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">K</forename><surname>Inoue</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM Intl. Conf. on Automated Softw. Eng. (ASE)</title>
+		<meeting>IEEE/ACM Intl. Conf. on Automated Softw. Eng. (ASE)</meeting>
+		<imprint>
+			<date type="published" when="2010">2010</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">D. M. German, Y. Manabe, and K. Inoue, A sentence-matching method for automatic license identification, in Proc. IEEE/ACM Intl. Conf. on Automated Softw. Eng. (ASE), 2010.</note>
+</biblStruct>
+
+<biblStruct xml:id="b13">
+	<monogr>
+		<title level="m" type="main">The State of the Octoverse 2023</title>
+		<author>
+			<persName><surname>Github</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<pubPlace>GitHub, San Francisco, CA, Rep</pubPlace>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">GitHub, The State of the Octoverse 2023, GitHub, San Francisco, CA, Rep., 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b14">
+	<analytic>
+		<title level="a" type="main">Automating Dependency Updates in Practice: An Exploratory Study on GitHub Dependabot</title>
+		<author>
+			<persName><forename type="first">H</forename><surname>He</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">IEEE Trans. Softw. Eng</title>
+		<imprint>
+			<biblScope unit="volume">49</biblScope>
+			<biblScope unit="issue">8</biblScope>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">H. He et al., Automating Dependency Updates in Practice: An Ex- ploratory Study on GitHub Dependabot, IEEE Trans. Softw. Eng., vol. 49, no. 8, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b15">
+	<analytic>
+		<title level="a" type="main">Can We Trust Tests to Automate Dependency Updates?</title>
+		<author>
+			<persName><forename type="first">J</forename><surname>Hejderup</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">G</forename><surname>Gousios</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">J. Syst. Softw</title>
+		<imprint>
+			<biblScope unit="volume">183</biblScope>
+			<date type="published" when="2022">2022</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Hejderup and G. Gousios, Can We Trust Tests to Automate Depen- dency Updates? J. Syst. Softw., vol. 183, 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b16">
+	<analytic>
+		<title level="a" type="main">Measuring Effectiveness of Graph Visualizations: A Cognitive Load Perspective</title>
+		<author>
+			<persName><forename type="first">W</forename><surname>Huang</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Information Visualization</title>
+		<imprint>
+			<date type="published" when="2009">2009</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">W. Huang et al., Measuring Effectiveness of Graph Visualizations: A Cognitive Load Perspective, Information Visualization, 2009.</note>
+</biblStruct>
+
+<biblStruct xml:id="b17">
+	<monogr>
+		<author>
+			<persName><forename type="first">V</forename><surname>Jarukitpipat</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2405.09074</idno>
+		<title level="m">See to Believe: Using Visualization To Motivate Updating Third-party Dependencies</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">V. Jarukitpipat et al., See to Believe: Using Visualization To Motivate Updating Third-party Dependencies, arXiv preprint arXiv:2405.09074, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b18">
+	<monogr>
+		<title level="m" type="main">Evolving Trends in the Adoption and Effectiveness of Dependabot Security Pull Requests</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Kianpour</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Netz</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+		<respStmt>
+			<orgName>Umeå University</orgName>
+		</respStmt>
+	</monogr>
+	<note type="report_type">Student Thesis</note>
+	<note type="raw_reference">S. Kianpour and S. Netz, Evolving Trends in the Adoption and Effec- tiveness of Dependabot Security Pull Requests, Student Thesis, Umeå University, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b19">
+	<monogr>
+		<title level="m" type="main">Retail Sector&apos;s Resilience to Scattered Spider and Cl0p</title>
+		<author>
+			<persName><surname>Kroll</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2025-11">Nov. 2025</date>
+			<publisher>Kroll</publisher>
+		</imprint>
+	</monogr>
+	<note type="report_type">Tech. Rep.</note>
+	<note type="raw_reference">Kroll, Retail Sector&apos;s Resilience to Scattered Spider and Cl0p, Kroll, Tech. Rep., Nov. 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b20">
+	<analytic>
+		<title level="a" type="main">Visualizing Systems and their Library Dependencies</title>
+		<author>
+			<persName><forename type="first">R</forename><forename type="middle">G</forename><surname>Kula</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>De Roover</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><forename type="middle">M</forename><surname>German</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><surname>Ishio</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">K</forename><surname>Inoue</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. 2nd IEEE Working Conf. on Software Visualization (VISSOFT)</title>
+		<meeting>2nd IEEE Working Conf. on Software Visualization (VISSOFT)</meeting>
+		<imprint>
+			<date type="published" when="2014">2014</date>
+			<biblScope unit="page" from="127" to="136" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">R. G. Kula, C. De Roover, D. M. German, T. Ishio, and K. Inoue, Visualizing Systems and their Library Dependencies, in Proc. 2nd IEEE Working Conf. on Software Visualization (VISSOFT), 2014, pp. 127-136.</note>
+</biblStruct>
+
+<biblStruct xml:id="b21">
+	<analytic>
+		<title level="a" type="main">Taxonomy of Attacks on Open-Source Software Supply Chains</title>
+		<author>
+			<persName><forename type="first">P</forename><surname>Ladisa</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE S&amp;P</title>
+		<meeting>IEEE S&amp;P</meeting>
+		<imprint>
+			<date type="published" when="2022">2022</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">P. Ladisa et al., Taxonomy of Attacks on Open-Source Software Supply Chains, in Proc. IEEE S&amp;P, 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b22">
+	<analytic>
+		<title level="a" type="main">Can Automated Pull Requests Encourage Software Maintenance?</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Mirhosseini</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Parnin</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM ASE</title>
+		<meeting>IEEE/ACM ASE</meeting>
+		<imprint>
+			<date type="published" when="2017">2017</date>
+			<biblScope unit="page" from="84" to="95" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Mirhosseini and C. Parnin, Can Automated Pull Requests Encourage Software Maintenance? in Proc. IEEE/ACM ASE, 2017, pp. 84-95.</note>
+</biblStruct>
+
+<biblStruct xml:id="b23">
+	<monogr>
+		<title level="m" type="main">The Minimum Elements for a Software Bill of Materials (SBOM)</title>
+		<author>
+			<persName><surname>Ntia</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2021-07">Jul. 2021</date>
+			<publisher>U.S. Dept. of Commerce</publisher>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">NTIA, The Minimum Elements for a Software Bill of Materials (SBOM), U.S. Dept. of Commerce, Jul. 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b24">
+	<analytic>
+		<title level="a" type="main">Backstabber&apos;s Knife Collection: A Review of Open Source Software Supply Chain Attacks</title>
+		<author>
+			<persName><forename type="first">R</forename><surname>Ohm</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. DIMVA</title>
+		<meeting>DIMVA</meeting>
+		<imprint>
+			<date type="published" when="2020">2020</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">R. Ohm et al., Backstabber&apos;s Knife Collection: A Review of Open Source Software Supply Chain Attacks, in Proc. DIMVA, 2020.</note>
+</biblStruct>
+
+<biblStruct xml:id="b25">
+	<analytic>
+		<title level="a" type="main">SoK: Analysis of Software Supply Chain Security by Establishing Secure Design Properties</title>
+		<author>
+			<persName><forename type="first">C</forename><surname>Okafor</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><forename type="middle">R</forename><surname>Schorlemmer</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Torres-Arias</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><forename type="middle">C</forename><surname>Davis</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ACM Workshop on Software Supply Chain Offensive Research and Ecosystem Defenses (SCORED)</title>
+		<meeting>ACM Workshop on Software Supply Chain Offensive Research and Ecosystem Defenses (SCORED)</meeting>
+		<imprint>
+			<biblScope unit="page">2022</biblScope>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">C. Okafor, T. R. Schorlemmer, S. Torres-Arias, and J. C. Davis, SoK: Analysis of Software Supply Chain Security by Establishing Secure Design Properties, in Proc. ACM Workshop on Software Supply Chain Offensive Research and Ecosystem Defenses (SCORED), 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b26">
+	<analytic>
+		<title level="a" type="main">The State of Open Source Security: Reachability Analysis</title>
+		<author>
+			<persName><forename type="first">Oligo</forename><surname>Security</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Oligo, Tech. Rep</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Oligo Security, The State of Open Source Security: Reachability Anal- ysis, Oligo, Tech. Rep., 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b27">
+	<analytic>
+		<title level="a" type="main">Dependency-Track: Intelligent Supply Chain Component Analysis</title>
+		<author>
+			<persName><surname>Owasp</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">OWASP Foundation</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">OWASP, Dependency-Track: Intelligent Supply Chain Component Anal- ysis, OWASP Foundation, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b28">
+	<analytic>
+		<author>
+			<persName><surname>Panorays</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">CISO Survey for Third-Party Cyber Risk Management</title>
+		<imprint>
+			<date type="published" when="2026-01">2026. Jan. 2026</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Panorays, 2026 CISO Survey for Third-Party Cyber Risk Management, Panorays, Tech. Rep., Jan. 2026.</note>
+</biblStruct>
+
+<biblStruct xml:id="b29">
+	<analytic>
+		<title level="a" type="main">Vulnerable Open Source Dependencies: Counting the Cost</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Pashchenko</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ESEM</title>
+		<meeting>ESEM</meeting>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Pashchenko et al., Vulnerable Open Source Dependencies: Counting the Cost, in Proc. ESEM, 2018.</note>
+</biblStruct>
+
+<biblStruct xml:id="b30">
+	<analytic>
+		<title level="a" type="main">Detection and analysis of vulnerability propagation in software dependencies</title>
+		<author>
+			<persName><forename type="first">S</forename><forename type="middle">E</forename><surname>Ponta</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><surname>Plate</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Sabetta</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ICSE</title>
+		<meeting>ICSE</meeting>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. E. Ponta, H. Plate, and A. Sabetta, Detection and analysis of vulnerability propagation in software dependencies, in Proc. ICSE, 2018.</note>
+</biblStruct>
+
+<biblStruct xml:id="b31">
+	<analytic>
+		<title/>
+		<author>
+			<persName><surname>Snyk</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="s">State of Open Source Security Report</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<pubPlace>Snyk, Boston, MA, Rep</pubPlace>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Snyk, State of Open Source Security Report, Snyk, Boston, MA, Rep., 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b32">
+	<analytic>
+	</analytic>
+	<monogr>
+		<title level="m">Station 9 Research Team, State of Dependency Management</title>
+		<imprint>
+			<date type="published" when="2024">2024. 2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Station 9 Research Team, State of Dependency Management 2024, Endor Labs, Tech. Rep., 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b33">
+	<analytic>
+		<title level="a" type="main">Technical Lag of Dependencies in Major Package Managers</title>
+		<author>
+			<persName><forename type="first">J</forename><surname>Stringer</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. APSEC</title>
+		<meeting>APSEC</meeting>
+		<imprint>
+			<date type="published" when="2020">2020</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Stringer et al., Technical Lag of Dependencies in Major Package Managers, in Proc. APSEC, 2020.</note>
+</biblStruct>
+
+<biblStruct xml:id="b34">
+	<analytic>
+		<title/>
+		<author>
+			<persName><surname>Synopsys</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Open Source Security and Risk Analysis Report, Synopsys, Tech. Rep</title>
+		<imprint>
+			<date type="published" when="2024">2024. 2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Synopsys, 2024 Open Source Security and Risk Analysis Report, Synopsys, Tech. Rep., 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b35">
+	<monogr>
+		<author>
+			<persName><forename type="first">M</forename><surname>Taylor</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><surname>Rutkowski</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">K</forename><forename type="middle">S P</forename><surname>Payer</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2003.03471</idno>
+		<title level="m">SpellBound: Defending Against Package Typosquatting</title>
+		<imprint>
+			<date type="published" when="2020">2020</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">M. Taylor, T. Rutkowski, and K. S. P. Payer, SpellBound: Defending Against Package Typosquatting, in arXiv preprint arXiv:2003.03471, 2020.</note>
+</biblStruct>
+
+<biblStruct xml:id="b36">
+	<monogr>
+		<author>
+			<persName><forename type="first">E</forename><forename type="middle">R</forename><surname>Tufte</surname></persName>
+		</author>
+		<title level="m">The Visual Display of Quantitative Information</title>
+		<meeting><address><addrLine>CT</addrLine></address></meeting>
+		<imprint>
+			<publisher>Graphics Press</publisher>
+			<date type="published" when="2001">2001</date>
+			<biblScope unit="volume">2</biblScope>
+		</imprint>
+	</monogr>
+	<note>nd ed. Cheshire</note>
+	<note type="raw_reference">E. R. Tufte, The Visual Display of Quantitative Information, 2nd ed. Cheshire, CT: Graphics Press, 2001.</note>
+</biblStruct>
+
+<biblStruct xml:id="b37">
+	<analytic>
+		<title level="a" type="main">A large-scale study on the usage of third-party libraries in open source software</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Vendome</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Poshyvanyk</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM 25th Intl. Conf. on Program Comprehension (ICPC)</title>
+		<meeting>IEEE/ACM 25th Intl. Conf. on Program Comprehension (ICPC)</meeting>
+		<imprint>
+			<date type="published" when="2017">2017</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Wang, C. Vendome, and D. Poshyvanyk, A large-scale study on the usage of third-party libraries in open source software, in Proc. IEEE/ACM 25th Intl. Conf. on Program Comprehension (ICPC), 2017.</note>
+</biblStruct>
+
+<biblStruct xml:id="b38">
+	<monogr>
+		<title level="m" type="main">Executive Order 14028: Improving the Nation&apos;s Cybersecurity</title>
+		<author>
+			<persName><forename type="first">White</forename><surname>House</surname></persName>
+		</author>
+		<imprint>
+			<date type="published" when="2021">2021</date>
+			<pubPlace>Washington, DC</pubPlace>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">White House, Executive Order 14028: Improving the Nation&apos;s Cyberse- curity, Washington, DC, 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b39">
+	<analytic>
+		<title level="a" type="main">BOMs Away! A Comprehensive Study of SBOMs</title>
+		<author>
+			<persName><forename type="first">B</forename><surname>Xia</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><surname>Bi</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Z</forename><surname>Xing</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><forename type="middle">F</forename><surname>Bissyande</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Lo</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM 45th Intl. Conf. on Softw. Eng. (ICSE)</title>
+		<meeting>IEEE/ACM 45th Intl. Conf. on Softw. Eng. (ICSE)</meeting>
+		<imprint>
+			<biblScope unit="page">2023</biblScope>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">B. Xia, T. Bi, Z. Xing, T. F. Bissyande, and D. Lo, BOMs Away! A Comprehensive Study of SBOMs, in Proc. IEEE/ACM 45th Intl. Conf. on Softw. Eng. (ICSE), 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b40">
+	<analytic>
+		<title level="a" type="main">LiDetector: Automatic License Incompatibility Detection</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Xu</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. IEEE/ACM 44th Intl. Conf. on Softw. Eng. (ICSE)</title>
+		<meeting>IEEE/ACM 44th Intl. Conf. on Softw. Eng. (ICSE)</meeting>
+		<imprint>
+			<biblScope unit="page">2022</biblScope>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Xu et al., LiDetector: Automatic License Incompatibility Detection, in Proc. IEEE/ACM 44th Intl. Conf. on Softw. Eng. (ICSE), 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b41">
+	<analytic>
+		<title level="a" type="main">A Survey on Security Alert Prioritization Techniques</title>
+		<author>
+			<persName><forename type="first">S</forename><forename type="middle">G</forename><surname>Yoon</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Kim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><forename type="middle">K</forename><surname>Kim</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">IEEE Access</title>
+		<imprint>
+			<biblScope unit="volume">9</biblScope>
+			<date type="published" when="2021">2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. G. Yoon, S. Kim, and H. K. Kim, A Survey on Security Alert Prioritization Techniques, IEEE Access, vol. 9, 2021.</note>
+</biblStruct>
+
+<biblStruct xml:id="b42">
+	<analytic>
+		<title level="a" type="main">An empirical analysis of technical lag in npm package dependencies</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Zerouali</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. ICSR</title>
+		<meeting>ICSR</meeting>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Zerouali et al., An empirical analysis of technical lag in npm package dependencies, in Proc. ICSR, 2019.</note>
+</biblStruct>
+
+<biblStruct xml:id="b43">
+	<analytic>
+		<title level="a" type="main">Small World with High Risks: A Study of Security Threats in the npm Ecosystem</title>
+		<author>
+			<persName><forename type="first">M</forename><surname>Zimmermann</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proc. USENIX Security</title>
+		<meeting>USENIX Security</meeting>
+		<imprint>
+			<date type="published" when="2019">2019</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. Zimmermann et al., Small World with High Risks: A Study of Security Threats in the npm Ecosystem, in Proc. USENIX Security, 2019.</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>

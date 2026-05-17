@@ -176,7 +176,7 @@
 #### 11.2 Decentralized Consensus (ISRaft & LSC)
 - **Concept**: Centralized hubs become single points of failure and performance bottlenecks in 100+ agent swarms.
 - **Mechanism**: Integration of ISRaft for fully decentralized state agreement without a master server node.
-- **Scalability**: Use of Localized State-Change (LSC) protocols allowing sub-swarms to reach consensus on subgroup-relevant data.
+- **Scalability**: Use of Localized State-Change (LSC) protocols allowing sub-swarms to reach consensus on subgroup-relevant data, reducing Hub bandwidth.
 - **Security**: Utilizes cryptographic signatures and 'Reputation Values' to reward honest validators and punish malicious actors.
 - **Resilience**: Ensures the system remains operational even if the Hub Manager is temporarily unreachable or compromised.
 - **Source**: ISRaft decentralized algorithms and LSC partitioning research (2025/2026).
@@ -226,20 +226,43 @@
 ### 13. Competitive "Garbage" Deconstruction & Critique
 
 #### 13.1 Hermes: Brute Tool-Stripping & Thread Deadlocks
-- **Garbage Pattern**: Hermes' `delegate_tool.py` manages subagent security by manually popping keys from a `frozenset` (e.g., `DELEGATE_BLOCKED_TOOLS`). 
+- **Garbage Pattern**: Hermes' `delegate_tool.py` manages subagent security by manually popping keys from a `frozenset`.
+- **Verbatim Evidence**: `docs/claw-research/hermes-agent/tools/delegate_tool.py (Lines 46-52)`. "Without a callback, prompt_dangerous_approval() falls back to input() from the worker thread, which deadlocks against the parent's prompt_toolkit TUI that owns stdin."
+- **Regex Failure**: `docs/claw-research/hermes-agent/gateway/message_guard.py`. Primitive security stubs using static regex `re.compile(r"127\.0\.0\.1")` are insufficient for modern L7 exfiltration protection.
+- **God Object**: `docs/claw-research/hermes-agent/run_agent.py`. Reliance on a monolithic 9,000-line central orchestrator creates a single point of cognitive failure and infinite merge conflict risk.
 - **Critique**: This is a brittle, denylist-based approach. If a new dangerous tool is added to the framework, it is permitted by default until the blocklist is manually updated.
-- **Deadlock**: Hermes uses `threading.local()` for TUI callbacks. Worker threads that don't inherit this local state fall back to a raw `input()` call, which deadlocks the parent `stdin`.
 - **Mock**: ASH replaces this with a **Grant-Based Capability Model**. Subagents have zero tools by default; capabilities are explicitly granted via the JWE token.
 - **Source**: `hermes-agent/tools/delegate_tool.py` raw source inspection (2026).
 
 #### 13.2 OpenClaw: Header-Based Identity Spoofing
-- **Garbage Pattern**: The `resolveMcpRequestContext` function in OpenClaw trusted the `x-openclaw-sender-is-owner` HTTP header to determine privilege levels.
+- **Garbage Pattern**: The `resolveMcpRequestContext` function in OpenClaw trusted the `x-openclaw-sender-is-owner` HTTP header.
+- **Verbatim Evidence**: `docs/claw-research/openclaw/src/gateway/mcp-http.request.ts (resolveMcpRequestContext)`. The reliance on `getHeader(req, "x-openclaw-sender-is-owner")` proves that identity is a "bolted-on" header rather than a cryptographic invariant.
 - **Critique**: This violates the first rule of distributed security: never trust client-supplied metadata for authorization. It allows trivial privilege escalation via `curl -H`.
 - **Mock**: ASH uses **Signature-Inferred Role Isolation**. Roles are cryptographically bound to the token; there is no 'isOwner' flag to flip.
 - **Source**: CVE-2026-44118 forensic report and OpenClaw `startMcpLoopbackServer` analysis.
 
-#### 13.3 LangGraph: Hard-Exception Loop Termination
-- **Garbage Pattern**: LangGraph's `recursion_limit` throws a hard Python exception (e.g., `GraphRecursionError`) when a loop is detected.
-- **Critique**: Crashing the entire application is an unacceptable failure mode for an autonomous harness. It drops state and prevents the agent from attempting a 'Best Effort' recovery.
-- **Mock**: ASH implements a **Soft-Landing State Machine**. The orchestrator intercepts the `steps > limit` condition and diverts the agent to a 'Graceful Degradation' node.
-- **Source**: LangGraph issue #4973 and 'Signed Execution Proofs' research.
+#### 13.3 Claude Code: God Object Patterns
+- **Garbage Pattern**: Massive monolithic files exceeding 25,000 lines (e.g., `Tool.ts`).
+- **Verbatim Evidence**: `docs/claw-research/claude-code/src/Tool.ts` and `src/QueryEngine.ts`. This "God Object" pattern makes security audits and local workstation maintenance nearly impossible.
+- **Critique**: Extreme architectural bloat leads to context window saturation and unpredictable failure modes during tool-call loops.
+- **Mock**: ASH implements **Modular Component Decomposition**. Limits individual file size to <1,500 lines to ensure workstation-local performance and auditability.
+- **Source**: CLAUDE-CODE_README.md and direct deconstruction of old Anthropic sources (2026).
+
+### 14. Unified Hardening Audit Findings (Independent Review)
+
+#### 14.1 Hermes: Insecure Contexts & Blocking HITL
+- **Findings**: `acp_adapter/server.py` handshake relies on simple strings (`method_id`), and `hermes_logging.py` uses `threading.local()` which leaks state in async environments.
+- **Deadlock Evidence**: `acp_adapter/permissions.py:131`. Blocking `future.result()` in a fixed thread pool causes 25% capacity loss per hung approval.
+- **Fix**: Antonio Condition 5 (OOB Redis Routing) and Condition 7 (ContextVar Hierarchical Isolation).
+
+#### 14.2 OpenClaw: Unauthenticated Admin RPC
+- **Findings**: `extensions/admin-http-rpc/src/handler.ts:172-225`. Direct dispatch of `POST` requests to gateway methods with ZERO auth.
+- **Command Injection**: `extensions/acpx/src/config.ts:207-214`. DIRECT concatenation of `command` strings in plugin configs.
+- **TOCTOU Evidence**: `extensions/acpx/src/process-lease.ts:76-85`. Predictable `/tmp` paths for lease metadata allow symlink hijacks.
+- **Fix**: Antonio Condition 1 (JWE Identity) and Condition 4 (SHA-256 Payload Binding).
+
+#### 14.3 Claude Code: God Object & Dependency Decay
+- **Findings**: `src/services/api/claude.ts:1-3420`. Monolithic API client with 40+ utility imports.
+- **Initialization Flaw**: `src/main.tsx:1-25`. Side-effect-heavy module evaluation makes startup fragile.
+- **Dependency Hacks**: `src/QueryEngine.ts:98-100`. Use of `require()` inside functions to break circular loops.
+- **Fix**: Antonio Condition 14 (Modular Decomposition) and Condition 16 (Causal DAGs).

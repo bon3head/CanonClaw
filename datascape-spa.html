@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AcmeCorp SaaS Command Center</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    /* Design Tokens - Auto-generated */
+    :root {
+      --primitive-color-replit-black: #000000;
+      --primitive-color-replit-dark: #1e1e1e;
+      --primitive-color-replit-white: #ffffff;
+      --primitive-color-replit-neonGreen: #00ff00;
+      --primitive-color-cameron-blue: #0000ee;
+      --primitive-color-cameron-yellow: #feff58;
+      --primitive-color-cameron-red: #ff0000;
+      --primitive-color-cameron-win95gray: #c0c0c0;
+      --primitive-color-cameron-gradientStart: #000080;
+      --primitive-color-cameron-gradientEnd: #1084d0;
+      --primitive-spacing-0: 0px;
+      --primitive-spacing-xs: 3px;
+      --primitive-spacing-sm: 8px;
+      --primitive-spacing-md: 16px;
+      --primitive-spacing-lg: 24px;
+      --primitive-spacing-xl: 48px;
+      --primitive-fontFamily-mono: Courier New, monospace;
+      --primitive-fontFamily-sans: -apple-system, sans-serif;
+      --primitive-fontFamily-y2k: 'Times New Roman', Times, serif;
+      --primitive-shadow-win95: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+    }
+
+    /* === SEMANTIC === */
+    :root {
+      --color-background: #000000;
+      --color-foreground: #ffffff;
+      --color-surface: #1e1e1e;
+      --color-accent: #00ff00;
+      --color-border: #00ff00;
+      --color-link: #0000ee;
+      --color-warning: #feff58;
+      --color-error: #ff0000;
+      
+      --ide-bg: #000000;
+      --ide-sidebar-bg: #1e1e1e;
+      --ide-text: #ffffff;
+      --ide-border: #00ff00;
+      --ide-font: Courier New, monospace;
+      --win95-bg: #c0c0c0;
+      --win95-text: #000000;
+      --win95-title-bg-start: #000080;
+      --win95-title-bg-end: #1084d0;
+      --win95-shadow: inset -1px -1px #000000, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+      --win95-font: 'Times New Roman', Times, serif;
+    }
+
+    /* CRITICAL BASE STYLES */
+    body, html {
+      background-color: var(--color-background) !important;
+      color: var(--color-foreground) !important;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      width: 100vw;
+      font-family: var(--ide-font);
+      overflow: hidden;
+    }
+
+    /* Layout Skeleton */
+    #app {
+      display: grid;
+      grid-template-columns: 240px 1fr 380px;
+      grid-template-rows: 1fr 280px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      background-color: var(--ide-sidebar-bg);
+      border-right: 2px solid var(--ide-border);
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--primitive-spacing-md);
+      z-index: 10;
+    }
+    
+    .sidebar-logo {
+      color: #00ff00;
+      font-weight: bold;
+      font-size: 24px;
+      margin-bottom: 24px;
+      letter-spacing: 2px;
+      text-align: center;
+      width: 100%;
+      border-bottom: 2px dashed #00ff00;
+      padding-bottom: 16px;
+    }
+
+    .sidebar-item {
+      width: 100%;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--ide-text);
+      transition: all 0.1s;
+      font-weight: bold;
+      text-transform: uppercase;
+      box-sizing: border-box;
+    }
+    
+    .sidebar-item:hover {
+      background: var(--ide-bg);
+      border-right: 2px solid var(--ide-border);
+    }
+    
+    .sidebar-item.active {
+      border-right: 4px solid var(--ide-border);
+      color: var(--ide-border);
+      background: rgba(0, 255, 0, 0.1);
+    }
+    
+    .sidebar-item.danger {
+      color: var(--color-error);
+      border-top: 1px dashed var(--ide-border);
+      margin-top: auto;
+      margin-bottom: 16px;
+    }
+
+    /* Central Canvas */
+    .canvas-container {
+      grid-column: 2;
+      grid-row: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: #000000;
+    }
+
+    /* Starry Background Parallax */
+    .starry-bg {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #000000;
+      background-image: 
+        radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 40px 70px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(3px 3px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 160px 120px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2.5px 2.5px at 250px 80px, #ffffff, rgba(0,0,0,0));
+      background-repeat: repeat;
+      background-size: 150px 150px, 200px 200px, 300px 300px, 400px 400px, 250px 250px;
+      animation: stars 120s linear infinite;
+      opacity: 0.9;
+      z-index: 0;
+    }
+    @keyframes stars {
+      from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+      to { background-position: -150px 150px, -200px 200px, -300px 300px, -400px 400px, -250px 250px; }
+    }
+
+    /* Connections Layer */
+    .connections-layer {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .route-line {
+      fill: none;
+      stroke: var(--ide-border);
+      stroke-width: 2;
+      stroke-dasharray: 8 8;
+      animation: marching-ants 1s linear infinite;
+    }
+    .route-line.fallback {
+      stroke: var(--color-error);
+      stroke-width: 3;
+    }
+    @keyframes marching-ants {
+      to { stroke-dashoffset: -16; }
+    }
+
+    /* Win95 Nodes */
+    .win95-node, .win95-body, .win95-content-box, .win95-titlebar {
+      font-family: var(--win95-font) !important;
+    }
+
+    .win95-node {
+      position: absolute;
+      background-color: #c0c0c0;
+      color: #000000;
+      border: 1px solid #000000;
+      box-shadow: var(--win95-shadow);
+      width: 340px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+    }
+    .win95-titlebar {
+      background: linear-gradient(to right, #000080, #1084d0);
+      color: #ffffff;
+      padding: 4px 6px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #000000;
+    }
+    .win95-btn {
+      background: #c0c0c0;
+      border: none;
+      box-shadow: var(--win95-shadow);
+      color: #000000;
+      font-family: Courier New, monospace !important;
+      font-weight: bold;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      padding: 0;
+      cursor: default;
+    }
+    .win95-btn:active {
+      box-shadow: inset 1px 1px #000000, inset -1px -1px #ffffff, inset 2px 2px #808080, inset -2px -2px #dfdfdf;
+      padding-top: 1px;
+      padding-left: 1px;
+    }
+    .win95-body {
+      background-color: #c0c0c0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .win95-content-box {
+      background-color: #c0c0c0;
+      box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff, inset 2px 2px #000000, inset -2px -2px #dfdfdf;
+      padding: 10px;
+      font-size: 15px;
+      min-height: 80px;
+      line-height: 1.4;
+    }
+    .win95-link {
+      color: #0000ee;
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    /* Terminal */
+    .terminal-container {
+      grid-column: 2 / 4;
+      grid-row: 2;
+      background-color: #000000;
+      border-top: 2px solid #00ff00;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: Courier New, monospace;
+    }
+    .terminal-header {
+      color: #00ff00;
+      text-transform: uppercase;
+      font-weight: bold;
+      margin-bottom: 12px;
+      font-size: 14px;
+      border-bottom: 1px dashed #00ff00;
+      padding-bottom: 8px;
+    }
+    .terminal-logs {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .log-entry { margin: 0; }
+    .log-success { color: #00ff00; }
+    .log-warn { color: #feff58; }
+    .log-error { color: #ff0000; }
+    .log-info { color: #aaaaaa; }
+
+    /* Hacker Panel */
+    .hacker-panel {
+      grid-column: 3;
+      grid-row: 1;
+      background-color: #000000;
+      border-left: 2px solid #00ff00;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      color: #00ff00;
+      overflow-y: auto;
+      font-family: Courier New, monospace;
+    }
+    .hacker-panel-header {
+      font-size: 20px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-bottom: 2px solid #00ff00;
+      padding-bottom: 12px;
+    }
+    .hacker-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hacker-label {
+      font-size: 16px;
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .hacker-value {
+      font-size: 20px;
+      font-weight: bold;
+      line-height: 1.5;
+    }
+    .hacker-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .hacker-input {
+      appearance: none;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #00ff00;
+      font-family: Courier New, monospace;
+      font-size: 22px;
+      line-height: 1.5;
+      font-weight: bold;
+      width: 100%;
+    }
+    .hacker-input::placeholder {
+      color: rgba(0, 255, 0, 0.4);
+    }
+
+    /* HITL Modal */
+    .hitl-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(0, 0, 0, 0.8);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hitl-modal {
+      background-color: var(--color-error);
+      border: 12px solid var(--primitive-color-replit-black);
+      padding: var(--primitive-spacing-xl);
+      max-width: 650px;
+      text-align: center;
+      box-shadow: 20px 20px 0px rgba(0,0,0,0.5);
+    }
+    .hitl-title {
+      color: var(--primitive-color-replit-black);
+      font-size: 32px;
+      font-weight: 900;
+      margin: 0 0 var(--primitive-spacing-lg) 0;
+      text-transform: uppercase;
+      line-height: 1.2;
+      text-shadow: 2px 2px 0px var(--primitive-color-replit-white);
+    }
+    .hitl-desc {
+      color: var(--primitive-color-replit-white);
+      font-size: 18px;
+      margin-bottom: var(--primitive-spacing-xl);
+      font-family: var(--primitive-fontFamily-sans);
+      font-weight: bold;
+      background: var(--primitive-color-replit-black);
+      padding: var(--primitive-spacing-md);
+      line-height: 1.5;
+    }
+    .hitl-actions {
+      display: flex;
+      justify-content: center;
+      gap: var(--primitive-spacing-lg);
+    }
+    .hitl-btn {
+      background-color: var(--primitive-color-cameron-win95gray);
+      border: 4px solid var(--primitive-color-replit-black);
+      color: var(--primitive-color-replit-black);
+      font-family: var(--ide-font);
+      font-size: 20px;
+      font-weight: 900;
+      padding: var(--primitive-spacing-md) var(--primitive-spacing-lg);
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: inset -4px -4px #808080, inset 4px 4px #ffffff;
+    }
+    .hitl-btn:active {
+      box-shadow: inset 4px 4px #808080, inset -4px -4px #ffffff;
+      padding-top: calc(var(--primitive-spacing-md) + 2px);
+      padding-bottom: calc(var(--primitive-spacing-md) - 2px);
+    }
+    .hitl-btn.approve {
+      background-color: var(--color-warning);
+    }
+
+    @keyframes strobe {
+      0% { background-color: var(--color-error); }
+      50% { background-color: var(--color-warning); color: var(--primitive-color-replit-black); }
+      100% { background-color: var(--color-error); }
+    }
+    .strobe-mode {
+      animation: strobe 0.2s infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- LEFT SIDEBAR (SaaS Upgraded) -->
+    <div class="sidebar">
+      <div class="sidebar-logo">ACME_OS</div>
+      <div class="sidebar-item active" title="Dashboard">📊 Dashboard</div>
+      <div class="sidebar-item" title="Tenants">🏢 Tenants</div>
+      <div class="sidebar-item" title="Billing">💳 Billing</div>
+      <div class="sidebar-item" title="Logs">📜 Logs</div>
+      <div class="sidebar-item" title="Settings">⚙️ Settings</div>
+      <div class="sidebar-item danger" title="Trigger Manual Override" @click="triggerHitl">🛑 HALT SYSTEM</div>
+    </div>
+
+    <!-- CENTRAL CANVAS (The Anomaly) -->
+    <div class="canvas-container">
+      <div class="starry-bg"></div>
+      
+      <!-- Orthogonal Connections (Fixed SVG exact routing) -->
+      <svg class="connections-layer" width="100%" height="100%">
+        <!-- Main Route: From Tenant_Swarm.exe (bottom right: ~420, 240) to Billing_Router.dll (left middle: ~550, 480) -->
+        <path class="route-line" d="M 420 240 L 480 240 L 480 480 L 550 480" />
+        <!-- Fallback Route -->
+        <path class="route-line fallback" d="M 420 270 L 450 270 L 450 600 L 710 600 L 710 530" />
+      </svg>
+
+      <!-- Win95 Nodes -->
+      <div class="win95-node" style="top: 120px; left: 80px;">
+        <div class="win95-titlebar">
+          <span>Tenant_Swarm.exe</span>
+          <button class="win95-btn">x</button>
+        </div>
+        <div class="win95-body">
+          <div style="font-weight: bold; display: flex; align-items: center; font-size: 16px;">
+            <span style="font-size: 48px; line-height: 1; margin-right: 16px; filter: drop-shadow(2px 2px 0px #808080); image-rendering: pixelated;">💻</span> 
+            <div>
+              SaaS Intake Active.<br/>
+              Port 43095 / WSS.
+            </div>
+          </div>
+          <div class="win95-content-box">
+            <strong>Payload (SaaS Event):</strong><br>
+            Tenant ID: Org_Acme_99<br>
+            Event: user.subscription.created<br>
+            Plan: <strong>ENTERPRISE TIER</strong><br><br>
+            <span class="win95-link" @click="logAction('Tenant payload inspected.')">Inspect Tenant</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="win95-node" style="top: 400px; left: 550px;">
+        <div class="win95-titlebar" style="background: linear-gradient(to right, #800000, #d01010);">
+          <span>Billing_Router.dll</span>
+          <button class="win95-btn">x</button>
+        </div>
+        <div class="win95-body">
+          <div style="color: #ff0000; font-weight: bold; font-size: 18px; display: flex; align-items: center;">
+            <span style="font-size: 48px; line-height: 1; margin-right: 12px; filter: drop-shadow(2px 2px 0px #808080); image-rendering: pixelated;">⚠️</span> 
+            <span>WARNING:<br>Stripe API Timeout</span>
+          </div>
+          <div class="win95-content-box">
+            Executing failover to Cached Quota DB.<br><br>
+            Failed Invoice: #INV-0092<br>
+            Amount: $14,500.00<br><br>
+            Status: <span class="strobe-mode" style="padding: 0 4px; color: #ffffff;">DEGRADED</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- HACKER PANEL (SaaS Metrics) -->
+    <div class="hacker-panel">
+      <div class="hacker-panel-header">SAAS_METRICS</div>
+      
+      <div class="hacker-section">
+        <div class="hacker-label">ACTIVE_TENANTS</div>
+        <div class="hacker-value">1,402 ORGS</div>
+      </div>
+      
+      <div class="hacker-section">
+        <div class="hacker-label">MRR (LIVE)</div>
+        <div class="hacker-value">$412,500.00</div>
+      </div>
+
+      <div class="hacker-section">
+        <div class="hacker-label">CHURN_RATE</div>
+        <div class="hacker-value" style="color: var(--color-warning);">1.2% (ELEVATED)</div>
+      </div>
+      
+      <div class="hacker-section" style="margin-top: 24px;">
+        <div class="hacker-label">OVERRIDE_TENANT</div>
+        <div class="hacker-input-wrapper">
+          <span>[</span>
+          <input type="text" class="hacker-input" placeholder="Org ID...">
+          <span>]</span>
+        </div>
+      </div>
+
+      <div class="hacker-section" style="margin-top: auto;">
+        <div class="hacker-label">BILLING_STATUS</div>
+        <div style="display: flex; gap: 6px;">
+          <div style="width: 16px; height: 16px; background: #00ff00;"></div>
+          <div style="width: 16px; height: 16px; background: #00ff00;"></div>
+          <div style="width: 16px; height: 16px; background: #00ff00;"></div>
+          <div style="width: 16px; height: 16px; background: #ff0000; animation: strobe 0.5s infinite;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM TERMINAL -->
+    <div class="terminal-container">
+      <div class="terminal-header">sys.log / var/log/saas_events.log</div>
+      <div class="terminal-logs" id="terminal-logs">
+        <p v-for="(log, idx) in logs" :key="idx" class="log-entry" :class="log.type">
+          <span style="opacity: 0.5;">[{{ log.time }}]</span> {{ log.msg }}
+        </p>
+      </div>
+    </div>
+
+    <!-- HITL MODAL (The Hijack) -->
+    <div class="hitl-overlay" v-if="isHitlActive">
+      <div class="hitl-modal">
+        <h1 class="hitl-title">BILLING PAUSED:<br>HUMAN OVERRIDE REQUIRED</h1>
+        <div class="hitl-desc">
+          Agent "Billing_Router" is attempting an un-sandboxed refund of $14,500 to Tenant Org_Acme_99 due to API timeout.
+        </div>
+        <div class="hitl-actions">
+          <button class="hitl-btn approve" @click="resolveHitl(true)">[ APPROVE ]</button>
+          <button class="hitl-btn" @click="resolveHitl(false)">[ REJECT ]</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const { createApp, ref, onMounted, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        const isHitlActive = ref(false);
+        const logs = ref([
+          { time: '00:00:01', type: 'log-info', msg: 'Initializing AcmeCorp SaaS Command Center...' },
+          { time: '00:00:01', type: 'log-success', msg: 'SaaS Grid Skeleton mounted successfully.' },
+          { time: '00:00:02', type: 'log-info', msg: 'Connecting to Tenant Databases...' }
+        ]);
+
+        const getTimestamp = () => {
+          const now = new Date();
+          return now.toISOString().substring(11, 19);
+        };
+
+        const scrollToBottom = () => {
+          nextTick(() => {
+            const el = document.getElementById('terminal-logs');
+            if (el) el.scrollTop = el.scrollHeight;
+          });
+        };
+
+        const logAction = (msg, type = 'log-info') => {
+          logs.value.push({ time: getTimestamp(), type, msg });
+          scrollToBottom();
+        };
+
+        // Simulated SaaS background activity
+        onMounted(() => {
+          setInterval(() => {
+            if (isHitlActive.value) return; // Pause logs if HITL is active
+            
+            const events = [
+              { msg: '[SUCCESS] Invoice #INV-0093 generated for Org_21.', type: 'log-success' },
+              { msg: 'New Tenant Signup: Org_Acme_99 (Enterprise).', type: 'log-info' },
+              { msg: 'Syncing Salesforce CRM records...', type: 'log-info' },
+              { msg: '[WARN] Stripe Rate limit approaching (95%).', type: 'log-warn' }
+            ];
+            const event = events[Math.floor(Math.random() * events.length)];
+            logAction(event.msg, event.type);
+          }, 3000);
+        });
+
+        const triggerHitl = () => {
+          isHitlActive.value = true;
+          logAction('CRITICAL: Manual Billing Override Triggered.', 'log-error');
+        };
+
+        const resolveHitl = (approved) => {
+          isHitlActive.value = false;
+          if (approved) {
+            logAction('[WARN] Refund of $14,500 explicitly approved by Human.', 'log-warn');
+          } else {
+            logAction('[SUCCESS] Refund rejected. System secured.', 'log-success');
+          }
+        };
+
+        return {
+          isHitlActive,
+          logs,
+          triggerHitl,
+          resolveHitl,
+          logAction
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,1164 @@
+{
+    "paper_id": "control-plane",
+    "header": {
+        "generated_with": "S2ORC 1.0.0",
+        "date_generated": "2026-05-11T07:22:34.171694Z"
+    },
+    "title": "Control Plane as a Tool: A Scalable Design Pattern for Agentic AI Systems",
+    "authors": [
+        {
+            "first": "Sivasathivel",
+            "middle": [],
+            "last": "Kandasamy",
+            "suffix": "",
+            "affiliation": {},
+            "email": "sivasathivel@yahoo.com"
+        }
+    ],
+    "year": "",
+    "venue": null,
+    "identifiers": {},
+    "abstract": "Agentic AI systems represent a new frontier in artificial intelligence, where agents-often based on large language models (LLMs)-interact with tools, environments, and other agents to accomplish tasks with a degree of autonomy. These systems show promise across a range of domains, but their architectural underpinnings remain immature. This paper conducts a comprehensive review of the types of agents, their modes of interaction with the environment, and the infrastructural and architectural challenges that emerge. We identify a gap in how these systems manage tool orchestration at scale and propose a reusable design abstraction: the \"Control Plane as a Tool\" pattern. This pattern allows developers to expose a single tool interface to an agent while encapsulating modular tool routing logic behind it. We position this pattern within the broader context of agent design and argue that it addresses several key challenges in scaling, safety, and extensibility.",
+    "pdf_parse": {
+        "paper_id": "control-plane",
+        "_pdf_hash": "",
+        "abstract": [
+            {
+                "text": "Agentic AI systems represent a new frontier in artificial intelligence, where agents-often based on large language models (LLMs)-interact with tools, environments, and other agents to accomplish tasks with a degree of autonomy. These systems show promise across a range of domains, but their architectural underpinnings remain immature. This paper conducts a comprehensive review of the types of agents, their modes of interaction with the environment, and the infrastructural and architectural challenges that emerge. We identify a gap in how these systems manage tool orchestration at scale and propose a reusable design abstraction: the \"Control Plane as a Tool\" pattern. This pattern allows developers to expose a single tool interface to an agent while encapsulating modular tool routing logic behind it. We position this pattern within the broader context of agent design and argue that it addresses several key challenges in scaling, safety, and extensibility.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Abstract",
+                "sec_num": null
+            }
+        ],
+        "body_text": [
+            {
+                "text": "Agents in software are not a new concept. The foundational definition can be traced back to Wooldridge and Jennings [14] , who defined software agents as autonomous, goal-directed computational entities capable of perceiving and acting upon their environment. Historically, such agents have been explored across domains like robotics, multi-agent systems, and distributed computing.",
+                "cite_spans": [
+                    {
+                        "start": 116,
+                        "end": 120,
+                        "text": "[14]",
+                        "ref_id": "BIBREF13"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "The advent of generative AI-especially large language models (LLMs) such as GPT-4 [12] , Claude [2] , and Gemini [8] -has dramatically transformed this paradigm. LLM-driven agents are no longer bound by pre-coded rules; they now exhibit emergent reasoning, multi-step planning, memory awareness, and flexible tool use. This evolution has given rise to a new class of intelligent systems: Agentic AI.",
+                "cite_spans": [
+                    {
+                        "start": 82,
+                        "end": 86,
+                        "text": "[12]",
+                        "ref_id": "BIBREF11"
+                    },
+                    {
+                        "start": 96,
+                        "end": 99,
+                        "text": "[2]",
+                        "ref_id": null
+                    },
+                    {
+                        "start": 113,
+                        "end": 116,
+                        "text": "[8]",
+                        "ref_id": "BIBREF7"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "We define Agentic AI as autonomous software programs, often LLM-powered, that can perceive their environment, plan behaviors, invoke external tools or APIs, and interact with both digital environments and other agents to fulfill predefined goals. These systems are characterized by goalseeking autonomy, tool adaptability, contextual memory, and multi-agent coordination [9, 1, 18] .",
+                "cite_spans": [
+                    {
+                        "start": 371,
+                        "end": 374,
+                        "text": "[9,",
+                        "ref_id": "BIBREF8"
+                    },
+                    {
+                        "start": 375,
+                        "end": 377,
+                        "text": "1,",
+                        "ref_id": "BIBREF0"
+                    },
+                    {
+                        "start": 378,
+                        "end": 381,
+                        "text": "18]",
+                        "ref_id": "BIBREF17"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "Agentic AI has rapidly entered mainstream discourse, with organizations seeking to embed agent-based workflows into domains such as customer service, software engineering, and operations. While some cases demonstrate meaningful gains [5] , others are driven by hype cycles and premature generalization [4] .",
+                "cite_spans": [
+                    {
+                        "start": 234,
+                        "end": 237,
+                        "text": "[5]",
+                        "ref_id": "BIBREF4"
+                    },
+                    {
+                        "start": 302,
+                        "end": 305,
+                        "text": "[4]",
+                        "ref_id": "BIBREF3"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "The core production value of Agentic AI lies in:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Autonomous Decision-Making: Dynamic task planning and real-time behavioral adaptation.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Multi-Tool Integration: Composition across APIs, search interfaces, and databases.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Contextual Reasoning: Use of memory and history for iterative improvement.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Composable Workflows: Encapsulation of agents as modular, role-oriented microservices.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "To realize these capabilities, developers rely on a combination of agentic design patterns, including:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Reflection Pattern (ReAct) [17] : Alternates between reasoning and acting.",
+                "cite_spans": [
+                    {
+                        "start": 29,
+                        "end": 33,
+                        "text": "[17]",
+                        "ref_id": "BIBREF16"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Tool Use Pattern [7] : A tool can be defined as a piece of code that the Agent uses to observe or act towards achieving its goal. The pattern focuses on agents that uses tools to achieve their goal",
+                "cite_spans": [
+                    {
+                        "start": 19,
+                        "end": 22,
+                        "text": "[7]",
+                        "ref_id": "BIBREF6"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Hierarchical Agentic Pattern [16] : Decomposes planning across layered sub-agents.",
+                "cite_spans": [
+                    {
+                        "start": 31,
+                        "end": 35,
+                        "text": "[16]",
+                        "ref_id": "BIBREF15"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Collaborative Agentic Pattern [15, 6] : Assigns roles to specialized agents that cooperate toward a shared objective.",
+                "cite_spans": [
+                    {
+                        "start": 32,
+                        "end": 36,
+                        "text": "[15,",
+                        "ref_id": "BIBREF14"
+                    },
+                    {
+                        "start": 37,
+                        "end": 39,
+                        "text": "6]",
+                        "ref_id": "BIBREF5"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "In Agentic-AI systems, a tool can be defined as a piece of code that the Agent uses to observe or effect change to achieve its goal. Most production-grade systems employ hybrid designs, mixing multiple patterns to meet business constraints. In parallel, several frameworks have emerged to reduce orchestration complexity and abstract common operations:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 LangChain [10]: A Python framework that chains prompts, tools, and memory components. Focus: Prompt-based orchestration and memory integration. Limitation: Tight coupling of agent logic and tool invocation leads to brittle workflows.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 LangGraph [11] : A graph-based orchestration runtime supporting condition-based tool chains and node-based state handling. Focus: Declarative, recoverable workflows. Limitation: Requires explicit node wiring and is less dynamic for runtime tool adaptation.",
+                "cite_spans": [
+                    {
+                        "start": 12,
+                        "end": 16,
+                        "text": "[11]",
+                        "ref_id": "BIBREF10"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 AutoGen [15] : An LLM-based multi-agent library emphasizing role separation and dialog coordination. Focus: Agent-to-agent conversation and memory persistence. Limitation: Orchestration is hardcoded; lacks modular tool routing logic.",
+                "cite_spans": [
+                    {
+                        "start": 10,
+                        "end": 14,
+                        "text": "[15]",
+                        "ref_id": "BIBREF14"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 CrewAI [6] : A lightweight framework for role-based multi-agent collaboration. Focus: Domainspecialized agents working in crews. Limitation: Static role definitions; limited support for dynamic role/tool mutation.",
+                "cite_spans": [
+                    {
+                        "start": 9,
+                        "end": 12,
+                        "text": "[6]",
+                        "ref_id": "BIBREF5"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Anthropic MCP [3]: A schema-centric protocol enabling LLMs to securely invoke external tools. Focus: Interoperability and tool safety via typed interfaces. Limitation: Steep learning curve; orchestration logic is implicit and non-modular.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "Despite these advancements, productionizing Agentic AI remains challenging due to:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Tool Orchestration Complexity: Scaling APIs without prompt bloat or entangled logic [13, 7] .",
+                "cite_spans": [
+                    {
+                        "start": 86,
+                        "end": 90,
+                        "text": "[13,",
+                        "ref_id": "BIBREF12"
+                    },
+                    {
+                        "start": 91,
+                        "end": 93,
+                        "text": "7]",
+                        "ref_id": "BIBREF6"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Governance and Observability: Ensuring traceability and enforcement of tool usage policies [15, 11, 3] .",
+                "cite_spans": [
+                    {
+                        "start": 93,
+                        "end": 97,
+                        "text": "[15,",
+                        "ref_id": "BIBREF14"
+                    },
+                    {
+                        "start": 98,
+                        "end": 101,
+                        "text": "11,",
+                        "ref_id": "BIBREF10"
+                    },
+                    {
+                        "start": 102,
+                        "end": 104,
+                        "text": "3]",
+                        "ref_id": "BIBREF2"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Memory Synchronization: Maintaining consistent state across workflows [6, 10] .",
+                "cite_spans": [
+                    {
+                        "start": 72,
+                        "end": 75,
+                        "text": "[6,",
+                        "ref_id": "BIBREF5"
+                    },
+                    {
+                        "start": 76,
+                        "end": 79,
+                        "text": "10]",
+                        "ref_id": "BIBREF9"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Cross-Agent Coordination: Preventing task collisions and misaligned objectives [15, 17] .",
+                "cite_spans": [
+                    {
+                        "start": 81,
+                        "end": 85,
+                        "text": "[15,",
+                        "ref_id": "BIBREF14"
+                    },
+                    {
+                        "start": 86,
+                        "end": 89,
+                        "text": "17]",
+                        "ref_id": "BIBREF16"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "\u2022 Adaptability vs. Safety: Controlling exploratory behavior while preserving reliability [4, 5] .",
+                "cite_spans": [
+                    {
+                        "start": 89,
+                        "end": 92,
+                        "text": "[4,",
+                        "ref_id": "BIBREF3"
+                    },
+                    {
+                        "start": 93,
+                        "end": 95,
+                        "text": "5]",
+                        "ref_id": "BIBREF4"
+                    }
+                ],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "These challenges reveal a deeper architectural design gap. This paper focuses specifically on the challenges related to tool usage by agents. The major contribution of this article is to provide an architectural design pattern that addresses the following limitations in tool handling in Agentic AI systems:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "1. Add, remove, or modify tools without changing agent code or prompts.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "2. Learn and personalize tool usage for specific tasks and users.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "3. Track tool usage and enforce organizational or compliance policies.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "4. Select tools dynamically based on context or metadata.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "5. Reduce the learning curve for developers building agentic systems.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Introduction",
+                "sec_num": "1"
+            },
+            {
+                "text": "The next section introduces the proposed architectural pattern-Control Plane as a Tool -and discusses how it addresses the identified gaps in tool orchestration within Agentic AI systems. In the following sections, we demonstrate the application of this pattern by designing a simplified chatbot system and outline future directions for extending this work across other facets of Agentic AI architecture.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Enable and simplify distributed, collaborative development of tools across teams.",
+                "sec_num": "6."
+            },
+            {
+                "text": "This section introduces a reusable design pattern -Control Plane as a Tool -that modularizes and enhances tool orchestration in Agentic AI Systems. The pattern aims to decouple tool management from the Agent's reasoning and decision layers. Thereby enabling flexibility, observability, and scalability across systems. Naturally, this pattern can be considered as an extension of the Tool-use Pattern.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Proposed Design Pattern: Control Plane as a Tool",
+                "sec_num": "2"
+            },
+            {
+                "text": "The Control Plane as a Tool pattern is driven by the following goals:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "\u2022 Modularity: The tool logic should be abstracted from the agent, allowing tools to be modified, added, or removed without changing the agent's prompt or control logic.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "\u2022 Dynamic Selection: Tool invocation should be dynamic, based on task requirements, metadata, user profiles, or past interactions. \u2022 Governance and Observability: Tool usage should be auditable, allowing the enforcement of organizational or safety policies.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "\u2022 Cross-Framework Portability: As a design pattern, it would be framework-agnostic and can be easily used with any framework.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "\u2022 Developer Usability: Developers should be able to use a single tool interface and offload orchestration complexity to the control plane.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "\u2022 Support for Personalization: Agents should be able to learn and adapt tool selection policies based on feedback or task success.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Design Goals",
+                "sec_num": "2.1"
+            },
+            {
+                "text": "In simple Terms, Control Plane, in this context, is a piece of software that configures and routes the data between the configured tools and the agents. The set of tools configured forms with Tools Layer and one or more agents configured to the control plane to use the tools form the Agentic Layer. The Control Plane is exposed to the agent as a tool(), similar to other callable tools (e.g., search, calculator, database). Internally, the control plane executes the following sequence:",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "1. The agent queries the control plane with an intent or query.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "2. Parses metadata of the tools and retrieves relevant candidate tools.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "3. Applies routing logic (e.g. semantic similarity, user context, policy filters, user preference, etc.).",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "4. Calls the appropriate tool, and logs the interaction.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "5. Returns the output of the tool to the agent.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "This makes orchestration transparent from the agent's point of view, supporting reuse, caching, validation, and dynamic composition. Figure 1 shows an overview of the high-level Control Plane. Figure 1B also shows that the proposed pattern enables interaction between agents as well through the control plane.",
+                "cite_spans": [],
+                "ref_spans": [
+                    {
+                        "start": 140,
+                        "end": 141,
+                        "text": "1",
+                        "ref_id": "FIGREF1"
+                    },
+                    {
+                        "start": 200,
+                        "end": 202,
+                        "text": "1B",
+                        "ref_id": "FIGREF1"
+                    }
+                ],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "The internals of the Control Plane is provided in the Figure 2 Agents and externals systems are expected to interact with the control plane through an API endpoint or a CLI. Request Router module decodes the incoming request and route it to the The Invocation Module, module helps the invoking agents to query a tool or other registered agents. Input Validator assess the inputs passed for data integrity, safety and alignment, based on the validation rules in the validation registry. Once the inputs are validated, the Intent Resolver Module try to understand the invoking agents' intentions to identify the correct tools/toolset. Routing Handler, based on the resolved intent identify the tools(incl. agents) and their sequence of invocations. Once the outputs from the tools are consolidated, output validator , validates the outputs again to make sure the output complies with registered rules and regulations. Once the results are validated it is returned to the invoking agent.",
+                "cite_spans": [],
+                "ref_spans": [
+                    {
+                        "start": 61,
+                        "end": 62,
+                        "text": "2",
+                        "ref_id": "FIGREF2"
+                    }
+                ],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "The Feedback Module, helps to integrate user feedbacks into the systems so that the tool selection and their sequences can be personalized as per user preference. Though it is an optional module, it highly recommended for performance and accuracy.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "The control plane will be registered as a tool in an agentic,so that each agent has to bind to only one tool, simplifying the process.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "The proposed architecture is considered a design pattern as either be implemented through an Agentic approach or as a set of microservices. Both have the advantages and disadvantages. The non-Agentic approache keeps the complexity to minimum and might be less expensive. However, the Agentic Approach would provide more flexibility and extendability.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Pattern Structure",
+                "sec_num": "2.2"
+            },
+            {
+                "text": "The Model Context Protocol (MCP) [3] has a similar objective to that of the proposed approach. Hence it become necessary the similarities and differences between the two. The table 1 shows the similarities between the two systems. ( Disclaimer. Model Context Protocol (MCP) is a tool interface specification introduced by Anthropic. This paper does not implement, replicate, or reverse-engineer MCP. All comparisons are based on publicly available documentation and are intended solely for academic discussion and architectural contrast.)",
+                "cite_spans": [
+                    {
+                        "start": 33,
+                        "end": 36,
+                        "text": "[3]",
+                        "ref_id": "BIBREF2"
+                    }
+                ],
+                "ref_spans": [
+                    {
+                        "start": 181,
+                        "end": 182,
+                        "text": "1",
+                        "ref_id": "TABREF0"
+                    }
+                ],
+                "eq_spans": [],
+                "section": "Comparison with Model Context Protocol",
+                "sec_num": "3"
+            },
+            {
+                "text": "The proposed Control Plane architecture shares several goals and structural traits with Anthropic's Model Context Protocol (MCP), particularly in its emphasis on safety, tool registration, and structured invocation.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Similarities Between the Control Plane and MCP",
+                "sec_num": "3.1"
+            },
+            {
+                "text": "While the Control Plane and MCP share structural themes, their operational design and goals diverge significantly. The Control Plane emphasizes orchestration, governance, and multi-agent extensibility, whereas MCP focuses on standardizing tool invocation for a single LLM context. Table 2 , shows how they differ from one another. ",
+                "cite_spans": [],
+                "ref_spans": [
+                    {
+                        "start": 287,
+                        "end": 288,
+                        "text": "2",
+                        "ref_id": null
+                    }
+                ],
+                "eq_spans": [],
+                "section": "Key Differences Between the Control Plane and MCP",
+                "sec_num": "3.2"
+            },
+            {
+                "text": "The advent of generative models and their role in the development of Agentic AI systems, have also led to the rise of many frameworks. One of the challenges in developing systems the orchestration of the tools in an simple, safe, and manageable manner in production. The lack of composable, minimal design patterns is limiting the scalability of agentic AI. The proposed pattern was developed with that and model-agnosticism in mind. The proposed \"Control Plane as a Tool\" allows developers to encapsulate routing logic and enforce governance across environments. While this work addresses many of the current challenges in the development of Agentic AI systems, the pattern/approach has a potential to be extended to include many more features. Future work in this area will realize the development of a framework-agnostic system and evaluate performance, safety, and extensibility across larger multi-agent deployments.",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "Conclusion and Future Directions",
+                "sec_num": "4"
+            }
+        ],
+        "back_matter": [
+            {
+                "text": "Acknowledgements: This work would not have been possible without the unwavering support and understanding of my wife, Dharani, and my kids, Shree and Kart, even when I have to work late nights",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "acknowledgement",
+                "sec_num": null
+            },
+            {
+                "text": "Author Disclaimer. This work was independently conceived and executed by the author without financial support from any institution, company, or donor organization. It was not funded by the author's current employer or by any external grant, donation, or sponsorship. All opinions and technical claims are solely those of the author. ",
+                "cite_spans": [],
+                "ref_spans": [],
+                "eq_spans": [],
+                "section": "annex",
+                "sec_num": null
+            }
+        ],
+        "bib_entries": {
+            "BIBREF0": {
+                "ref_id": "b0",
+                "title": "Agentic ai: What it means for your business",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Aisera",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "2024--2024",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Aisera. Agentic ai: What it means for your business. https://aisera.com/blog/agentic-ai, 2024. Accessed: 2024-04-23.",
+                "links": null
+            },
+            "BIBREF2": {
+                "ref_id": "b2",
+                "title": "Tool use with claude 2 and the mcp",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Anthropic",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Anthropic. Tool use with claude 2 and the mcp. https://docs.anthropic.com/claude/ docs/tool-use, 2023.",
+                "links": null
+            },
+            "BIBREF3": {
+                "ref_id": "b3",
+                "title": "Opportunities and risks of foundation models",
+                "authors": [
+                    {
+                        "first": "Rishi",
+                        "middle": [],
+                        "last": "Bommasani",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2022,
+                "venue": "Communications of the ACM",
+                "volume": "66",
+                "issue": "1",
+                "pages": "67--77",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Rishi Bommasani and et al. Opportunities and risks of foundation models. Communications of the ACM, 66(1):67-77, 2022.",
+                "links": null
+            },
+            "BIBREF4": {
+                "ref_id": "b4",
+                "title": "Sparks of artificial general intelligence: Early experiments with gpt-4",
+                "authors": [
+                    {
+                        "first": "Sebastien",
+                        "middle": [],
+                        "last": "Bubeck",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2303.12712"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "Sebastien Bubeck and et al. Sparks of artificial general intelligence: Early experiments with gpt-4. arXiv preprint arXiv:2303.12712, 2023.",
+                "links": null
+            },
+            "BIBREF5": {
+                "ref_id": "b5",
+                "title": "Build agentic workflows with multiple roles",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Crewai",
+                        "suffix": ""
+                    },
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Crewai",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "CrewAI. Crewai: Build agentic workflows with multiple roles. https://docs.crewai.com, 2024.",
+                "links": null
+            },
+            "BIBREF6": {
+                "ref_id": "b6",
+                "title": "Agentic design patterns part 3: Tool use",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Deeplearning",
+                        "suffix": ""
+                    },
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Ai",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "2024--2024",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "DeepLearning.AI. Agentic design patterns part 3: Tool use. https://www.deeplearning.ai/ the-batch/agentic-design-patterns-part-3-tool-use/, 2024. Accessed: 2024-04-23.",
+                "links": null
+            },
+            "BIBREF7": {
+                "ref_id": "b7",
+                "title": "Gemini 1.5 technical report",
+                "authors": [
+                    {
+                        "first": "Google",
+                        "middle": [],
+                        "last": "Deepmind",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Google DeepMind. Gemini 1.5 technical report. https://deepmind.google/technologies/ gemini/, 2024.",
+                "links": null
+            },
+            "BIBREF8": {
+                "ref_id": "b8",
+                "title": "What is agentic ai?",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Ibm",
+                        "suffix": ""
+                    }
+                ],
+                "year": null,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "2024--2024",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "IBM. What is agentic ai? https://www.ibm.com/think/topics/agentic-ai, 2024. Ac- cessed: 2024-04-23.",
+                "links": null
+            },
+            "BIBREF9": {
+                "ref_id": "b9",
+                "title": "Langchain documentation",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Langchain",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "LangChain. Langchain documentation. https://docs.langchain.com, 2023.",
+                "links": null
+            },
+            "BIBREF10": {
+                "ref_id": "b10",
+                "title": "Langgraph documentation",
+                "authors": [
+                    {
+                        "first": "",
+                        "middle": [],
+                        "last": "Langgraph",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "LangGraph. Langgraph documentation. https://www.langgraph.dev, 2024.",
+                "links": null
+            },
+            "BIBREF11": {
+                "ref_id": "b11",
+                "title": "OpenAI. Gpt-4 technical report",
+                "authors": [],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2303.08774"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "OpenAI. Gpt-4 technical report. arXiv preprint arXiv:2303.08774, 2023.",
+                "links": null
+            },
+            "BIBREF12": {
+                "ref_id": "b12",
+                "title": "Facilitating llms to master 16000+ real tools",
+                "authors": [
+                    {
+                        "first": "Guang",
+                        "middle": [],
+                        "last": "Qin",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2310.06832"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "Guang Qin and et al. Toolllm: Facilitating llms to master 16000+ real tools. arXiv preprint arXiv:2310.06832, 2023.",
+                "links": null
+            },
+            "BIBREF13": {
+                "ref_id": "b13",
+                "title": "Intelligent agents: Theory and practice",
+                "authors": [
+                    {
+                        "first": "Michael",
+                        "middle": [],
+                        "last": "Wooldridge",
+                        "suffix": ""
+                    },
+                    {
+                        "first": "Nicholas",
+                        "middle": [
+                            "R"
+                        ],
+                        "last": "Jennings",
+                        "suffix": ""
+                    }
+                ],
+                "year": 1995,
+                "venue": "The Knowledge Engineering Review",
+                "volume": "10",
+                "issue": "2",
+                "pages": "115--152",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Michael Wooldridge and Nicholas R. Jennings. Intelligent agents: Theory and practice. The Knowledge Engineering Review, 10(2):115-152, 1995.",
+                "links": null
+            },
+            "BIBREF14": {
+                "ref_id": "b14",
+                "title": "Autogen: Enabling next-generation multi-agent llm applications",
+                "authors": [
+                    {
+                        "first": "Eric",
+                        "middle": [],
+                        "last": "Wu",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2309.12307"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "Eric Wu and et al. Autogen: Enabling next-generation multi-agent llm applications. arXiv preprint arXiv:2309.12307, 2023.",
+                "links": null
+            },
+            "BIBREF15": {
+                "ref_id": "b15",
+                "title": "Hierarchical planning with llms: A modular framework",
+                "authors": [
+                    {
+                        "first": "Muhan",
+                        "middle": [],
+                        "last": "Xu",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2311.09541"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "Muhan Xu and et al. Hierarchical planning with llms: A modular framework. arXiv preprint arXiv:2311.09541, 2023.",
+                "links": null
+            },
+            "BIBREF16": {
+                "ref_id": "b16",
+                "title": "React: Synergizing reasoning and acting in language models",
+                "authors": [
+                    {
+                        "first": "Shinn",
+                        "middle": [],
+                        "last": "Yao",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2023,
+                "venue": "ICLR",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {},
+                "num": null,
+                "urls": [],
+                "raw_text": "Shinn Yao and et al. React: Synergizing reasoning and acting in language models. In ICLR, 2023.",
+                "links": null
+            },
+            "BIBREF17": {
+                "ref_id": "b17",
+                "title": "Agentic large language models: A survey",
+                "authors": [
+                    {
+                        "first": "Hang",
+                        "middle": [],
+                        "last": "Yin",
+                        "suffix": ""
+                    }
+                ],
+                "year": 2024,
+                "venue": "",
+                "volume": "",
+                "issue": "",
+                "pages": "",
+                "other_ids": {
+                    "arXiv": [
+                        "arXiv:2503.23037"
+                    ]
+                },
+                "num": null,
+                "urls": [],
+                "raw_text": "Hang Yin and et al. Agentic large language models: A survey. arXiv preprint arXiv:2503.23037, 2024.",
+                "links": null
+            }
+        },
+        "ref_entries": {
+            "FIGREF0": {
+                "num": null,
+                "type_str": "figure",
+                "uris": null,
+                "fig_num": null,
+                "text": "(a) Agents-Tool Separation Through Control Plane (b) Agents as Tool Through Control Plane"
+            },
+            "FIGREF1": {
+                "num": null,
+                "type_str": "figure",
+                "uris": null,
+                "fig_num": "1",
+                "text": "Figure 1: Figures show how control plane help with the interaction of agents and tools"
+            },
+            "FIGREF2": {
+                "num": null,
+                "type_str": "figure",
+                "uris": null,
+                "fig_num": "2",
+                "text": "Figure 2: Control Plane Architecture"
+            },
+            "TABREF0": {
+                "num": null,
+                "type_str": "table",
+                "content": "<table><tr><td>Feature</td><td>Description</td></tr><tr><td>Tool Registration</td><td>Both systems require structured metadata or schema reg-</td></tr><tr><td/><td>istration for external tools. MCP uses JSON schema; the</td></tr><tr><td/><td>Control Plane maintains a Tool Registry.</td></tr><tr><td>Input Validation</td><td>Both validate tool inputs using schema constraints. MCP</td></tr><tr><td/><td>enforces JSON Schema at runtime, while the Control Plane</td></tr><tr><td/><td>uses a dedicated Input Validator module.</td></tr><tr><td>Invocation Routing</td><td>MCP tools are invoked based on prompt-matched schemas.</td></tr><tr><td/><td>The Control Plane routes requests via a Routing Handler</td></tr><tr><td/><td>using similarity search or rule-based matching.</td></tr><tr><td>Structured Interfaces</td><td>Both emphasize deterministic tool behavior through for-</td></tr><tr><td/><td>malized I/O specifications to reduce prompt ambiguity.</td></tr></table>",
+                "html": null,
+                "text": "Similarities Between Control Plane and MCP"
+            }
+        }
+    }
+}

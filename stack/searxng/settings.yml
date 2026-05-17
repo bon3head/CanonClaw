@@ -1,0 +1,25 @@
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "private-search"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  # json format MUST be present — Open WebUI requests format=json
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "change-me-in-production"
+  limiter: false
+  image_proxy: true
+
+redis:
+  url: redis://searxng-valkey:6379/0
+
+ui:
+  default_locale: "en"
+  default_theme: simple

@@ -1,0 +1,513 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">Creative Adversarial Testing (CAT): A Novel Framework for Evaluating Goal-Oriented Agentic AI Systems</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+				<date type="published" when="2025-09-26">26 Sep 2025</date>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author role="corresp">
+							<persName><forename type="first">Hassen</forename><surname>Dhrif</surname></persName>
+							<email>hdhrif@amazon.com</email>
+							<affiliation key="aff0">
+								<address>
+									<settlement>Amazon, Bellevue</settlement>
+									<region>WA</region>
+									<country key="US">USA</country>
+								</address>
+							</affiliation>
+						</author>
+						<title level="a" type="main">Creative Adversarial Testing (CAT): A Novel Framework for Evaluating Goal-Oriented Agentic AI Systems</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date type="published" when="2025-09-26">26 Sep 2025</date>
+						</imprint>
+					</monogr>
+					<idno type="MD5">FE6870B8695C9EACCE9B16A6A202D875</idno>
+					<idno type="arXiv">arXiv:2509.23006v1[cs.AI]</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.7.3" ident="GROBID" when="2026-05-11T11:22+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p>Agentic AI represents a paradigm shift in enhancing the capabilities of generative AI models. While these systems demonstrate immense potential and power, current evaluation techniques primarily focus on assessing their efficacy in identifying appropriate agents, tools, and parameters. However, a critical gap exists in evaluating the alignment between an Agentic AI system's tasks and its overarching goals. This paper introduces the Creative Adversarial Testing (CAT) framework, a novel approach designed to capture and analyze the complex relationship between Agentic AI tasks and the system's intended objectives.</p><p>We validate the CAT framework through extensive simulation using synthetic interaction data modeled after Alexa+ audio services, a sophisticated Agentic AI system that shapes the user experience for millions of users globally. This synthetic data approach enables comprehensive testing of edge cases and failure modes while protecting user privacy. Our results demonstrate that the CAT framework provides unprecedented insights into goal-task alignment, enabling more effective optimization and development of Agentic AI systems.</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="1">Introduction</head><p>Agentic AI refers to systems-often based on large language models (LLMs)-that perceive their environment and act autonomously to achieve goals, going beyond passive text generation. In formal terms, an autonomous agent is "a system situated within and a part of an environment that senses that environment and acts on it, over time, in pursuit of its own agenda" <ref type="bibr" target="#b7">[7]</ref>. Recent advances show that scaled-up LLMs can approximate such agents: for example, Tree of Thoughts <ref type="bibr" target="#b11">[11]</ref> extends chain-of-thought prompting to allow LLMs to explore multiple reasoning paths and deliberately plan, dramatically improving problem-solving on complex tasks. Likewise, Reflexion <ref type="bibr" target="#b5">[5]</ref> equips an LLM agent with verbal self-reflection: the agent generates textual feedback from trial results and reuses it to refine future actions, yielding large gains (e.g., boosting HumanEval pass@1 from 80% to 91%).</p><p>Unlike purely generative models, agentic LLMs can iteratively plan and adapt. For instance, AdaPlanner <ref type="bibr" target="#b6">[6]</ref> uses a closed-loop framework in which an LLM agent generates an initial plan and then adaptively refines it using environmental feedback. SWIFTSAGE <ref type="bibr" target="#b3">[4]</ref> adopts a dual-process architecture: a fast "Swift" LM proposes actions by behavior cloning, while a slow "Sage" LLM (e.g., GPT-4) conducts deliberate subgoal planning. This combination of intuition and deliberation significantly outperforms single-strategy baselines on complex interactive reasoning tasks. Other recent examples include DEPS <ref type="bibr" target="#b8">[8]</ref>, which interleaves planning with self-explanation to improve multi-task agents, and Prospector <ref type="bibr" target="#b1">[2]</ref>, which pairs an LLM "Actor" with a fine-tuned "Critic" to rank trajectories, both boosting agentic performance in benchmarks.</p><p>To evaluate such agentic systems, new benchmarks and datasets have been developed. Mind2Web <ref type="bibr" target="#b0">[1]</ref> provides over 2,000 tasks across 137 real websites, testing a web-crawling agent's ability to follow instructions on arbitrary sites. InterCode <ref type="bibr" target="#b10">[10]</ref> frames code generation as a sequential decision process with execution feedback, enabling LLMs to interactively debug and refine code. Research on multi-agent coordination has also been explored: for example, MultiPrompter <ref type="bibr" target="#b2">[3]</ref> trains cooperative LLM "prompters" via multi-agent reinforcement learning to collaboratively construct prompts, yielding higher-quality outputs (e.g., in text-to-image tasks) than independent prompting.</p><p>Together, these developments illustrate the rise of agentic AI: LLM-based agents that plan, act, and learn from feedback in complex environments. In this paper, we update the foundational discussion by incorporating recent peer-reviewed work (2023-2024) in this space. We survey definitions and early theories of agency, and then review modern architectures and benchmarks where LLMs act as autonomous agents. This sets the stage for our contributions in advancing agentic AI.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2">Related Work</head><p>prompting <ref type="bibr" target="#b9">[9]</ref>, methods like Tree of Thoughts <ref type="bibr" target="#b11">[11]</ref> enable search over intermediate "thoughts" so that the model considers multiple future paths. DEPS <ref type="bibr" target="#b8">[8]</ref> alternates between planning and self-explanation steps, using failure feedback to iteratively refine plans in open-world tasks. These approaches aim to overcome the myopic nature of one-shot prompting by adding structured reasoning.</p><p>Learning from Feedback: Several works equip LLM agents with feedback loops akin to reinforcement learning. Reflexion <ref type="bibr" target="#b5">[5]</ref> uses natural-language feedback: after each trial, the agent generates a textual summary of success or failure, which it then uses to guide future choices. AdaPlanner <ref type="bibr" target="#b6">[6]</ref> takes environment observations as input, adaptively updating its plan step-bystep. Prospector <ref type="bibr" target="#b1">[2]</ref> further formalizes this idea by using an LLM "Critic" (trained on reward signals) to rank the actor's generated action sequences, combining in-context learning with fine-tuning. These methods demonstrate that LLM agents can improve over time without updating model weights directly.</p><p>Agent Architectures for Interactive Tasks: Other works propose specialized agent frameworks. SWIFTSAGE <ref type="bibr" target="#b3">[4]</ref> explicitly integrates two systems of thought (fast LM vs. slow LM) to tackle tasks requiring hierarchical planning. Mind2Web <ref type="bibr" target="#b0">[1]</ref> and InterCode <ref type="bibr" target="#b10">[10]</ref> focus on environment-specific challenges: the former builds a generalist web navigation agent, while the latter creates an interactive coding benchmark where the agent writes and executes code in a sandbox. These benchmarks highlight different aspects of agency, from real-world perception to multimodal decision-making.</p><p>Collaborative and Modular Agents: Moving beyond single-agent setups, some work explores multi-agent coordination. MultiPrompter <ref type="bibr" target="#b2">[3]</ref> divides a large prompt optimization problem among cooperative "prompter" agents using multi-agent RL, improving performance in multimodal tasks. More generally, the use of multiple specialized LMs (e.g., actor/critic, fast/slow) points toward modular agent designs.</p><p>Surveys and Definitions: Several recent surveys contextualize these trends. Wang et al. <ref type="bibr" target="#b7">[7]</ref> define autonomous agents in the context of LLMs and categorize emerging LLM-based agents from a holistic perspective. Unlike older RL-based agent work, LLM agents draw on massive pretrained knowledge and emergent reasoning abilities, enabling new forms of human-like decision making.</p><p>Overall, the landscape of agentic AI is rapidly evolving. We build on these developments by ensuring our references reflect the latest peer-reviewed contributions (especially from top venues in 2023-2024) and by situating our work within this updated context.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3">Methodology</head><p>The Creative Adversarial Testing (CAT) framework introduces a novel approach to AI system evaluation through a hierarchical architecture that systematically bridges the gap between task execution and goal achievement. This section presents the framework's theoretical foundations, core mechanisms, and their practical application in voice-activated audio services.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.1">Framework Architecture</head><p>The CAT framework employs a three-layer architecture designed to transform granular task-level metrics into meaningful goal-oriented outcomes, as illustrated in Figure <ref type="figure" target="#fig_0">1</ref>. Each layer serves a specific purpose in the evaluation pipeline:</p><p>1) The Goal Layer establishes the evaluation framework through explicit goal formulation and success criteria definition. In the context of audio services, high-level goals might include "enhance music discovery experience" or "increase podcast completion rates." These goals are structured hierarchically: -Strategic: "Build sustainable user engagement patterns" -Tactical: "Improve content discovery accuracy" -Operational: "Reduce irrelevant recommendations"</p><p>2) The Execution Monitoring Layer continuously observes system behavior across multiple dimensions. As shown in Figure <ref type="figure">2</ref>, this layer implements sophisticated pattern recognition algorithms to identify relationships between individual actions (e.g., voice commands, content selections) and their contributions to goal achievement (e.g., sustained listening sessions, content completion).</p><p>3) The Integration Layer combines insights from multiple evaluation streams into actionable metrics.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.2">Goal-Task Alignment Mechanism</head><p>The core challenge in evaluating AI systems lies in quantifying how well task-level performance translates to meaningful goal achievement. Consider a voice-activated music discovery scenario: -Task: Accurate recognition of the command "play something similar" -Goal: Help users discover new music they genuinely enjoy</p><p>To address this alignment challenge, we introduce the Goal Achievement Index (GAI): </p><formula xml:id="formula_0">= (w i • T i • G i ) (w i • T i ) , T i , G i ∈ [0, 1], w i = 1<label>(1)</label></formula><p>where: -T i represents normalized task performance metrics (e.g., command recognition accuracy: 0.95) -G i quantifies goal progress indicators (e.g., music discovery satisfaction: 0.73)w i are dynamic weights that adjust based on context (e.g., peak listening hours: 0.8) For example, in podcast discovery: </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.3">Pattern Recognition System</head><p>Building on the GAI, we implement a probabilistic framework to identify meaningful patterns in the relationship between task execution and goal achievement. This system models the complex dependencies between voice commands, content delivery, and user satisfaction:</p><formula xml:id="formula_1">P (g|t) = P (g|h, t)P (h|t) dh, g, h, t ∈ S<label>(2)</label></formula><p>where:g represents goal achievement states (e.g., sustained engagement)t represents task execution states (e.g., command processing)h represents hidden intermediate states (e.g., user satisfaction) -S is the state space of the system</p><p>The pattern recognition process operates in three stages: 1) Task-State Mapping: P (h|t) models how task execution influences system state 2) State-Goal Relationship: P (g|h, t) captures how states contribute to goals 3) Integration: The integral combines these relationships across all possible states For example, in audiobook navigation:t: Voice command for chapter navigationh: User attention and comprehension levelsg: Complete book consumption with good retention</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4">Implementation Methodology</head><p>The implementation of CAT follows a structured four-phase approach, as depicted in Figure <ref type="figure">3</ref>. Each phase builds upon insights from the previous stages, creating a continuous improvement cycle tailored to voice-activated audio services.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4.1">Phase I: Strategic Decomposition</head><p>We systematically decompose high-level strategic objectives into measurable components through a formal decomposition function:</p><formula xml:id="formula_2">S i = f (G i , M i , C i ) = w • m • d(G i , M i , C i )<label>(3)</label></formula><p>where: -S i represents the strategic objective i -G i denotes associated goal metrics -M i captures measurement criteria -C i represents contextual constraintsd: decomposition operatorm: metric mapping functionw: weighting function For instance, in audio content discovery:</p><p>• S i : "Enhance user satisfaction in podcast discovery"</p><p>• G i : {engagement duration, content completion rate, return frequency} • M i : {session length &gt; 30min, episode completion &gt; 80%, weekly active days &gt; 4}</p><p>• C i : {network bandwidth, device capabilities, content licensing restric-tions}</p><p>The decomposition process: 1. d(G i , M i , C i ) breaks down "user satisfaction" into specific metrics 2. m(•) maps these metrics to measurable criteria 3. w(•) assigns weights based on their importance to the strategic objective</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4.2">Phase II: Baseline Assessment</head><p>We establish initial performance benchmarks through the assessment function:</p><formula xml:id="formula_3">B(s) = (v i • p i ) v i , p i ∈ [0, 1], v i &gt; 0, v i = 1<label>(4)</label></formula><p>where:s represents the system statep i are normalized performance metricsv i are importance weights We continuously assess system performance using the Goal Achievement Index (GAI) from Equation <ref type="formula" target="#formula_0">1</ref>and the pattern recognition system from Equation 2. This phase enables real-time identification of misalignments between task execution and goal achievement.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4.4">Phase IV: Adaptive Optimization</head><p>We frame the optimization process as a Markov Decision Process (MDP):</p><formula xml:id="formula_4">π * (s, g) = arg max a∈A E ∞ t=0 γ t U (s t , a t , g)<label>(5)</label></formula><p>where:π * is the optimal policys is the current stateg is the goal state -A is the action spaceγ ∈ [0, 1) is the discount factor -U is the utility function</p><p>In the context of audiobook services, this could represent optimizing chapter recommendations based on user engagement patterns.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.5">Framework Integration</head><p>The CAT framework integrates these components through an overarching function:</p><formula xml:id="formula_5">I(c, f ) = λ 1 Q(c, f ) + λ 2 C(c, f ) + λ 3 P (c, f ), λ i = 1<label>(6)</label></formula><p>where:c is the current system configurationf is the target framework implementation -Q(c, f ) measures output quality (e.g., GAI improvement) -C(c, f ) quantifies computational cost -P (c, f ) evaluates system performance (e.g., response time)λ i are non-negative weights This integration function allows for balanced optimization across multiple objectives. For instance, in a voice-activated music service: -Q: Improvement in music discovery satisfaction -C: Additional computational resources required -P : Impact on voice command response time Through this integrated approach, the CAT framework provides a comprehensive methodology for evaluating and optimizing Agentic AI systems in voice-activated audio services. It addresses the complex challenges of goaloriented assessment while maintaining the flexibility to adapt to evolving user needs and technological capabilities.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4">Results and Analysis</head><p>This section presents a comprehensive analysis of the CAT framework's performance when applied to synthetic Alexa+ audio services data, demonstrating its potential in bridging the gap between task execution and goal achievement in Agentic AI systems.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.1">Experimental Design and Setup</head><p>To evaluate the CAT framework's capabilities, we designed a large-scale experimental study using synthetic data modeling voice-activated audio experiences. This approach allowed us to explore a wide range of interaction scenarios while maintaining privacy and experimental control.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.1.1">Synthetic Data Generation</head><p>Our synthetic dataset was generated using a probabilistic model based on aggregate statistics from real-world voice-activated audio services. The model incorporates:</p><p>• User behavior patterns (e.g., listening times, content preferences)</p><p>• Voice interaction characteristics (e.g., command types, error rates)</p><p>• Content engagement metrics (e.g., completion rates, exploration patterns)</p><p>We acknowledge that this synthetic data has limitations and may not capture all nuances of real-world interactions. However, it allows us to test the framework's capabilities across a broader range of scenarios than would be possible with production data.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.1.2">Experimental Setup</head><p>Our validation encompassed 15 synthetic audio service configurations, each representing a unique combination of:</p><p>• User demographics (age groups, listening habits)</p><p>• Content libraries (genre distributions, content length variations)</p><p>• Interaction modalities (voice-only, voice+screen, etc.) These configurations were designed to cover a spectrum of potential Alexa+ deployments across music streaming, podcast discovery, and audiobook consumption domains. The experiment simulated a six-month period, following a randomized controlled trial methodology. Systems were assigned to either the CAT framework or a control group (standard Alexa+ without CAT enhancements).</p><p>The synthetic dataset comprised over 1 million generated interaction points, providing a foundation for evaluating the framework's performance across diverse operational contexts.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.2">Framework Performance Analysis</head></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.2.1">Goal-Task Alignment Performance</head><p>To quantify the GTAM's effectiveness, we employ the Goal Achievement Ratio (GAR):</p><formula xml:id="formula_6">GAR = IQR(l i -li ) IQR(l i )<label>(7)</label></formula><p>Where l i represents actual listening engagement, li denotes predicted listening engagement, and IQR is the interquartile range. We chose IQR over standard deviation to better handle potential skewness in the engagement metrics.</p><p>Our analysis shows significant improvements in voice-audio engagement achieved by the CAT framework compared to the baseline Alexa+ system. Table <ref type="table" target="#tab_2">3</ref> details the quantitative improvements across all measured dimensions.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.2.2">Pattern Recognition Effectiveness</head><p>We evaluate pattern recognition performance using a modified F1 score:</p><formula xml:id="formula_7">F 1 * = 2 • precision • recall precision + recall • (1 + H(p))<label>(8)</label></formula><p>Where H(p) represents the entropy of the pattern distribution, providing a measure of pattern complexity that goes beyond simple content type counting.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.3">Domain-Specific Results</head><p>In the music streaming domain, as shown in Table <ref type="table" target="#tab_2">3</ref>, content discovery rates increased from 2.8% to 6.9%, while daily listening time improved from 85 to 187 minutes. These improvements suggest that the CAT framework effectively addresses the challenge of aligning task execution with user goals in music discovery scenarios.</p><p>The podcast discovery system demonstrated similar improvements, with episode completion rates increasing from 35% to 82% and new show exploration rising from 2.3% to 5.8%. These metrics were derived from our synthetic interaction data, which modeled user behavior patterns based on typical podcast consumption characteristics.</p><p>For audiobook services, the framework achieved improvements in completion rates (28% to 65%) and genre exploration (1.9% to 4.7%). The synthetic data for this domain incorporated specific audiobook consumption patterns, including chapter-level engagement metrics, session duration distributions, and genre transition matrices.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.4">Cross-Domain Applicability</head><p>The framework's ability to transfer knowledge across audio domains was evaluated using our transfer learning metric:</p><formula xml:id="formula_8">τ (s 1 , s 2 ) = cos(v(s 1 ), v(s 2 )) • 1 - |Ψ(s 1 ) -Ψ(s 2 )| max(Ψ(s 1 ), Ψ(s 2 ))<label>(9)</label></formula><p>The feature vectors v(s 1 ) and v(s 2 ) were constructed using domainspecific components such as duration preferences, genre affinities, and content exploration rates for music; episode length tolerance and topic interests for podcasts; and completion tendency and narrator affinities for audiobooks.</p><p>Table <ref type="table" target="#tab_4">6</ref> presents the transfer success rates observed, which reflect the inherent similarities and differences between domains in our synthetic model. The highest transfer success was observed from music to podcast services (87%), likely due to shared characteristics in content discovery patterns. The transfer from podcast to audiobook services showed moderate success (73%), leveraging similarities in long-form content consumption. The lower success rate in audio to music transfer (68%) indicates challenges in adapting between long-form and short-form content consumption patterns.</p><p>These transfer rates were calculated using a hold-out validation set of synthetic interactions, with success defined as achieving within 15% of the source domain's performance metrics in the target domain. While the synthetic nature of our data allows for systematic testing across different scenarios, we acknowledge that real-world transfer performance may vary. To address this limitation, our synthetic data generation process incorporated varying levels of noise and domain-specific characteristics to approximate real-world challenges in cross-domain adaptation.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4.5">Statistical Validation</head><p>To validate these improvements, we calculated Cohen's d effect size:</p><formula xml:id="formula_9">d = µ CAT -µ baseline σ pooled<label>(10)</label></formula><p>Note that we specifically compare against the baseline Alexa+ system without CAT enhancements to isolate the framework's impact. Table <ref type="table">4</ref> presents the statistical analysis across key metrics, with all improvements showing statistical significance (p &lt; 0.001).</p><p>The transfer success rates observed (Table <ref type="table" target="#tab_4">6</ref>) reflect the inherent similarities and differences between domains in our synthetic model.</p><p>These transfer rates were calculated using a hold-out validation set of synthetic interactions, with success defined as achieving within 15% of the source domain's performance metrics in the target domain. The synthetic nature of our data allows us to systematically test these transfers across different scenarios, though we acknowledge that real-world transfer performance may vary. To address this limitation, our synthetic data generation process incorporated varying levels of noise and domainspecific characteristics to approximate real-world challenges in cross-domain adaptation.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5">Discussion</head><p>Our experimental validation of the CAT framework using synthetic Alexa+ audio service data demonstrates the potential for improving alignment between task execution and user goals in voice-activated AI systems. The framework's architecture, illustrated in Figure <ref type="figure" target="#fig_0">1</ref>, provides a foundation for Creative Adversarial Testing (CAT) systematic evaluation of goal-oriented AI systems.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.1">Core Framework Performance</head><p>The Goal-Task Alignment Mechanism, central to our framework's architecture, shows promise in enhancing audio content discovery and user engagement in our synthetic experiments. The pattern analysis system, depicted in Figure <ref type="figure">2</ref>, analyzes multiple dimensions of user interaction simultaneously, including temporal patterns in content consumption, cross-domain engagement behaviors, and contextual preferences. This multi-dimensional analysis enables more nuanced evaluation of system performance beyond traditional metrics.</p><p>The quantitative results from our synthetic data evaluation, detailed in Table <ref type="table" target="#tab_5">7</ref>, indicate improvements across all tested audio services. In particular, the content discovery and user engagement metrics suggest the potential for significant advances over traditional evaluation approaches. These improvements were consistent across different synthetic user profiles and interaction patterns.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.2">Implementation Considerations</head><p>Our implementation approach, structured according to Figure <ref type="figure">3</ref>, demonstrates consistency across different audio service contexts in our synthetic evaluation environment. The evaluation framework successfully handled diverse content types and user interaction patterns, suggesting potential applicability across various audio content delivery scenarios.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.3">Cross-Domain Learning and Adaptation</head><p>Analysis of our synthetic data reveals interesting patterns in cross-domain knowledge transfer. The framework showed varying degrees of effectiveness in transferring learning between different audio domains, with particularly strong performance in scenarios where content consumption patterns share similar characteristics. This suggests the potential for leveraging insights across different types of audio experiences, though real-world validation would be necessary to confirm these findings.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.4">Methodological Insights</head><p>Through our synthetic data experiments, we identified several key factors that influence the effectiveness of goal-oriented evaluation:</p><p>1. The importance of contextual understanding in voice interactions 2. The role of temporal patterns in content engagement 3. The impact of cross-domain relationships on user experience 4. The significance of balanced metric weighting in goal assessment</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.5">Limitations and Future Work</head><p>Our synthetic evaluation revealed several areas requiring additional research attention:</p><p>1. Complex Query Understanding: Our experiments indicate challenges in evaluating systems handling multi-intent voice queries 2. Content Pattern Recognition: More sophisticated approaches may be needed for identifying subtle patterns in content preferences 3. Cross-Domain Adaptation: Further investigation of transfer learning mechanisms across audio domains 4. Evaluation Metrics: Development of more comprehensive metrics for assessing goal achievement</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5.6">Summary of Findings</head><p>The experimental results from our synthetic data evaluation suggest that the CAT framework offers a promising approach to assessing goal-oriented AI systems. While these results are encouraging, we acknowledge that realworld application would require additional validation and refinement of the framework's components.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="6">Conclusion and Future Work</head><p>The Creative Adversarial Testing (CAT) framework represents a novel approach to evaluating voice-activated audio experiences, shifting focus from command recognition accuracy to user engagement and content discovery effectiveness. Our comprehensive study using synthetic data modeled after Alexa+ music streaming, podcast discovery, and audiobook consumption scenarios demonstrates the framework's potential to bridge the gap between voice interaction performance and intended audio content engagement outcomes.</p><p>The key contributions of the CAT framework, as evaluated in our synthetic Alexa+ audio services environment, can be summarized as follows:</p><p>1. The quantification and optimization of the relationship between voice command accuracy and user engagement through the Goal-Task Alignment Mechanism (GTAM), as evidenced by the improvements shown in Table <ref type="table" target="#tab_5">7</ref> 2. The implementation of a multi-dimensional listening pattern recognition system that outperformed traditional static recommendation methods in our synthetic tests, as conceptualized in Figure <ref type="figure">2</ref> 3. The exploration of cross-service applicability, with promising results in knowledge transfer across music streaming, podcast discovery, and audiobook consumption scenarios in our synthetic environment 4. The development of a scalable, modular architecture that demonstrates potential for integration across different audio content types, as illustrated in Figure <ref type="figure">3</ref> These insights from our synthetic data experiments underpin the CAT framework's potential. The GTAM mechanism shows promise in quantifying and optimizing the relationship between task performance and goal achievement, while the adaptive pattern recognition system demonstrates advantages over static evaluation approaches in our tests. Furthermore, the framework showed consistent performance across diverse synthetic audio application scenarios.</p><p>Building on these initial findings, we have identified several critical areas for future research:</p><p>1. Voice Personalization: Enhancing the framework's ability to adapt to individual user preferences and interaction styles 2. Advanced Content Discovery: Developing more sophisticated algorithms for identifying and recommending relevant content across audio domains 3. Context Awareness: Improving the system's understanding of user context to provide more relevant responses and recommendations 4. Cross-Domain Transfer Learning: Further exploring the potential for knowledge transfer between different audio content types</p><p>To advance this work, we propose several focus areas for the research community:</p><p>-Standardization: Developing unified protocols for goal definition and evaluation in audio content engagement -Benchmark Datasets: Creating comprehensive, privacy-preserving datasets for goal-oriented testing in voiceactivated services -Integration Tools: Developing open-source tools for goaltask alignment analysis in AI frameworks</p><p>As we look ahead, several challenges remain in the development and evaluation of goal-oriented frameworks for voice-activated audio services. These range from resolving intent ambiguity in complex voice queries to enabling seamless navigation of long-form content. Each challenge presents a distinct research opportunity, with potential solutions including context-aware natural language processing and adaptive learning models.</p><p>In summary, while our work with the CAT framework is based on syn-thetic data and requires real-world validation, it suggests potential for fundamentally changing how we evaluate and improve AI systems in the audio domain. By focusing on goal achievement rather than task performance alone, such approaches could better align voice-activated technologies with intended user outcomes. The framework's performance across diverse synthetic audio service scenarios suggests broad applicability and potential impact on user engagement in voice-activated AI systems.</p><p>Realizing this vision will require collaborative efforts from both research and industry communities in the field of voice-activated AI and audio content delivery. By embracing the challenge of goal-oriented AI system evaluation in audio services, we can work towards intelligent systems that more effectively serve the audio content needs and preferences of users.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="7">Acknowledgments</head><p>To Atif Khan, for providing me the opportunity to explore and contribute to this work. And to Jonathan Foley, for his thoughtful proofreading and helpful suggestions.</p></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0"><head>Figure 1</head><label>1</label><figDesc>Figure 1: CAT Framework Figure 2: Multidimensional Pattern Analysis System Figure 3: Implementation Framework</figDesc><graphic coords="5,148.03,134.34,66.71,110.38" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_0"><head>Table 1 :</head><label>1</label><figDesc>Goal-Task Alignment Example</figDesc><table><row><cell>Task (T i )</cell><cell>Goal (G i )</cell><cell>Weight (w i )</cell></row><row><cell cols="3">Topic Classification (0.92) Episode Completion (0.65) 0.4</cell></row><row><cell>Response Time (0.88)</cell><cell>User Retention (0.78)</cell><cell>0.3</cell></row><row><cell>Voice Recognition (0.95)</cell><cell>Content Relevance (0.70)</cell><cell>0.3</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_1"><head>Table 2 :</head><label>2</label><figDesc>Baseline Assessment Example</figDesc><table><row><cell cols="3">Metric (p i ) Weight (v i ) Description</cell></row><row><cell>0.85</cell><cell>0.4</cell><cell>Daily active users</cell></row><row><cell>0.72</cell><cell>0.3</cell><cell>Avg. session duration</cell></row><row><cell>0.68</cell><cell>0.3</cell><cell>New artist discovery rate</cell></row><row><cell cols="3">3.4.3 Phase III: Dynamic Evaluation</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_2"><head>Table 3 :</head><label>3</label><figDesc>CAT Framework Performance Metrics in Synthetic Alexa+ Audio Services</figDesc><table><row><cell>Do-main</cell><cell></cell><cell cols="2">Metrics</cell><cell>Base line</cell><cell>With CAT</cell><cell>Im-prov.</cell></row><row><cell>Music Streaming</cell><cell cols="3">Daily Listening Time</cell><cell cols="2">85 min 187 min +120%</cell></row><row><cell></cell><cell cols="3">Content Discovery Rate</cell><cell>2.8%</cell><cell>6.9%</cell><cell>+146%</cell></row><row><cell></cell><cell cols="3">Service Retention</cell><cell>52%</cell><cell>89%</cell><cell>+71%</cell></row><row><cell>Podcast Discovery</cell><cell cols="3">Episode Completion</cell><cell>35%</cell><cell>82%</cell><cell>+134%</cell></row><row><cell></cell><cell cols="3">New Show Exploration</cell><cell>2.3%</cell><cell>5.8%</cell><cell>+152%</cell></row><row><cell></cell><cell cols="3">Monthly Active Users</cell><cell>45%</cell><cell>78%</cell><cell>+73%</cell></row><row><cell>Audiobook Services</cell><cell cols="3">Completion Rate</cell><cell>28%</cell><cell>65%</cell><cell>+132%</cell></row><row><cell></cell><cell cols="3">Genre Exploration</cell><cell>1.9%</cell><cell>4.7%</cell><cell>+147%</cell></row><row><cell></cell><cell></cell><cell cols="2">User Retention</cell><cell>41%</cell><cell>76%</cell><cell>+85%</cell></row><row><cell cols="6">Table 4: Statistical Validation of CAT Framework Performance (Synthetic</cell></row><row><cell>Data)</cell><cell></cell><cell></cell><cell></cell><cell></cell></row><row><cell></cell><cell></cell><cell>Effect</cell><cell></cell><cell></cell></row><row><cell>Metric</cell><cell></cell><cell>Size</cell><cell cols="3">p-value Sample Size Confidence Interval</cell></row><row><cell></cell><cell></cell><cell>(d)</cell><cell></cell><cell></cell></row><row><cell cols="3">Daily Listening Time 1.84</cell><cell>&lt; 0.001</cell><cell>250,000</cell><cell>[1.79, 1.89]</cell></row><row><cell cols="2">Content Discovery</cell><cell>2.13</cell><cell>&lt; 0.001</cell><cell>250,000</cell><cell>[2.08, 2.18]</cell></row><row><cell cols="2">Service Retention</cell><cell>1.62</cell><cell>&lt; 0.001</cell><cell>250,000</cell><cell>[1.57, 1.67]</cell></row><row><cell cols="2">Episode Completion</cell><cell>1.95</cell><cell>&lt; 0.001</cell><cell>150,000</cell><cell>[1.89, 2.01]</cell></row><row><cell cols="2">Genre Exploration</cell><cell>1.78</cell><cell>&lt; 0.001</cell><cell>100,000</cell><cell>[1.72, 1.84]</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_3"><head>Table 5 :</head><label>5</label><figDesc>Feature Vector Components by Domain (Synthetic Data Model)</figDesc><table><row><cell>Domain</cell><cell>Features</cell></row><row><cell>Music</cell><cell>Duration preferences, genre affinities, tempo preferences, artist exploration rates</cell></row><row><cell>Podcast</cell><cell>Episode length tolerance, topic interests, host preferences, update frequency engagement</cell></row><row><cell>Audiobook</cell><cell>Completion tendency, genre preferences, narrator affinities, listening speed settings</cell></row></table></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_4"><head>Table 6 :</head><label>6</label><figDesc>Cross-Domain Transfer Success with Synthetic Data Parameters</figDesc><table><row><cell>Transfer Type</cell><cell>Success Rate (95% CI)</cell><cell>Sample Size</cell><cell>Data Gen Param</cell><cell>Key Features</cell></row><row><cell>Music → Podcast</cell><cell>87±3.2%</cell><cell>250K</cell><cell>{σ=0.1, α=0.8}</cell><cell>Genre-topic mapping, duration patterns</cell></row><row><cell>Podcast → Audio</cell><cell>73±2.8%</cell><cell>250K</cell><cell>{σ=0.15, α=0.7}</cell><cell>Content length, engagement cycles</cell></row><row><cell>Audio → Music</cell><cell>68±3.1%</cell><cell>250K</cell><cell>{σ=0.2, α=0.6}</cell><cell>Attention spans, session boundaries</cell></row></table><note><p>σ: noise parameter, α: temporal correlation factor</p></note></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_5"><head>Table 7 :</head><label>7</label><figDesc>CAT Framework Performance Metrics in Synthetic Alexa+ Audio Services with Confidence Bounds</figDesc><table><row><cell>Domain</cell><cell>Metrics</cell><cell>Baseline (95% CI)</cell><cell>With CAT (95% CI)</cell><cell>Improvement</cell></row><row><cell>Music Streaming</cell><cell>Daily Time Listening</cell><cell cols="2">85±4.2 min 187±6.3 min</cell><cell>+120%</cell></row><row><cell></cell><cell>Content</cell><cell></cell><cell></cell><cell></cell></row><row><cell></cell><cell>Discovery</cell><cell>2.8±0.3%</cell><cell>6.9±0.4%</cell><cell>+146%</cell></row><row><cell></cell><cell>Rate</cell><cell></cell><cell></cell><cell></cell></row><row><cell></cell><cell>Service Retention</cell><cell>52±2.1%</cell><cell>89±2.8%</cell><cell>+71%</cell></row><row><cell>Podcast Discovery</cell><cell>Episode Completion</cell><cell>35±1.8%</cell><cell>82±2.4%</cell><cell>+134%</cell></row><row><cell></cell><cell>New Show Exploration</cell><cell>2.3±0.2%</cell><cell>5.8±0.3%</cell><cell>+152%</cell></row><row><cell></cell><cell>Monthly Active Users</cell><cell>45±2.0%</cell><cell>78±2.5%</cell><cell>+73%</cell></row><row><cell>Audiobook Services</cell><cell>Completion Rate</cell><cell>28±1.5%</cell><cell>65±2.1%</cell><cell>+132%</cell></row><row><cell></cell><cell>Genre Exploration</cell><cell>1.9±0.2%</cell><cell>4.7±0.3%</cell><cell>+147%</cell></row><row><cell></cell><cell>User Retention</cell><cell>41±1.9%</cell><cell>76±2.3%</cell><cell>+85%</cell></row></table><note><p>Note: Results based on synthetic data with 1M interaction points. CI = Confidence Interval</p></note></figure>
+		</body>
+		<back>
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct xml:id="b0">
+	<analytic>
+		<title level="a" type="main">Mind2web: Towards a generalist agent for the web</title>
+		<author>
+			<persName><forename type="first">Xiang</forename><surname>Deng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yu</forename><surname>Gu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Boyuan</forename><surname>Zheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shijie</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Samuel</forename><surname>Stevens</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Boshi</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Huan</forename><surname>Sun</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yu</forename><surname>Su</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<publisher>Datasets and Benchmarks Track</publisher>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="2565" to="2580" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Xiang Deng, Yu Gu, Boyuan Zheng, Shijie Chen, Samuel Stevens, Boshi Wang, Huan Sun, and Yu Su. Mind2web: Towards a generalist agent for the web. In Advances in Neural Information Processing Systems 36, pages 2565-2580, 2023. Datasets and Benchmarks Track.</note>
+</biblStruct>
+
+<biblStruct xml:id="b1">
+	<analytic>
+		<title level="a" type="main">Prospector: Improving llm agents with self-asking and trajectory ranking</title>
+		<author>
+			<persName><forename type="first">Byoungjip</forename><surname>Kim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Youngsoo</forename><surname>Jang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lajanugen</forename><surname>Logeswaran</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Geon-Hyeong</forename><surname>Kim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yu</forename></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jin</forename><surname>Kim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Honglak</forename><surname>Lee</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Moontae</forename><surname>Lee</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Findings of the Association for Computational Linguistics: EMNLP 2024</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+			<biblScope unit="page" from="14958" to="14976" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Byoungjip Kim, Youngsoo Jang, Lajanugen Logeswaran, Geon-Hyeong Kim, Yu Jin Kim, Honglak Lee, and Moontae Lee. Prospector: Im- proving llm agents with self-asking and trajectory ranking. In Findings of the Association for Computational Linguistics: EMNLP 2024, pages 14958-14976, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b2">
+	<analytic>
+		<title level="a" type="main">Multiprompter: Cooperative prompt optimization with multi-agent reinforcement learning</title>
+		<author>
+			<persName><forename type="first">Dong-Ki</forename><surname>Kim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Sungryull</forename><surname>Sohn</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lajanugen</forename><surname>Logeswaran</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Dongsub</forename><surname>Shim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Honglak</forename><surname>Lee</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Third Workshop on Efficient Natural Language and Speech Processing</title>
+		<meeting><address><addrLine>NeurIPS</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2023">2023. 2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Dong-Ki Kim, Sungryull Sohn, Lajanugen Logeswaran, Dongsub Shim, and Honglak Lee. Multiprompter: Cooperative prompt optimization with multi-agent reinforcement learning. In Third Workshop on Effi- cient Natural Language and Speech Processing (ENLSP), NeurIPS 2023, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b3">
+	<monogr>
+		<title/>
+		<author>
+			<persName><forename type="first">Yicheng</forename><surname>Bill Yuchen Lin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Karina</forename><surname>Fu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Faezeh</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shiyu</forename><surname>Brahman</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Chandra</forename><surname>Huang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Prithviraj</forename><surname>Bhagavatula</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yejin</forename><surname>Ammanabrolu</surname></persName>
+		</author>
+		<author>
+			<persName><surname>Choi</surname></persName>
+		</author>
+		<imprint>
+			<publisher>Creative Adversarial Testing (CAT</publisher>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Bill Yuchen Lin, Yicheng Fu, Karina Yang, Faezeh Brahman, Shiyu Huang, Chandra Bhagavatula, Prithviraj Ammanabrolu, Yejin Choi, Creative Adversarial Testing (CAT)</note>
+</biblStruct>
+
+<biblStruct xml:id="b4">
+	<analytic>
+		<title level="a" type="main">Swiftsage: A generative agent with fast and slow thinking for complex interactive tasks</title>
+		<author>
+			<persName><forename type="first">Xiang</forename><surname>Ren</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="10754" to="10766" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">and Xiang Ren. Swiftsage: A generative agent with fast and slow think- ing for complex interactive tasks. In Advances in Neural Information Processing Systems 36, pages 10754-10766, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b5">
+	<analytic>
+		<title level="a" type="main">Reflexion: Language agents with verbal reinforcement learning</title>
+		<author>
+			<persName><forename type="first">Noah</forename><surname>Shinn</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Federico</forename><surname>Cassano</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ashwin</forename><surname>Gopinath</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Karthik</forename><surname>Narasimhan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shunyu</forename><surname>Yao</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="18421" to="18433" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Noah Shinn, Federico Cassano, Ashwin Gopinath, Karthik Narasimhan, and Shunyu Yao. Reflexion: Language agents with verbal reinforcement learning. In Advances in Neural Information Processing Systems 36, pages 18421-18433, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b6">
+	<analytic>
+		<title level="a" type="main">Adaplanner: Adaptive planning from feedback with language models</title>
+		<author>
+			<persName><forename type="first">Haotian</forename><surname>Sun</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yuchen</forename><surname>Zhuang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lingkai</forename><surname>Kong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Bo</forename><surname>Dai</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Chao</forename><surname>Zhang</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="6253" to="6266" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Haotian Sun, Yuchen Zhuang, Lingkai Kong, Bo Dai, and Chao Zhang. Adaplanner: Adaptive planning from feedback with language models. In Advances in Neural Information Processing Systems 36, pages 6253- 6266, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b7">
+	<analytic>
+		<title level="a" type="main">A survey on large language model based autonomous agents</title>
+		<author>
+			<persName><forename type="first">Lei</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Chen</forename><surname>Ma</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xueyang</forename><surname>Feng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zeyu</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Hao</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jingsen</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zhi-Yuan</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jiakai</forename><surname>Tang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xu</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yankai</forename><surname>Lin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Wayne</forename><forename type="middle">Xin</forename><surname>Zhao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zhewei</forename><surname>Wei</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ji-Rong</forename><surname>Wen</surname></persName>
+		</author>
+		<idno type="DOI">10.1007/s11704-024-40231-1</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Frontiers of Computer Science</title>
+		<imprint>
+			<biblScope unit="volume">0</biblScope>
+			<biblScope unit="page" from="1" to="42" />
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Lei Wang, Chen Ma, Xueyang Feng, Zeyu Zhang, Hao Yang, Jingsen Zhang, Zhi-Yuan Chen, Jiakai Tang, Xu Chen, Yankai Lin, Wayne Xin Zhao, Zhewei Wei, and Ji-Rong Wen. A survey on large language model based autonomous agents. Frontiers of Computer Science, 0:1-42, 2025. doi: 10.1007/s11704-024-40231-1.</note>
+</biblStruct>
+
+<biblStruct xml:id="b8">
+	<analytic>
+		<title level="a" type="main">Yitao Liang, and Team CraftJarvis. Describe, explain, plan and select: Interactive planning with large language models enables open-world multitask agents</title>
+		<author>
+			<persName><forename type="first">Zihao</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shaofei</forename><surname>Cai</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Guanzhou</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Anji</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xiaojian</forename><surname>Ma</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="19254" to="19266" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Zihao Wang, Shaofei Cai, Guanzhou Chen, Anji Liu, Xiaojian Ma, Yitao Liang, and Team CraftJarvis. Describe, explain, plan and select: Inter- active planning with large language models enables open-world multi- task agents. In Advances in Neural Information Processing Systems 36, pages 19254-19266, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b9">
+	<analytic>
+		<title level="a" type="main">Chain-of-thought prompting elicits reasoning in large language models</title>
+		<author>
+			<persName><forename type="first">Jason</forename><surname>Wei</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xuezhi</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Dale</forename><surname>Schuurmans</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Maarten</forename><surname>Bosma</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Brian</forename><surname>Ichter</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Fei</forename><surname>Xia</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ed</forename><surname>Chi</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Quoc</forename><forename type="middle">V</forename><surname>Le</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Denny</forename><surname>Zhou</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2022">2022</date>
+			<biblScope unit="volume">35</biblScope>
+			<biblScope unit="page" from="24868" to="24884" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed Chi, Quoc V. Le, and Denny Zhou. Chain-of-thought prompting elicits reasoning in large language models. In Advances in Neural Information Processing Systems 35, pages 24868-24884, 2022.</note>
+</biblStruct>
+
+<biblStruct xml:id="b10">
+	<analytic>
+		<title level="a" type="main">Intercode: Standardizing and benchmarking interactive coding with execution feedback</title>
+		<author>
+			<persName><forename type="first">John</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Akshara</forename><surname>Prabhakar</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Karthik</forename><surname>Narasimhan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shunyu</forename><surname>Yao</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems 36</title>
+		<imprint>
+			<publisher>Datasets and Benchmarks Track</publisher>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="page" from="2283" to="2295" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">John Yang, Akshara Prabhakar, Karthik Narasimhan, and Shunyu Yao. Intercode: Standardizing and benchmarking interactive coding with ex- ecution feedback. In Advances in Neural Information Processing Sys- tems 36, pages 2283-2295, 2023. Datasets and Benchmarks Track.</note>
+</biblStruct>
+
+<biblStruct xml:id="b11">
+	<analytic>
+		<title level="a" type="main">Tree of thoughts: Deliberate problem solving with large language models</title>
+		<author>
+			<persName><forename type="first">Shunyu</forename><surname>Yao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Dian</forename><surname>Yu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jeffrey</forename><surname>Zhao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Izhak</forename><surname>Shafran</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Thomas</forename><forename type="middle">L</forename><surname>Griffiths</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yuan</forename><surname>Cao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Karthik</forename><surname>Narasimhan</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="2365" to="2379" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Grif- fiths, Yuan Cao, and Karthik Narasimhan. Tree of thoughts: Deliber- ate problem solving with large language models. In Advances in Neural Information Processing Systems 36, pages 2365-2379, 2023.</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>

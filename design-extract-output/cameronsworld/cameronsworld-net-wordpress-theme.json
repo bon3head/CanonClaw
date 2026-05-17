@@ -1,0 +1,217 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "color": {
+      "palette": [
+        {
+          "slug": "primary",
+          "color": "#0000ee",
+          "name": "Primary"
+        },
+        {
+          "slug": "secondary",
+          "color": "#feff58",
+          "name": "Secondary"
+        },
+        {
+          "slug": "accent",
+          "color": "#ff0000",
+          "name": "Accent"
+        },
+        {
+          "slug": "neutral-1",
+          "color": "#000000",
+          "name": "Neutral 1"
+        },
+        {
+          "slug": "neutral-2",
+          "color": "#ffffff",
+          "name": "Neutral 2"
+        },
+        {
+          "slug": "neutral-3",
+          "color": "#808080",
+          "name": "Neutral 3"
+        },
+        {
+          "slug": "neutral-4",
+          "color": "#a0a0a0",
+          "name": "Neutral 4"
+        },
+        {
+          "slug": "neutral-5",
+          "color": "#c0c0c0",
+          "name": "Neutral 5"
+        },
+        {
+          "slug": "bg-000000",
+          "color": "#000000",
+          "name": "Background #000000"
+        },
+        {
+          "slug": "bg-0c030b",
+          "color": "#0c030b",
+          "name": "Background #0c030b"
+        },
+        {
+          "slug": "bg-11041f",
+          "color": "#11041f",
+          "name": "Background #11041f"
+        }
+      ],
+      "gradients": []
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "fontFamily": "sans-serif",
+          "slug": "sans-serif",
+          "name": "sans-serif"
+        },
+        {
+          "fontFamily": "Times",
+          "slug": "times",
+          "name": "Times"
+        },
+        {
+          "fontFamily": "Georgia",
+          "slug": "georgia",
+          "name": "Georgia"
+        },
+        {
+          "fontFamily": "Arial",
+          "slug": "arial",
+          "name": "Arial"
+        },
+        {
+          "fontFamily": "Comic Sans MS",
+          "slug": "comic-sans-ms",
+          "name": "Comic Sans MS"
+        },
+        {
+          "fontFamily": "GT-Cinetype-Regular",
+          "slug": "gt-cinetype-regular",
+          "name": "GT-Cinetype-Regular"
+        },
+        {
+          "fontFamily": "Courier New",
+          "slug": "courier-new",
+          "name": "Courier New"
+        },
+        {
+          "fontFamily": "georgia",
+          "slug": "georgia",
+          "name": "georgia"
+        },
+        {
+          "fontFamily": "Calculator",
+          "slug": "calculator",
+          "name": "Calculator"
+        }
+      ],
+      "fontSizes": [
+        {
+          "size": "98.4px",
+          "slug": "size-98.4",
+          "name": "98.4px"
+        },
+        {
+          "size": "55px",
+          "slug": "size-55",
+          "name": "55px"
+        },
+        {
+          "size": "46px",
+          "slug": "size-46",
+          "name": "46px"
+        },
+        {
+          "size": "40px",
+          "slug": "size-40",
+          "name": "40px"
+        },
+        {
+          "size": "39px",
+          "slug": "size-39",
+          "name": "39px"
+        },
+        {
+          "size": "37px",
+          "slug": "size-37",
+          "name": "37px"
+        },
+        {
+          "size": "36px",
+          "slug": "size-36",
+          "name": "36px"
+        },
+        {
+          "size": "35px",
+          "slug": "size-35",
+          "name": "35px"
+        }
+      ]
+    },
+    "spacing": {
+      "spacingSizes": [
+        {
+          "size": "1px",
+          "slug": "spacing-1",
+          "name": "1px"
+        },
+        {
+          "size": "23px",
+          "slug": "spacing-23",
+          "name": "23px"
+        },
+        {
+          "size": "45px",
+          "slug": "spacing-45",
+          "name": "45px"
+        },
+        {
+          "size": "48px",
+          "slug": "spacing-48",
+          "name": "48px"
+        },
+        {
+          "size": "57px",
+          "slug": "spacing-57",
+          "name": "57px"
+        },
+        {
+          "size": "60px",
+          "slug": "spacing-60",
+          "name": "60px"
+        },
+        {
+          "size": "65px",
+          "slug": "spacing-65",
+          "name": "65px"
+        },
+        {
+          "size": "69px",
+          "slug": "spacing-69",
+          "name": "69px"
+        }
+      ]
+    },
+    "layout": {
+      "contentSize": "1170px",
+      "wideSize": "1400px"
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "#000000",
+      "text": "#000000"
+    },
+    "typography": {
+      "fontSize": "16px",
+      "lineHeight": "normal",
+      "fontFamily": "sans-serif"
+    },
+    "spacing": {}
+  }
+}

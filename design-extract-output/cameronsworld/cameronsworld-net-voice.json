@@ -1,0 +1,27 @@
+{
+  "tone": "neutral",
+  "pronoun": "third-person",
+  "headingStyle": "unknown",
+  "headingLengthClass": "tight",
+  "ctaVerbs": [
+    {
+      "value": "entrance",
+      "count": 2
+    }
+  ],
+  "buttonPatterns": [
+    {
+      "value": "entrance\nfor ms ie4",
+      "count": 1
+    },
+    {
+      "value": "entrance\nfor netscape 4",
+      "count": 1
+    }
+  ],
+  "sampleHeadings": [],
+  "stats": {
+    "buttons": 2,
+    "headings": 0
+  }
+}

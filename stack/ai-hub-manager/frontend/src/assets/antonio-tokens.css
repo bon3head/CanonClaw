@@ -1,0 +1,55 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-replit-black: #000000;
+  --primitive-color-replit-dark: #1e1e1e;
+  --primitive-color-replit-white: #ffffff;
+  --primitive-color-replit-neonGreen: #00ff00;
+  --primitive-color-cameron-blue: #0000ee;
+  --primitive-color-cameron-yellow: #feff58;
+  --primitive-color-cameron-red: #ff0000;
+  --primitive-color-cameron-win95gray: #c0c0c0;
+  --primitive-color-cameron-gradientStart: #000080;
+  --primitive-color-cameron-gradientEnd: #1084d0;
+  --primitive-spacing-0: 0px;
+  --primitive-spacing-xs: 3px;
+  --primitive-spacing-sm: 8px;
+  --primitive-spacing-md: 16px;
+  --primitive-spacing-lg: 24px;
+  --primitive-spacing-xl: 48px;
+  --primitive-fontFamily-mono: Courier New, monospace;
+  --primitive-fontFamily-sans: -apple-system, sans-serif;
+  --primitive-fontFamily-y2k: Times, 'Comic Sans MS', serif;
+  --primitive-shadow-none: none;
+  --primitive-shadow-win95: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --primitive-radius-none: 0px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #000000;
+  --color-foreground: #ffffff;
+  --color-surface: #1e1e1e;
+  --color-accent: #00ff00;
+  --color-border: #00ff00;
+  --color-link: #0000ee;
+  --color-warning: #feff58;
+  --color-error: #ff0000;
+}
+
+/* === COMPONENTS === */
+:root {
+  --ide-bg: #000000;
+  --ide-sidebar-bg: #1e1e1e;
+  --ide-text: #ffffff;
+  --ide-border: #00ff00;
+  --ide-font: Courier New, monospace;
+  --win95-bg: #c0c0c0;
+  --win95-text: #000000;
+  --win95-title-bg-start: #000080;
+  --win95-title-bg-end: #1084d0;
+  --win95-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --win95-font: Times, 'Comic Sans MS', serif;
+}

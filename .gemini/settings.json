@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "open-design": {
+      "command": "/var/home/linuxbrew/.linuxbrew/Cellar/node@24/24.15.0/bin/node",
+      "args": [
+        "/var/home/justin/PROJECTS/_TOOLS/open-design/apps/daemon/dist/cli.js",
+        "mcp"
+      ],
+      "env": {
+        "OD_DATA_DIR": "/var/home/justin/PROJECTS/_TOOLS/open-design/.od"
+      }
+    }
+  }
+}

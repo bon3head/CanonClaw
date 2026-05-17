@@ -1,0 +1,9 @@
+:8888 {
+  reverse_proxy searxng:8080
+
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options SAMEORIGIN
+    Referrer-Policy no-referrer
+  }
+}

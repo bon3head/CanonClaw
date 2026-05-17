@@ -1,0 +1,70 @@
+{
+  "$schema": "https://design-tokens.org/schema.json",
+  "primitive": {
+    "color": {
+      "replit": {
+        "black": { "$value": "#000000", "$type": "color" },
+        "dark": { "$value": "#1e1e1e", "$type": "color" },
+        "white": { "$value": "#ffffff", "$type": "color" },
+        "neonGreen": { "$value": "#00ff00", "$type": "color" }
+      },
+      "cameron": {
+        "blue": { "$value": "#0000ee", "$type": "color" },
+        "yellow": { "$value": "#feff58", "$type": "color" },
+        "red": { "$value": "#ff0000", "$type": "color" },
+        "win95gray": { "$value": "#c0c0c0", "$type": "color" },
+        "gradientStart": { "$value": "#000080", "$type": "color" },
+        "gradientEnd": { "$value": "#1084d0", "$type": "color" }
+      }
+    },
+    "spacing": {
+      "0": { "$value": "0px", "$type": "dimension" },
+      "xs": { "$value": "3px", "$type": "dimension" },
+      "sm": { "$value": "8px", "$type": "dimension" },
+      "md": { "$value": "16px", "$type": "dimension" },
+      "lg": { "$value": "24px", "$type": "dimension" },
+      "xl": { "$value": "48px", "$type": "dimension" }
+    },
+    "fontFamily": {
+      "mono": { "$value": "Courier New, monospace", "$type": "fontFamily" },
+      "sans": { "$value": "-apple-system, sans-serif", "$type": "fontFamily" },
+      "y2k": { "$value": "Times, 'Comic Sans MS', serif", "$type": "fontFamily" }
+    },
+    "shadow": {
+      "none": { "$value": "none", "$type": "shadow" },
+      "win95": { "$value": "inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf", "$type": "shadow" }
+    },
+    "radius": {
+      "none": { "$value": "0px", "$type": "dimension" }
+    }
+  },
+  "semantic": {
+    "color": {
+      "background": { "$value": "{primitive.color.replit.black}", "$type": "color" },
+      "foreground": { "$value": "{primitive.color.replit.white}", "$type": "color" },
+      "surface": { "$value": "{primitive.color.replit.dark}", "$type": "color" },
+      "accent": { "$value": "{primitive.color.replit.neonGreen}", "$type": "color" },
+      "border": { "$value": "{primitive.color.replit.neonGreen}", "$type": "color" },
+      "link": { "$value": "{primitive.color.cameron.blue}", "$type": "color" },
+      "warning": { "$value": "{primitive.color.cameron.yellow}", "$type": "color" },
+      "error": { "$value": "{primitive.color.cameron.red}", "$type": "color" }
+    }
+  },
+  "component": {
+    "ide": {
+      "bg": { "$value": "{semantic.color.background}", "$type": "color" },
+      "sidebar-bg": { "$value": "{semantic.color.surface}", "$type": "color" },
+      "text": { "$value": "{semantic.color.foreground}", "$type": "color" },
+      "border": { "$value": "{semantic.color.border}", "$type": "color" },
+      "font": { "$value": "{primitive.fontFamily.mono}", "$type": "fontFamily" }
+    },
+    "win95": {
+      "bg": { "$value": "{primitive.color.cameron.win95gray}", "$type": "color" },
+      "text": { "$value": "{primitive.color.replit.black}", "$type": "color" },
+      "title-bg-start": { "$value": "{primitive.color.cameron.gradientStart}", "$type": "color" },
+      "title-bg-end": { "$value": "{primitive.color.cameron.gradientEnd}", "$type": "color" },
+      "shadow": { "$value": "{primitive.shadow.win95}", "$type": "shadow" },
+      "font": { "$value": "{primitive.fontFamily.y2k}", "$type": "fontFamily" }
+    }
+  }
+}

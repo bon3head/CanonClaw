@@ -1,0 +1,37 @@
+/* Global base — brutalist Win95 / Replit CLIUI. All colors come from
+   antonio-tokens.css; this file only wires the semantic tokens to the page. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--ide-font);
+  font-size: 14px;
+}
+
+a {
+  color: var(--color-link);
+}
+
+button {
+  cursor: pointer;
+  font-family: var(--win95-font);
+}
+
+input,
+textarea,
+select {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+  font-family: var(--ide-font);
+  padding: var(--primitive-spacing-xs);
+}

@@ -1,0 +1,22 @@
+Build a unknown page with this exact visual language.
+COLORS:
+  #404040
+  #000000
+  #595959
+  #0051c3
+  #ffffff
+  #ebebeb
+  #de5052
+  #521010
+FONTS: [object Object], [object Object]
+SPACING: 3, 23, 53, 160
+RADIUS: 2, 5
+SHADOWS: (none)
+MATERIAL LANGUAGE: flat
+VOICE: Tone: neutral · Headings: unknown · CTA verbs: [object Object]
+SECTIONS (in order):
+- hero
+- features
+- cta
+- footer
+Use Tailwind. Match these tokens exactly. Keep the material language consistent.

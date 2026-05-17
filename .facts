@@ -1,65 +1,513 @@
-# Antonio Sovereign Harness (ASH) Categorical Superiority Specs
+# Antonio Stack — AI Hub Manager
 
-- label: "The system implements Cryptographic Identity Anchors via JWE dual-token validation to prevent header spoofing."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## domain
+
+- a HubManager is the FastAPI + Vue 3 control plane for the Antonio Stack grey-hat framework
+- the HubManager FastAPI backend is itself the orchestrator (no separate orchestrator agent)
+- a SandboxRun is a single exploit-generation-and-execution sequence keyed by a UUID
+- a HITLGate is a mandatory human approval checkpoint before generated code reaches the Docker sandbox
+- a ModelTag is a bare string identifier for a local model (e.g. qwen2.5-coder:7b)
+- a VueView is one of five Vue 3 screens: Workspace, RouterGateway, SequenceCommander, MemoryVault, SystemHealth
+- the InferenceGateway is LiteLLM plus Ollama, which load GGUF models sequentially
+- a SandboxRun moves through a strictly linear state machine and never runs concurrently with another
+- the Antonio Sovereign Harness (ASH) is the future bun-runtime evolution of the stack specified in docs/MASTER_SPEC.md
+- an IdentityAnchor is a JWE dual-token validating an agent's role and scoped capabilities
+- an ASH role is one of OWNER (root capability), OPERATOR (human HITL), or SUBAGENT (least-privilege)
+- a SUBAGENT_TOKEN is an Owner-issued JWE carrying a tool-set bitmask and a task_id binding
+- the BoundaryGuard is the three-tier path validator that confines every subagent write to SANDBOX_PATH
+- the MemoryFlywheel is a 9-stage consolidation cycle moving episodic memories into the semantic graph
+- a KnowledgeObject (KO) is a (subject, predicate, object) tuple emitted by the KO compiler with snake_case predicates
+- the DiagnosticsWatchdog is a background thread that dumps stack frames and force-unloads stalled subagents
+- an ExclusiveClaim is a time-bounded heartbeat-backed lease a subagent holds before mutating a shared resource
+- the MerkleLedger is a hash-chained audit trail stored in the OS-native keychain
+- the SoftLandingStateMachine diverts an over-budget agent run to a terminal fallback node instead of crashing
+- an ASH core module is a self-contained component under src/ash-core/ with a defined public API and a strict 1500-line ceiling
+
+## environment
+
+- the Hub Manager targets a WSL2 / Windows 11 host, not the Fedora bootstrapping laptop @spec
+- the target GPU is an RTX 3070 Ti with an 8GB VRAM ceiling @spec
+- the target host has 32GB system RAM @spec
+- the 8GB VRAM ceiling forbids concurrent model execution; models load strictly sequentially @spec
+- one model must fully unload before the next model loads @spec
+
+## hub manager architecture
+
+- the FastAPI backend orchestrates via standard REST polling and background tasks @spec
+- OpenClaw is deprecated and must not be implemented @spec
+- a VRAM hot-swap request sends only a bare model tag string @spec
+- the model inventory is a static YAML/Markdown config, not a live Ollama query @spec
+- the model inventory config maps to docs/AVAILABLE_MODELS.md @spec
+- the swarm is a logical baton-passing chain that is physically time-sliced through one GPU @spec
+- the API and UI model a sequential queue, never a concurrent mesh @spec
+
+## run lifecycle
+
+- a SandboxRun state is one of: queued, generating_payload, pending_approval, executing_sandbox, done, failed @spec
+- the run state machine is strictly linear with no branching except to failed @spec
+- a HITLGate always fires on the transition generating_payload to executing_sandbox @spec
+- a human must explicitly approve generated exploit code before the Docker daemon receives it @spec
+- all SandboxRuns, approval queue entries, and sandbox runs are keyed by UUIDs @spec
+
+## auth and access
+
+- the system assumes a single god-mode operator with no RBAC @spec
+- approval and run records carry a nullable operator_id field for future-proofing @spec
+- no role or permission checks are enforced @spec
+
+## payloads and streaming
+
+- the REST API request body is hard-capped at 10MB for structured data such as ASTs and code artifacts @spec
+- volatile execution logs stream over WebSocket, never through the REST body @spec
+- WebSocket connections are ephemeral and may die on container restart @spec
+- on reconnect the frontend replays recent log lines from a Valkey/Redis ring buffer @spec
+- the fuzzing log Redis ring buffer is hard-capped at 50MB per run @spec
+- older in-run log lines are aggressively dropped once the 50MB cap is reached @spec
+- the UI retains the final crash dump of exit code plus stderr after a run ends @spec
+
+## error contracts
+
+- the backend returns structured error types distinguishing Inference Timeout, VRAM Exceeded, and Sandbox Execution Failure @spec
+
+## vue frontend
+
+- the UI follows a brutalist Win95 / Replit CLIUI aesthetic @spec
+- Workspace is the main dashboard for vuln reports and sandbox test execution @spec
+- RouterGateway manages LiteLLM fallback chains and API routing rules @spec
+- SequenceCommander visualizes HITL gates and the sequential execution pipeline @spec
+- MemoryVault stores generated payloads, ASTs, and exploit scripts @spec
+- SystemHealth shows real-time VRAM allocation, latency, and Ollama status @spec
+
+## phase 8.1 health router
+
+- label: backend package imports without error
+  command: cd stack/ai-hub-manager && .venv/bin/python -c "import backend.main"
+  tags: [implemented]
+- label: GET /api/v1/health/snapshot returns 200 with system metrics
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_app.py -q
+  tags: [implemented]
+- the health snapshot reports cpu_pct, ram_used_mb, ram_total_mb, load1, threads, and containers @implemented
+- the health endpoint degrades gracefully to an empty container list when Docker is unavailable @implemented
+
+## existing stack ground truth
+
+- LiteLLM runs on port 4000 as the unified model proxy
+- Open WebUI runs on port 3000
+- SearXNG runs on port 8888 with JSON format enabled
+- Open WebUI Pipelines run on port 9099 as a type=manifold router with 4 selectable models
+- Qdrant runs on port 6333 with the nexus collection at 1024-dim mxbai vectors
+- the memory-stack Stage 3 modules ship 42 passing TDD tests
+- the user commits in batches; agents stage files only and never run git commit
+
+## phase 8.2 telemetry
+- the telemetry WebSocket sends one frame immediately on connect, then a new frame every 2 seconds @implemented
+- label: a TelemetryFrame bundles host health, LiteLLM metrics, and spend in a single payload
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_telemetry.py -q
+  tags: [implemented]
+- collect_snapshot is offloaded to a worker thread so the 2s push loop never blocks the event loop @implemented
+
+## phase 8.3 memory gateway
+- label: the memory router lists Qdrant collection points with limit/offset pagination
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_memory.py -q
+  tags: [implemented]
+- GET /api/v1/memory/nodes returns 404 for an unknown collection @implemented
+- PATCH /api/v1/memory/nodes/{id} merges payload keys into an existing point and returns the updated node @implemented
+- patching a non-existent node id returns 404 @implemented
+- the Qdrant gateway offloads every blocking qdrant-client call to a worker thread via run_in_executor @implemented
+- the Hub Manager reaches Qdrant over the qdrant-client API and never imports memory-stack tiered stores, keeping torch out of the container @implemented
+
+## phase 8.4 slm routing
+- label: POST /api/v1/routing/classify maps a message to a LiteLLM tier and a retrieval mode
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_routing.py -q
+  tags: [implemented]
+- the vendored SLMRouter runs sixteen rule-based heuristics in priority order before falling back to a tiebreak @implemented
+- a code message with a bug or refactor keyword classifies to the Code-Heavy tier @implemented
+- GET /api/v1/routing/config returns the persisted routing profiles @implemented
+- PUT /api/v1/routing/config with an invalid accuracy_tier is rejected by Pydantic with HTTP 422 @implemented
+
+## phase 8.5 guard and hitl
+- label: POST /api/v1/runs creates a run in the queued state and schedules a background task to walk it to the HITL gate
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_guard.py -q
+  tags: [implemented]
+- transition is the single chokepoint validating every status change against ALLOWED_TRANSITIONS @implemented
+- label: an illegal run transition raises IllegalTransition and the API returns 409
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_run_lifecycle.py -q
+  tags: [implemented]
+- advance_run never auto-advances a run past pending_approval @implemented
+- approving a run that is not in pending_approval returns 409 @implemented
+- a rejected run moves to failed carrying the operator's reason as error_detail and no error_type @implemented
+- sandbox execution is serialized through the asyncio SANDBOX_LOCK so only one run occupies the GPU at a time @implemented
+- the run-log WebSocket replays the full ring buffer then emits a replay_complete sentinel before tailing live lines @implemented
+- GET /api/v1/runs/{rid} returns 404 for an unknown run id @implemented
+
+## phase 8.6 sequence and engine
+- label: GET /api/v1/engine/models returns the static model inventory loaded from model_inventory.yaml
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_engine.py -q
+  tags: [implemented]
+- POST /api/v1/engine/hotswap records the requested model tag as resident and updates VRAM allocation from the inventory @implemented
+- hotswapping an uncatalogued model tag reports VRAM allocation as 0 rather than failing @implemented
+- engine state persists which model is resident in a single Redis hash and the Hub never drives the Ollama daemon directly @implemented
+- label: POST /api/v1/sequences persists an ordered chain of run ids preserving insertion order exactly
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_sequence.py -q
+  tags: [implemented]
+- GET /api/v1/sequences/{sid} returns 404 for an unknown sequence id @implemented
+
+## phase 9 frontend
+- label: the Vue 3 SPA routes to five views via vue-router: Workspace, RouterGateway, SequenceCommander, MemoryVault, SystemHealth
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/router.spec.js
+  tags: [implemented]
+- label: the api client maps every UI action onto the backend /api/v1 surface with a relative base that resolves in dev and prod
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/api-client.spec.js
+  tags: [implemented]
+- label: the HITL approval modal surfaces the generated payload and emits an approve or reject decision
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/hitl-modal.spec.js
+  tags: [implemented]
+- label: every component styles itself through antonio-tokens.css design-token variables and never hardcodes hex colors
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/tokens.spec.js
+  tags: [implemented]
+- SystemHealthView issues its engine, health, and inventory reads concurrently via Promise.all @implemented
+
+## phase 10 docker
+- the Hub Manager image is a 3-stage build: Node SPA build, Python deps, slim non-root runtime @implemented
+- the hub-manager compose service is hard-capped at 512MB RAM on the llm-net and searxng-net networks @implemented
+- label: the backend venv contains no torch, keeping the container under the 512MB cap
+  command: cd stack/ai-hub-manager && ! .venv/bin/python -c "import torch" 2>/dev/null
+  tags: [implemented]
+
+## phase 11 backend
+- label: a generated payload is stored at the Redis key run:{rid}:payload and is hard-capped at 10MB
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_phase11.py -q
+  tags: [implemented]
+- GET /api/v1/runs/{rid}/payload returns the generated artifact and 404 when no payload exists yet @implemented
+- the run-log ring buffer evicts the oldest lines until total content is back under a 50MB byte cap @implemented
+- the log buffer tracks a sibling run:{rid}:logs:bytes counter and LPOPs oldest lines after every append @implemented
+- a failed run reports a structured error_type of exactly one of inference_timeout, vram_exceeded, or sandbox_failure @implemented
+- payload generation that times out fails the run fast with an inference_timeout error @implemented
+- a run whose model exceeds the 8GB VRAM ceiling fails with vram_exceeded before execution rather than OOM-ing the GPU @implemented
+- a crash inside the sandbox work stage fails the run with sandbox_failure and captures a stderr crash dump @implemented
+- set_error writes status, error_type, error_detail, stderr, and exit_code 1 in a single atomic Redis write @implemented
+- a run that completes successfully records exit_code 0 and an empty stderr @implemented
+
+## phase 11 frontend
+- label: RunLogConsole.vue connects api.runLogSocket and collects log lines until replay_complete, then tails new lines
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/run-log-console.spec.js
+  tags: [implemented]
+- label: RunLogConsole.vue reconnects on socket close and re-renders the replayed ring buffer
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/run-log-console.spec.js
+  tags: [implemented]
+- label: the WorkspaceView run-detail panel shows exit_code and stderr for done and failed runs
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/run-detail.spec.js
+  tags: [implemented]
+- label: the run-detail panel fetches the generated payload via api.runPayload and embeds the RunLogConsole
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/run-detail.spec.js
+  tags: [implemented]
+- label: SystemHealthView connects api.telemetrySocket and renders real-time host load and CPU frames
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/system-health.spec.js
+  tags: [implemented]
+- label: SystemHealthView measures and displays request latency in milliseconds
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/system-health.spec.js
+  tags: [implemented]
+- label: SystemHealthView surfaces Ollama daemon status derived from the telemetry frame container list
+  command: cd stack/ai-hub-manager/frontend && npx vitest run tests/system-health.spec.js
+  tags: [implemented]
+
+## ash stage 1.1 — hardware elasticity
+- label: unified semantic routing activates MoE experts based on token-level reasoning complexity
+  command: bun test tests/ash/elasticity/semantic_routing.test.ts
+  tags: [spec]
+- label: active parameter count is held near 3B during inference so an 80B MoE model fits within 8GB VRAM
+  command: bun test tests/ash/elasticity/active_param_cap.test.ts
+  tags: [spec]
+- label: Flex-MoE budget-aware pruning keeps memory within the envelope by degrading model capacity rather than OOM-ing
+  command: bun test tests/ash/elasticity/budget_pruning.test.ts
+  tags: [spec]
+- label: the elasticity manager fails the run if VRAM usage exceeds 7.5GB during an Expert-level reasoning cycle
+  command: bun test tests/ash/elasticity/vram_ceiling.test.ts
   tags: [spec]
 
-- label: "The system employs a Normalized Boundary Guard with Atomic Locking to mitigate TOCTOU race conditions."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.1 — cryptographic identity anchor
+- label: the IdentityAnchor validates JWE tokens using A256GCM content encryption and RSA-OAEP-256 key wrapping
+  command: bun test tests/ash/auth/identity_anchor.test.ts
+  tags: [spec]
+- label: a SUBAGENT_TOKEN encodes its permitted tools as a bitmask and is bound to a single task_id
+  command: bun test tests/ash/auth/token_bitmask.test.ts
+  tags: [spec]
+- label: the Hub Manager intercepts every MCP call and rejects any inter-session instruction that attempts to elevate its own authority
+  command: bun test tests/ash/auth/authority_elevation.test.ts
+  tags: [spec]
+- label: a token carries an InputProvenance claim distinguishing kind:user from kind:inter_session
+  command: bun test tests/ash/auth/input_provenance.test.ts
+  tags: [spec]
+- label: token permissions are immutable and any post-issuance mutation fails verification against the local JWKS
+  command: bun test tests/ash/auth/immutable_permissions.test.ts
+  tags: [spec]
+- label: capability sets are cryptographically derived from the token signature, replacing boolean isOwner flags
+  command: bun test tests/ash/auth/role_isolation.test.ts
   tags: [spec]
 
-- label: "The system runs a 9-Stage Memory Flywheel with TOP_K_LIMIT=4 to ensure cognitive stability without noise."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.2 — normalized boundary guard
+- label: the BoundaryGuard resolves a raw path through posix.normalize before the policy engine is invoked
+  command: bun test tests/ash/sandbox/path_normalize.test.ts
+  tags: [spec]
+- label: the BoundaryGuard runs realpathSync inside the atomic mount namespace with O_NOFOLLOW so symlinks cannot be followed past the check
+  command: bun test tests/ash/sandbox/realpath_nofollow.test.ts
+  tags: [spec]
+- label: a resolved path matching BLOCKED_HOST_PATHS is denied access
+  command: bun test tests/ash/sandbox/blocked_paths.test.ts
+  tags: [spec]
+- label: the final absolute path is proven to reside within the SANDBOX_PATH root before any tool executes
+  command: bun test tests/ash/sandbox/sandbox_containment.test.ts
+  tags: [spec]
+- label: a VFS-level snapshot lock inside a temporary mount namespace prevents the filesystem state from changing between check and execution
+  command: bun test tests/ash/sandbox/atomic_lock.test.ts
+  tags: [spec]
+- label: a symlink swapped in after the check and before execution is detected and the operation is aborted
+  command: bun test tests/ash/sandbox/toctou_race.test.ts
   tags: [spec]
 
-- label: "The system enforces SHA-256 Payload Binding and Heredoc Sanitization to prevent parameter tampering."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.3 — 9-stage memory flywheel
+- label: the flywheel runs nine ordered stages: cluster, canonicalize, strengthen, decay, prune, promote, refine, id-gaps, recompute-salience
+  command: bun test tests/ash/memory/flywheel_stages.test.ts
+  tags: [spec]
+- label: Lesson retrieval is capped at TOP_K_LIMIT=4 to prevent noise-swarm contamination
+  command: bun test tests/ash/memory/top_k_limit.test.ts
+  tags: [spec]
+- label: a semantic-divergence threshold prunes episodic memories whose similarity to the active task falls below the bound
+  command: bun test tests/ash/memory/semantic_divergence.test.ts
+  tags: [spec]
+- label: the cluster-to-verify cycle assigns every fact an evidence-verification level so hallucinations are not treated as immutable truth
+  command: bun test tests/ash/memory/evidence_level.test.ts
+  tags: [spec]
+- label: the strengthen and decay stages adjust a memory score per S(Mi)=alpha*Ri+beta*Ei+gamma*Ui
+  command: bun test tests/ash/memory/decay_formula.test.ts
+  tags: [spec]
+- label: the flywheel separates working, episodic, and semantic memory tiers and only promoted memories enter the semantic graph
+  command: bun test tests/ash/memory/tier_separation.test.ts
   tags: [spec]
 
-- label: "The system routes HITL approvals Out-of-Band (OOB) via Redis to prevent TUI deadlocks."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.4 — sha-256 payload binding
+- label: at HITL approval the engine computes hash = sha256(action_class | target | payload_hash)
+  command: bun test tests/ash/safety/payload_binding.test.ts
+  tags: [spec]
+- label: tool dispatch is blocked if the final payload hash differs from the hash approved by the operator
+  command: bun test tests/ash/safety/dispatch_mismatch.test.ts
+  tags: [spec]
+- label: an approved capability token is one-time-use and cannot be replayed for a second tool invocation
+  command: bun test tests/ash/safety/one_time_token.test.ts
+  tags: [spec]
+- label: shell tool payloads containing heredoc expansion (<<-EOF) are rejected before execution
+  command: bun test tests/ash/safety/heredoc_block.test.ts
   tags: [spec]
 
-- label: "The system includes a Diagnostics Watchdog to detect and trace state-hangs over 120s."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.5 — oob hitl routing
+- label: subagent interaction events are pushed to a non-blocking Redis approval queue rather than to stdin
+  command: bun test tests/ash/orchestration/oob_routing.test.ts
+  tags: [spec]
+- label: the master control plane is never suspended while a child subagent awaits operator input
+  command: bun test tests/ash/orchestration/no_stdin_deadlock.test.ts
+  tags: [spec]
+- label: operators are notified of pending approvals over WebSocket, decoupling human speed from agent reasoning loops
+  command: bun test tests/ash/orchestration/ws_notify.test.ts
   tags: [spec]
 
-- label: "The system guarantees Hierarchical Memory Isolation by spawning ephemeral worker agents for untrusted execution."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.6 — diagnostics watchdog
+- label: the watchdog dumps stack frames for any subagent stuck in a Reasoning or IO state for more than 120 seconds without a heartbeat
+  command: bun test tests/ash/watchdog/hang_detection.test.ts
+  tags: [spec]
+- label: the watchdog can force-unload a stalled subagent context to reclaim the 8GB VRAM pool
+  command: bun test tests/ash/watchdog/force_unload.test.ts
+  tags: [spec]
+- label: every watchdog intervention is written to the audit plane with its stack trace
+  command: bun test tests/ash/watchdog/intervention_audit.test.ts
   tags: [spec]
 
-- label: "The system utilizes Exclusive Resource Claims to manage subagent orchestration and prevent collisions."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.7 — hierarchical memory isolation
+- label: an ephemeral worker agent is spawned for every external tool call or untrusted data ingestion
+  command: bun test tests/ash/isolation/ephemeral_worker.test.ts
+  tags: [spec]
+- label: worker traces never enter the sovereign semantic memory
+  command: bun test tests/ash/isolation/trace_containment.test.ts
+  tags: [spec]
+- label: worker episodic logs are purged automatically on task completion
+  command: bun test tests/ash/isolation/log_purge.test.ts
+  tags: [spec]
+- label: ephemeral workers are strictly sequential and only one occupies the active GPU context at a time
+  command: bun test tests/ash/isolation/sequential_workers.test.ts
   tags: [spec]
 
-- label: "The system compiles facts via a Schema-Consistent KO Compiler to prevent predicate drift."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.8 — exclusive resource claims
+- label: a subagent must obtain an ExclusiveClaim before modifying a file, git branch, or internal Hub port
+  command: bun test tests/ash/claims/exclusive_claim.test.ts
+  tags: [spec]
+- label: a claim lease is time-bounded with heartbeats so a crashed agent's resources are auto-released
+  command: bun test tests/ash/claims/lease_expiry.test.ts
+  tags: [spec]
+- label: max_concurrent_arms enforcement blocks new claims once the Hub concurrency limit is reached
+  command: bun test tests/ash/claims/concurrency_cap.test.ts
   tags: [spec]
 
-- label: "The system implements DWM Semantic Hashing for 31x faster bitwise context retrieval."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.9 — schema-consistent ko compiler
+- label: the KO compiler forces every episodic extraction into a (subject, predicate, object) tuple
+  command: bun test tests/ash/ko/tuple_extraction.test.ts
+  tags: [spec]
+- label: predicates are looked up from a deterministic ontology and never generated free-form by the LLM
+  command: bun test tests/ash/ko/ontology_lookup.test.ts
+  tags: [spec]
+- label: all KO predicates are snake_case so likes_python and prefers_python never both exist for one relation
+  command: bun test tests/ash/ko/predicate_drift.test.ts
+  tags: [spec]
+- label: hash-based retrieval accuracy stays at 100% beyond 10000 extractions
+  command: bun test tests/ash/ko/scale_retrieval.test.ts
   tags: [spec]
 
-- label: "The system routes limits to a Soft-Landing State Machine to prevent hard exception crashes."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.10 — dwm semantic hashing
+- label: recall uses POPCOUNT Hamming-ball search over binary signatures rather than dense-vector distance
+  command: bun test tests/ash/dwm/hamming_recall.test.ts
+  tags: [spec]
+- label: the Dynamic Wavelet Matrix reconstructs context losslessly from compressed binary indices
+  command: bun test tests/ash/dwm/lossless_reconstruction.test.ts
+  tags: [spec]
+- label: retrieval operations execute directly in the compressed domain with no full decompression copy
+  command: bun test tests/ash/dwm/compressed_domain.test.ts
+  tags: [spec]
+- label: DWM query cost stays linear at O(n*d/w) as turn count grows past 10000
+  command: bun test tests/ash/dwm/linear_cost.test.ts
   tags: [spec]
 
-- label: "The system achieves Pure Network-Namespace Isolation using network: 'none' for all sandboxes."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.11 — soft-landing state machine
+- label: a monotonically increasing steps counter is injected into AgentState and incremented by every node
+  command: bun test tests/ash/state/steps_counter.test.ts
+  tags: [spec]
+- label: when steps exceeds the mission threshold the router diverts the flow to a terminal soft-landing node
+  command: bun test tests/ash/state/soft_landing.test.ts
+  tags: [spec]
+- label: the oscillation filter inspects the last 3 tool calls for identical JSON arguments and injects negative feedback on a match
+  command: bun test tests/ash/state/oscillation_filter.test.ts
+  tags: [spec]
+- label: reaching the reasoning limit degrades gracefully and never raises a hard exception
+  command: bun test tests/ash/state/no_hard_exception.test.ts
   tags: [spec]
 
-- label: "The system secures prompts via Volatile Memory Decryption and Secret Zeroization to prevent side-channel leaks."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 2.12 — functional state integrity
+- label: agent turn state is a signed immutable record snapshotted at every transition
+  command: bun test tests/ash/state/immutable_record.test.ts
+  tags: [spec]
+- label: a State Registry maps thread ids to discrete session tokens, preventing cross-tenant leakage
+  command: bun test tests/ash/state/state_registry.test.ts
+  tags: [spec]
+- label: the dangerous-approval prompt always supplies a callback so it never falls back to a blocking input() on a worker thread
+  command: bun test tests/ash/state/no_input_fallback.test.ts
   tags: [spec]
 
-- label: "The system enforces Merkle Hash-Chain Audit Trails to physically block malicious audit transcript scrubbing."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 3 — repository obscuration
+- label: the .gitignore excludes .prompt_history, .memory_logs, and every .md file under .antonio/private
+  command: bun test tests/ash/repo/gitignore_rules.test.ts
+  tags: [spec]
+- label: system prompts are stored as encrypted JWE payloads and never as plaintext on disk
+  command: bun test tests/ash/repo/prompt_encryption.test.ts
+  tags: [spec]
+- label: vector indices and knowledge graphs are persisted in a non-standard binary format
+  command: bun test tests/ash/repo/binary_format.test.ts
+  tags: [spec]
+- label: logs are auto-rotated and scrubbed of PII
+  command: bun test tests/ash/repo/log_pii_scrub.test.ts
+  tags: [spec]
+- label: the master key is stored in the OS-native keychain (libsecret or Windows Credential Manager), never in a repo file
+  command: bun test tests/ash/repo/master_key_keychain.test.ts
+  tags: [spec]
+- label: the repository layout splits into src/ash-core/ orchestrator, ui/ frontend, and sandbox/ docker manager
+  command: bun test tests/ash/repo/structure_layout.test.ts
   tags: [spec]
 
-- label: "The system generates Provable Execution & Semantic Replay state records for logic path authentication."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 4 — isolation protocols
+- label: every subagent sandbox container is launched with network mode none, physically dropping the network stack
+  command: bun test tests/ash/sandbox/network_none.test.ts
+  tags: [spec]
+- label: a sandbox has zero outbound routes and only loopback access to the ASH control plane
+  command: bun test tests/ash/sandbox/loopback_only.test.ts
+  tags: [spec]
+- label: any attempt to open an outbound network connection is logged and triggers an immediate sandbox kill
+  command: bun test tests/ash/sandbox/egress_kill.test.ts
+  tags: [spec]
+- label: L7 egress filtering blocks DNS-tunneling and SSRF targets including private IP ranges
+  command: bun test tests/ash/sandbox/egress_filtering.test.ts
   tags: [spec]
 
-- label: "The system maintains Causal Dependency Mapping via Orchestration DAGs to track multi-agent provenance."
-  command: cd docs/claw-research && bun test verify_uncompromised_superiority.test.ts
+## ash stage 5 — privacy vaults
+- label: sensitive system prompts are decrypted exclusively into RAM and never written to disk or swap
+  command: bun test tests/ash/vault/ram_only_decrypt.test.ts
+  tags: [spec]
+- label: decrypted JWE keys are wiped from RAM via a Zeroizing wrapper the instant the inference cycle completes
+  command: bun test tests/ash/vault/secret_zeroization.test.ts
+  tags: [spec]
+- label: vault key access uses constant-time verification to defeat timing-based extraction of the master key
+  command: bun test tests/ash/vault/constant_time.test.ts
+  tags: [spec]
+
+## ash stage 6 — audit and state replay
+- label: every agent action is cryptographically linked to its predecessor in a Merkle hash chain
+  command: bun test tests/ash/audit/merkle_chain.test.ts
+  tags: [spec]
+- label: reordering or deleting a historical audit record produces a hash mismatch that alerts the operator
+  command: bun test tests/ash/audit/tamper_detection.test.ts
+  tags: [spec]
+- label: the Merkle ledger is stored in the OS-native keychain rather than a writable log file
+  command: bun test tests/ash/audit/merkle_keychain.test.ts
+  tags: [spec]
+- label: every run produces a signed execution record sufficient to reconstruct the full reasoning path
+  command: bun test tests/ash/audit/execution_proof.test.ts
+  tags: [spec]
+- label: each host-level write is traceable to a signed causal ancestor, leaving no orphan process
+  command: bun test tests/ash/audit/causal_provenance.test.ts
+  tags: [spec]
+
+## ash stage 7 — swarm architecture
+- label: task routing filters subagents by capability first and uses the Octopus Elo rating (K=32) only as a tie-breaker
+  command: bun test tests/ash/swarm/elo_routing.test.ts
+  tags: [spec]
+- label: sub-swarms reach localized consensus on subgroup state via ISRaft without a central master node
+  command: bun test tests/ash/swarm/localized_consensus.test.ts
+  tags: [spec]
+- label: unique node identifiers and meta-cognitive waiting break circular-waiting deadlocks in the swarm
+  command: bun test tests/ash/swarm/deadlock_break.test.ts
+  tags: [spec]
+- label: agents bid on tasks in a token auction and allocation aggregates preferences via preferential voting
+  command: bun test tests/ash/swarm/token_auction.test.ts
+  tags: [spec]
+
+## ash stage 8 — ui ux architecture
+- label: the control plane uses a tactile-brutalist grid with 1px solid borders and sharp 0px corners
+  command: bun test tests/ash/ui/brutalist_grid.test.ts
+  tags: [spec]
+- label: the palette is a cyber-monochrome base interrupted by acidic cyan and magenta highlights
+  command: bun test tests/ash/ui/token_palette.test.ts
+  tags: [spec]
+- label: action guards use progressive disclosure: a 2-3 word summary is anchored to the action and the raw SHA-256 hash sits behind a collapsible panel
+  command: bun test tests/ash/ui/progressive_disclosure.test.ts
+  tags: [spec]
+- label: approval modals embed annotated screenshots and flow diagrams showing what the agent intends to manipulate
+  command: bun test tests/ash/ui/visual_validation.test.ts
+  tags: [spec]
+- label: the nuxt-terminal renders a workstation shell via xterm.js with xterm-addon-fit keeping it responsive across grid shifts
+  command: bun test tests/ui/nuxt_terminal.test.ts
+  tags: [spec]
+- label: the client-side VFS handles cd, ls, and cat without a backend round-trip
+  command: bun test tests/ui/client_vfs.test.ts
+  tags: [spec]
+
+## ash stage 9 — modular decomposition
+- label: no module under src/ash-core/ exceeds 1500 lines
+  command: bun test tests/ash/architecture/modular_limit.test.ts
+  tags: [spec]
+- label: every runtime component exposes a strictly defined public API and is independently auditable
+  command: bun test tests/ash/architecture/public_api.test.ts
+  tags: [spec]
+- label: ASH components are lazy-loaded via Bun dynamic import() so the idle control plane stays low-footprint
+  command: bun test tests/ash/architecture/lazy_load.test.ts
+  tags: [spec]
+- label: agent recursion depth is capped at 2 levels to bound VRAM growth from nested subagents
+  command: bun test tests/ash/safety/recursion_depth.test.ts
+  tags: [spec]
+- label: every skill artifact passes SHA-256 checksum verification against the Agent Bill of Materials before initialization
+  command: bun test tests/ash/supply_chain/abom_verification.test.ts
   tags: [spec]

@@ -1,0 +1,93 @@
+{
+  "openGraph": {
+    "title": "Cameron's World",
+    "type": "website",
+    "url": "https://www.cameronsworld.net",
+    "image": "https://www.cameronsworld.net/share-facebook.png",
+    "description": "🌍 A web-collage of text and images excavated from the buried neighbourhoods of GeoCities."
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "creator": "@CameronAskin",
+    "title": "Cameron's World",
+    "description": "🌍 A web-collage of text and images excavated from the buried neighbourhoods of GeoCities.",
+    "image:src": "https://www.cameronsworld.net/share-twitter.png"
+  },
+  "description": "🌍 A web-collage of text and images excavated from the buried neighbourhoods of GeoCities.",
+  "canonical": null,
+  "themeColor": "#bdbdbd",
+  "viewport": "width=880",
+  "favicons": [
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-57x57.png",
+      "sizes": "57x57",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-60x60.png",
+      "sizes": "60x60",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-72x72.png",
+      "sizes": "72x72",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-76x76.png",
+      "sizes": "76x76",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-114x114.png",
+      "sizes": "114x114",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-120x120.png",
+      "sizes": "120x120",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-144x144.png",
+      "sizes": "144x144",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-152x152.png",
+      "sizes": "152x152",
+      "type": ""
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "https://www.cameronsworld.net/apple-touch-icon-180x180.png",
+      "sizes": "180x180",
+      "type": ""
+    },
+    {
+      "rel": "icon",
+      "href": "https://www.cameronsworld.net/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ],
+  "manifest": "https://www.cameronsworld.net/manifest.json",
+  "structuredData": [],
+  "score": {
+    "hasOg": true,
+    "hasTwitter": true,
+    "hasDescription": true,
+    "hasCanonical": false,
+    "hasStructuredData": false,
+    "hasFavicon": true,
+    "hasThemeColor": true
+  }
+}
