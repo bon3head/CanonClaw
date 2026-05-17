@@ -1,63 +1,83 @@
 model_list:
 
-  # ── LOCAL FAST TIER (LM Studio on host, port 1234) ──────────────────────
-  # host.docker.internal resolves to host from Docker via extra_hosts injection
+  # ── LOCAL FAST TIER (LM Studio on host :1234) ───────────────────────────
+  # IMPORTANT: the model name after openai/ must EXACTLY match a model loaded
+  # in LM Studio (check: curl http://127.0.0.1:1234/v1/models). A wrong name
+  # makes LM Studio 404 and silently fall back to a cloud reasoning model,
+  # which then returns empty content — the classic "Fast is buggy" symptom.
   - model_name: Fast
     litellm_params:
-      model: openai/local-model
+      model: openai/mistralai/ministral-3-3b
       api_base: http://host.docker.internal:1234/v1
       api_key: lm-studio
-      temperature: 0.15
-      max_tokens: 512
-      timeout: 30
+      temperature: 0.2
+      max_tokens: 2048          # was 512 — too low, truncated answers
+      timeout: 120              # cold model loads in LM Studio are slow
+      drop_params: true         # silently drop params LM Studio doesn't accept
 
-  # ── CLOUD EXPERT TIER (OpenRouter free — Qwen3 30B A3B) ──────────────────
-  # Verify exact slug at openrouter.ai/models before running
+  # ── LOCAL CODE-FAST TIER (LM Studio — Qwen2.5 Coder 3B) ──────────────────
+  - model_name: Code-Fast
+    litellm_params:
+      model: openai/qwen2.5-coder-3b-instruct-heretic-i1
+      api_base: http://host.docker.internal:1234/v1
+      api_key: lm-studio
+      temperature: 0.1
+      max_tokens: 4096
+      timeout: 120
+      drop_params: true
+
+  # ── CLOUD EXPERT TIER (OpenRouter free auto-router) ─────────────────────
+  # openrouter/free picks the best available free model; may be a reasoning
+  # model, so it gets a generous token budget. Good for "think hard" tasks.
   - model_name: Expert
     litellm_params:
-      model: openrouter/qwen/qwen3-30b-a3b:free
+      model: openrouter/openrouter/free
       api_key: os.environ/OPENROUTER_API_KEY
       temperature: 0.45
       max_tokens: 6144
       merge_reasoning_content_in_choices: true
+      drop_params: true
 
-  # ── CLOUD HEAVY TIER (OpenRouter — Nemotron Ultra 253B) ───────────────────
-  # Antonio's validated pick for deep reasoning; verify slug at openrouter.ai/models
+  # ── CLOUD HEAVY TIER (OpenRouter free + reasoning enabled) ───────────────
   - model_name: Heavy
     litellm_params:
-      model: openrouter/nvidia/llama-3.1-nemotron-ultra-253b-v1:free
+      model: openrouter/openrouter/free
       api_key: os.environ/OPENROUTER_API_KEY
-      temperature: 0.50
+      temperature: 0.5
       max_tokens: 8192
       merge_reasoning_content_in_choices: true
+      drop_params: true
+      extra_body:
+        reasoning:
+          enabled: true
 
-  # ── CLOUD CODE TIER (OpenRouter — Qwen3 Coder 480B A35B MoE) ─────────────
-  # Antonio's top pick for code; verify slug at openrouter.ai/models
-  - model_name: Code-Heavy
-    litellm_params:
-      model: openrouter/qwen/qwen3-coder-480b-a35b:free
-      api_key: os.environ/OPENROUTER_API_KEY
-      temperature: 0.20
-      max_tokens: 8192
+ 
+ 
+ 
 
-  # ── NVIDIA NIM (optional) ─────────────────────────────────────────────────
+  # ── NVIDIA NIM (optional, non-reasoning, hosted — good fast fallback) ────
   - model_name: NIM-Llama70B
     litellm_params:
       model: nvidia_nim/meta/llama3-70b-instruct
       api_key: os.environ/NVIDIA_NIM_API_KEY
+      drop_params: true
 
-  # ── UNIVERSITY HYDRA (SUNY New Paltz OpenWebUI) ───────────────────────────
+  # ── UNIVERSITY HYDRA (SUNY New Paltz OpenWebUI — non-reasoning, hosted) ──
   - model_name: Hydra-phi4
     litellm_params:
       model: openai/phi4:latest
       api_base: https://gpt.hydra.newpaltz.edu/api/v1
       api_key: os.environ/HYDRA_SESSION_TOKEN
+      timeout: 90
+      drop_params: true
 
   - model_name: Hydra-gemma3-12b
     litellm_params:
       model: openai/gemma3:12b
       api_base: https://gpt.hydra.newpaltz.edu/api/v1
       api_key: os.environ/HYDRA_SESSION_TOKEN
+      timeout: 90
+      drop_params: true
 
   # ── LOCAL EMBEDDING (mxbai-embed-large-v1 via LM Studio) ─────────────────
   - model_name: mxbai-embed
@@ -67,12 +87,36 @@ model_list:
       api_key: lm-studio
 
 router_settings:
+  # ── retry & cooldown hardening ──────────────────────────────────────────
+  num_retries: 2                  # retry a failed deployment twice before fallback
+  timeout: 600                    # hard ceiling per request (10 min for slow reasoning)
+  allowed_fails: 2                # 2 consecutive fails → put deployment in cooldown
+  cooldown_time: 30               # seconds a failed deployment stays out of rotation
+  retry_after: true               # honor provider Retry-After headers (OpenRouter rate limits)
+  # NOTE: enable_pre_call_checks must stay OFF — it looks up each model's context
+  # window in LiteLLM's price map, but `openrouter/free` is a meta-model that
+  # isn't mapped, so the pre-call check throws and silently falls back to Hydra.
+  routing_strategy: simple-shuffle
+
+  # render <think></think> from reasoning models correctly in Open WebUI
   merge_reasoning_content_in_choices: true
+
+  # ── fallback chains ─────────────────────────────────────────────────────
+  # Fast escalates to a HOSTED NON-REASONING model first (Hydra phi4) so quick
+  # questions don't get swallowed by a reasoning model's chain-of-thought.
+  # Cloud reasoning (Expert) is the last resort.
   fallbacks:
-    - {"Fast": ["Expert", "Heavy"]}
-    - {"Expert": ["Heavy"]}
-    - {"Code-Heavy": ["Expert", "Heavy"]}
-    - {"Hydra-phi4": ["Expert"]}
+    - {"Fast":       ["Hydra-phi4", "Expert"]}
+    - {"Code-Fast":  ["Code-Heavy", "Expert"]}
+    - {"Expert":     ["Heavy", "Hydra-gemma3-12b"]}
+    - {"Heavy":      ["Expert"]}
+    - {"Code-Heavy": ["Code-Fast", "Expert"]}
+    - {"Hydra-phi4": ["Hydra-gemma3-12b", "Expert"]}
+
+  # if a model's context window is too small, route to a bigger one instead of erroring
+  context_window_fallbacks:
+    - {"Fast":      ["Expert", "Heavy"]}
+    - {"Code-Fast": ["Code-Heavy", "Heavy"]}
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

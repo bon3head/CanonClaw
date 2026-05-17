@@ -1,0 +1,24 @@
+## config.yaml
+dataset:
+  locomo_path: "path/to/locomo_dataset"
+  longmemeval_path: "path/to/longmemeval_dataset"
+  tokenizer_path: "path/to/tokenizer" # Path to the tokenizer vocabulary file
+
+signature_generation:
+  d: 256  # Dimensionality of embedding space for random projection
+  random_seed: 42  # Seed for reproducibility of random hyperplane generation
+
+dwm:
+  signature_length: 64 # Binary representation length
+  dictionary_size: 10000  # Estimation of vocabulary size; important for signature generation
+
+retrieval:
+  hamming_radius: 16 # Radius for Hamming ball search
+
+evaluation:
+  llm_judge_model: "gpt-3.5-turbo" # Or any other compatible LLM
+  llm_judge_prompt_path: "path/to/llm_judge_prompt.txt"
+
+general:
+  seed: 42
+  device: "cuda" # or "cpu"

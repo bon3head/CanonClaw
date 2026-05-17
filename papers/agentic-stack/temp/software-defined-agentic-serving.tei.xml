@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">Software-Defined Agentic Serving</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+				<date type="published" when="2026-01-06">6 Jan 2026</date>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author>
+							<persName><forename type="first">Saurabh</forename><surname>Agarwal</surname></persName>
+							<affiliation key="aff0">
+								<orgName type="institution">University of Texas-Austin</orgName>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Marco</forename><surname>Laju</surname></persName>
+							<affiliation key="aff1">
+								<orgName type="institution">University of Texas</orgName>
+								<address>
+									<settlement>Austin Jayanth Srinivasa</settlement>
+								</address>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Cisco-Research</forename><surname>Myungjin</surname></persName>
+							<affiliation key="aff2">
+								<orgName type="institution">University of Texas-Austin</orgName>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Lee</forename><surname>Cisco-Research</surname></persName>
+							<affiliation key="aff2">
+								<orgName type="institution">University of Texas-Austin</orgName>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Aditya</forename><surname>Akella</surname></persName>
+							<affiliation key="aff2">
+								<orgName type="institution">University of Texas-Austin</orgName>
+							</affiliation>
+						</author>
+						<title level="a" type="main">Software-Defined Agentic Serving</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date type="published" when="2026-01-06">6 Jan 2026</date>
+						</imprint>
+					</monogr>
+					<idno type="MD5">A42BA9302F2EA22DBEBD9F50B56D5E5E</idno>
+					<idno type="arXiv">arXiv:2601.03197v1[cs.DC]</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.7.3" ident="GROBID" when="2026-05-11T11:22+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p>As multi-agent LLM pipelines grow in complexity, existing serving paradigms fail to adapt to the dynamic serving conditions. We argue that agentic serving systems should be programmable and system-aware, unlike existing serving which statically encode the parameters. In this work, we propose a new SDN-inspired agentic serving framework that helps control the key attributes of communication based on runtime state. This architecture enables serving-efficient, responsive agent systems and paves the way for high-level intent-driven agentic serving.</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="1">INTRODUCTION</head><p>The rise of Large Language Models (LLMs) has catalyzed a growing ecosystem of intelligent LLM-powered agents-each acting as a specialized model for tasks such as code generation, testing, retrieval, and planning. To accomplish these complex tasks, these agents need to routinely invoke APIs, tools, and other models in "agentic pipelines" <ref type="bibr" target="#b10">[11,</ref><ref type="bibr" target="#b13">14]</ref>.</p><p>Consider an agentic software development pipeline illustrated in Figure <ref type="figure">1</ref>. The workflow involves communication between two agents: a "developer" agent that emits functions, and a "tester" agent that provides feedback. There are several possible communication strategies between the agents: (a) Batching all functions in one call, which can reduce overhead and improves throughput. (b) Function-by-function pipelining, which enables early feedback and concurrency. (c) Tokenlevel streaming, which minimizes latency for interactive responsiveness. In this example, the "best" strategy depends as much on the application needs as on the current system state. For example, batching may preserve throughput under high load and reduce backlogs; streaming improves app responsiveness under low load. More crucially, the agnetic serving decisions-regarding batch size, routing, communication granularity-both influence and are influenced by runtime system factors, e.g., load, queue lengths, model latency, token generation rates, user responsiveness goals, SLOs, etc. ( §2). Ideally, the decisions should thus be dynamic and adaptive to serving-system state.</p><p>Unfortunately, today's agentic serving architectures make optimal strategy selection difficult, especially as system dynamics change. This is due to three fundamental drawbacks in existing agentic serving designs. First, agentic communication protocols today, such as Anthropic's Model Context Protocol (MCP) <ref type="bibr" target="#b2">[3]</ref>, Google's Agent2Agent (A2A) <ref type="bibr" target="#b3">[4]</ref>, IBM's Agent Connection Protocol (ACP) <ref type="bibr" target="#b5">[6]</ref>, and others <ref type="bibr" target="#b1">[2]</ref>, require developers to early bind to a strategy at design timesuch as choosing batching, streaming, or pipelined sends. Second, serving parameters like batch size, communication frequency, routing strategy, model selection are unaware of serving-layer parameters like -model latency, queue times, cost per inference, or cross-agent resource contention -on which performance critically depends. Finally, today's communication architectures lack interfaces for cross-agent and pipeline-wide optimization, e.g., for prioritization at downstream agents, or balancing user experience with end-to-end system throughput.</p><p>Taken together, these attributes make agentic serving architectures both a burden on developers of agentic pipelinesit is difficult to ensure and control performance-and a source of serious run-time inefficiency.</p><p>We advocate for a new agentic serving architecture where the agent communication is dynamically controllable and strongly coupled with the serving system. Specifically, inspired by SDN, we argue for a programmable agentic substrate. However, distinct from SDN, we require the substrate to go beyond communication and also interface directly with applications to enable better control over serving, ensuring efficiency and performance.</p><p>We envision a "software-defined agentic serving stack" with three components:</p><p>• A data plane that supports fine-grained, dynamically adjustable agentic message granularities spanning token-level streaming to batched contexts.  We serve two agents using three different communication mechanisms under varying load. No one configuration consistently outperforms another.</p><p>We envision such a stack to support high-level declarative languages for agent communication and serving policy. These languages could allow infrastructure engineers to express goals-such as "minimize end-to-end latency," "batch unless load is low," or "stream only for interactive or highpriority tasks"-without needing to manage the low-level implementation details. The control plane translates these intents into real-time decisions based on the current serving state. The architecture frees agentic workflow developers from implementing bespoke approaches for controlling application performance; instead, agentic pipelines simply offer the control plane the appropriate hints.</p><p>We discuss challenges arising from tool/agent heterogeneity and churn in realizing the above vision. We present simple unified interfaces and design ideas for the three planes that can enable effective control despite these attributes.</p><p>Our preliminary prototype shows that our architecture can improve agentic serving throughput by up to 3.6× by finegrained control of the communication granularity. Further, when additional control is exercised over the serving system, the serving throughput improves by another 2.3×.</p><p>More than a specific proposal, the main aim of our work is to kickstart a discussion around addressing fundamental issues in emerging agentic architectures. We present a framework inspired by SDN, along with APIs that integrate with current and future tools and agents, to overcome these issues. But we recognize that these are mere starting points in an interesting design space. We conclude by identifying key future directions in §5.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2">AGENTIC SERVING</head><p>LLMs are rapidly evolving beyond their basic use as chatbots, increasingly serving as full-scale digital assistants. In particular, LLMs are being given access to additional tools <ref type="bibr" target="#b11">[12,</ref><ref type="bibr" target="#b12">13,</ref><ref type="bibr" target="#b16">17]</ref>   systems, to name a few) and being treated as autonomous agents cooperating with other agents to fulfill complex tasks (e.g., software development <ref type="bibr" target="#b4">[5]</ref> and problem solving <ref type="bibr" target="#b14">[15]</ref>). Such workflows necessitate LLMs communicating with other tools and LLMs.</p><p>Unfortunately, today's agentic serving systems have fundamental limitations. We start by describing how these systems work.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.1">Agentic Workflows</head><p>Constructing multi-agent LLM workflows today requires developers to manually orchestrate communication across tools and models. Developers curate a list of callable agents, handling authentication, and managing communication modes for each endpoint-often via heterogeneous mechanisms such as REST, RPC, or streaming APIs. To manage this complexity, recent efforts have introduced protocol-based abstractions. Examples include Google's A2A <ref type="bibr" target="#b3">[4]</ref>, Anthropic's MCP <ref type="bibr" target="#b2">[3]</ref>, and IBM's ACP <ref type="bibr" target="#b5">[6]</ref>. These protocols provide common interfaces for agent discovery and message exchange, aiming to standardize agentic workflows. Figure <ref type="figure" target="#fig_1">4</ref> shows an example using A2A to connect a "developer" agent with a "testing" agent. The workflow obtains agent cards (Lines 3 and 7), sends a streaming message to the developer agent (Line 21), and forwards the response to the tester agent (Line 24). Infrastructure engineers deploy these workflows and manually tune the communication, batch size, routing scheme, and other parameters to achieve the desired performance.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.2">Limitations today</head><p>Early binding. While protocols like A2A simplify agent wiring, they require early binding of the communication strategy. Developers must decide at design time whether agents will interact via batching, streaming, or synchronous calls. These decisions (e.g., Lines 22 and 28 in Figure <ref type="figure" target="#fig_1">4</ref>) are hardcoded into the application, even though the ideal communication mode may vary with runtime conditions. As shown in Figure <ref type="figure" target="#fig_0">3</ref>, a suboptimal strategy can degrade performance by up to 3.6×.</p><p>Lack of global visibility. Existing agentic serving systems provide no mechanism for agentic communication to have visibility into the global serving system state. For example, say there are two instances of an agent, and there is an excessive queue buildup at one instance. Today, it is not possible to inform other upstream agents in the workflow of the existence of such a queue buildup to enable rerouting or changing the communication strategy.</p><p>Limited end-to-end control. As illustrated in Figure <ref type="figure" target="#fig_1">4</ref>, there is little end-to-end control over runtime communication and serving behavior. Current abstractions like A2A expose low-level message operations but lack hooks for highlevel coordination or optimization across an entire agentic pipeline. For example, it is not possible to express scheduling policies that enable pipeline-wide prioritization of interactive or latency-sensitive requests. Nor is it possible to inject speculative calls or hints <ref type="bibr" target="#b0">[1]</ref> (e.g., ahead-of-time movement of KV caches to minimize runtime overhead) to guide workflow execution.</p><p>In essence, the protocols and agentic serving systems today ease the construction of simple pipelines but inhibit adaptation and optimization -especially in dynamic, highthroughput, and low-latency serving environments.  </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="2.3">Improving Agentic Serving</head><p>We believe that improving the serving of agentic pipelines requires rethinking the agentic serving architecture from the ground up: with dynamic control over agentic communication based on the current agent-and system-state to optimize operational goals. Realizing this requires the introduction of new agentic communication management building blocks, and new interfaces for tools, LLM agents, and serving systems to enable systematic integration with the building blocks.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3">A SOFTWARE-DEFINED APPROACH</head><p>The above need is likely familiar to the reader -it is reminiscent of how SDN opened control interfaces to otherwise black-box routers/switches, enabling tighter, network-wide optimization and management. We seek a similar transformation of agentic serving. Specifically, we propose building a software-defined agentic serving stack (Figure <ref type="figure" target="#fig_2">5</ref>). We propose three components for efficient agentic inference. A centralized control plane, which makes data driven decision to control communication and other serving characteristics of each agent. Second, a metrics plane for collecting data and making it available to the controller to make informed decisions. Finally, a data plane substrate that allows for controller to perform fine-grained control.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.1">Agent-Serving Control Plane</head><p>Drawing inspiration from SDN, the control plane is responsible for interpreting high-level operator goals and enforcing runtime decisions over agentic serving.</p><p>Goals. We design the control plane to meet three key requirements: (1) System-wide visibility. The control plane must have access to all telemetry data exposed by the metrics plane ( §3.2)-including system-level load, application-level performance, and request metadata. This opens the room for fine-grained control and end-to-end optimization. (2) To illustrate the need for a rich control surface with deep agent-level control, consider a scenario where an agent instance becomes overloaded. The controller may choose to reroute a request to another instance. However, if the request relies on key-value (KV) cache state held by the original agent, naive rerouting would require costly recomputation and increase latency. With runtime hooks into the agent, the controller can transfer the relevant state during the handoff-saving compute and improving responsiveness.</p><p>A rich control surface is valuable but challenging-it requires integrating with numerous agents and tools, each with unique APIs. This often demands bespoke control plane APIs, making it difficult to build control programs and requiring frequent changes to the controller. Ideally, the control plane should simplify integration through a unified yet effective interface.</p><p>Design. We propose a control plane design with the following salient attributes:</p><p>(1) Data plane control. Each node runs a configurable shim (as described in §3.3) that can receive and execute control rules from a controller. Rather than micromanaging individual messages, the controller installs rules. These are of two kinds: (a) Agent-level rules govern the default communication mode for an agent pipeline (e.g., batch vs. stream, admit only high-priority requests under load). (b) Request-level rules provide fine-grained control over the routing of a request to agent instances (e.g., dynamically switch the agent instance that handles a request; or, when an agent sends a speculative request, block it until resources are free).</p><p>(2) Agent/tool hooks. Each agent/tool exposes a registration interface during launch, advertising supported control APIs and parameters (e.g., pause, throttle, transfer state, reprioritize). These APIs allow the controller to take targeted runtime actions that go beyond the communication substrate.</p><p>However, as discussed earlier, integrating with each tool/agent's unique API can be tedious. In order to overcome this challenge, we argue for the standardized API described in Table <ref type="table" target="#tab_3">1</ref> which every tool and agent needs to support. Our proposed API includes just two functions, a "set" and "reset". At registration time, each agent exposes the various control and API knobs they have. To utilize these knobs, the controller directly calls the "set" function with parameter name and value. The agent or tool on receiving the "set" is required to update the value and automatically determine the function to call.</p><p>Let's take an example of setting the maximum batch size to 4 for an agent in an agentic pipeline; the parameter for this in the case of vLLM is 'max_num_seqs'. Here, our controller would call the set function on the relevant agent, "set('max_num_seqs', 4)". The agent is responsible for implementing a shim layer to transform the "set" statement parameter to the relevant internal API and update the batch size. This separation of concerns enables the controller to scale and evolve easily, while agentic workflow developers only need to implement the specific shim layer once.</p><p>(3) Intent-driven control as state management. As the controller polls data ( §3.2), it populates a logical state store. Control logic-written by an operator and executed on top of the controller-is provided with the relevant view of state from the store. Akin to intent-driven network management in SDN <ref type="bibr" target="#b6">[7]</ref>, we anticipate control logic to implement algorithms to control dataplane communication such that the observed state is eventually transformed to a target state that aligns with the operator's intended objectives. For example, an objective such as "ensure the end-to-end latency of 90% of interactive requests is within a specified SLO" could translate to the controller polling the latencies of such requests, and, further, the control logic determining to (a) demote background agents to synchronous mode, (b) reallocate GPU slots, and (c) transfer session context for critical requests, until the requests' SLO is met.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.2">Metrics Plane</head><p>Effective control requires visibility. To guide runtime communication behavior, the control plane must observe both system-level and application-level dynamics. Unlike traditional networking, where switch-local metrics (e.g., queue depth, flow rates) often suffice, agent serving demands richer telemetry that includes system-level data like memory and compute utilization, as well as application-level metrics like query completion times and agent dependencies (conditional agent execution). Further, these metrics differ depending on the components of the agent pipeline, e.g., for LLM-based agent serving we need metrics like GPU utilization, time per token (TPT), and time to first token (TTFT). Meanwhile, for tools like the file system, we need access to file access latency, throughput, and disk space utilization. To contain complexity, the disparate metric collection requires a flexible yet unified metrics plane.</p><p>Goals. The metrics plane should provide: (1) Low-latency, low-overhead access to critical signals like GPU/CPU utilization, memory pressure, and queue lengths at each serving node. (2) Application-aware telemetry, including per-request latency. (3) Flexible aggregation Across different metrics, agents and tools will generate different volumes of data; for example, time to next token is generated every time a token is generated, while time to first token is measured once per LLM query. The metric collection plane needs to provide a variety of aggregation functions based on the controller's requirements. ( <ref type="formula">4</ref>) Semantic understanding of the metrics to enable the controller to interpret and act on them appropriately. For instance, when optimizing for higher throughput, the controller needs to recognize that high GPU utilization is desirable, while a large amount of context switching is not.</p><p>Design. We propose a two-tier architecture consisting of: (1) Local metric collectors at each node gather both systemlevel (hardware, kernel, runtime) and application-level (agent tool usage, response times) telemetry. This data is stored in lightweight, shared-memory structures. And, (2) Centralized polling used by the control plane to fetch metrics on demand. This avoids constant metric streaming and allows for coordinated collection across nodes when needed. (3) Flexible Aggregation Functions. To enable aggregation of various different metrics, the metrics plane will provide the ability to write custom aggregation functions.</p><p>This design allows the control plane to reason globally about the serving system-identifying both compute, memory, and communication hotspots; projecting SLO violations; and detecting opportunities for speculative execution 1 . By separating metric collection from decision-making, we preserve modularity: agent developers can expose domain-specific metrics without rewriting control logic.</p><p>To enable semantic understanding of the metrics, our solution is to design a limited specification language that highlights the metric behaviors. For example, an agentic workflow developer who creates a function to collect a metric could write a structured file (in JSON, or YAML) associated with that metric; the controller can read this file and use the information provided to understand the metric's significance. However, given the vast number of metrics across diverse tools and agents, it can be quite challenging to specify all possible metrics exhaustively. A solution is for users to write the significance of metrics in natural language in the signature of the function for collecting the metric; the framework can 1 Controller can detect low load on a particular agent and use it to perform partial prefills or speculative execution, leading to reduced runtime. then potentially use an LLM to transform that description into a metric specification <ref type="bibr" target="#b17">[18]</ref>.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.3">Configurable Data Plane</head><p>We envision an agentic communication dataplane that decouples communication behavior from static application logic and enables runtime adaptation.</p><p>Goals. The data plane substrate must support different message granularities (e.g., token-level streaming, messagelevel batching), priorities, and pacing strategies. Crucially, the dataplane must expose a simple interface for these knobs to be externally controllable by a system-wide controller ( §3.1). For example, under high agent load, the data plane might employ message-level sends to amortize inference cost, whereas under interactive conditions, it might revert to token streaming for lower latency.</p><p>Design. Rather than reinventing agent communication protocols from scratch, we argue for building compatibility into the design. Our proposed data plane acts as a shim layer between high-level agent protocols (e.g., A2A, MCP, ACP) and the underlying socket or transport layer. This preserves developers' ability to use familiar and rapidly maturing agentic APIs while exposing a new point of control: a reconfigurable shim that mediates message attributes. The data plane provides a standardized control interface, regardless of the specifics of the upper-level protocol or lower-level transport.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="3.4">Strawman Implementation</head><p>We implemented a prototype of the proposed design and experimented with a workflow built using Google A2A. In this prototype, we modified the A2A protocol to invoke our custom communication library, built on gRPC, which supports synchronous, asynchronous, and streaming communication. Our metrics plane tracks the current load on each agent/tool instance. As before, we use one developer agent and one Testing agent running the MetaGPT workload.</p><p>Communication Control. The controller is designed to adapt the communication pattern dynamically based on load. As shown in Figure <ref type="figure">6</ref>, our framework enables switching communication strategy in response to system load to quickly converge on the most effective mechanism.</p><p>Extended control surface. To show the impact of giving controller access to the underlying agent serving control. We modify the underlying serving framework (vLLM <ref type="bibr" target="#b7">[8]</ref>) to provide a mechanism that allows for the transfer of KV caches from one instance of the agent to another. We launch one instance of the software engineering agent and two instances of the testing agent. We program the controller to minimize load imbalance across the test agent instances. We try two cases, one with integration, where the controller preemptively sends the testing agent a hint that a request will arrive, and the second where the test agent can transfer the KV cache from another instance after the request arrives. We observe in Figure <ref type="figure" target="#fig_3">7</ref> that hints perform 1.8× better than without hints. We also observe that our proposed solution performs 2.3× better than the baseline with no load balancing.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="4">RELATED WORK</head><p>Agentic LLM systems have received significant attention due to their rapid adoption. A majority of the work has focused on three broad areas: algorithms for prompting and improving the performance of agentic systems; enhancing the efficiency of agent serving; and designing protocols for agent and tool communication. Algorithmic improvements. Agentic LLM algorithms are still rapidly evolving. This algorithmic evolution can significantly change the compute and control flow in the agentic application pipelines. For example,the dataplane must expose a simple interface for these knobs MetaGPT <ref type="bibr" target="#b4">[5]</ref>, assigns roles like "developer", "tester", "program manager", etc., to different LLMs to generate code; meanwhile, recent work to improve code generation <ref type="bibr" target="#b15">[16]</ref> requires access to a live environment. This algorithmic evolution significantly impacts the workload, as now different agents have to wait for the execution environment before proceeding; depending on the complexity of the code, this can take minutes. Our framework's control plane, through effective resource orchestration, can hide the complexities arising from such algorithmic evolution (e.g., share GPU with multiple concurrent requests).</p><p>System Improvement. Prior work <ref type="bibr" target="#b8">[9,</ref><ref type="bibr" target="#b9">10]</ref> has looked at improving the efficiency of agentic systems. However, these systems typically target a specific type of agent workload and custom-developed policies for efficient serving. Our work, rooted in the SDN philosophy, applies generally to a wide range of agent workflows.</p><p>Agent Communication. There has been significant interest in developing agentic communication protocols-ACP <ref type="bibr" target="#b5">[6]</ref>, A2A <ref type="bibr" target="#b3">[4]</ref>, and MCP <ref type="bibr" target="#b2">[3]</ref> are notable examples-with the goal of standardizing communication across diverse agents. In our work, rather than proposing a new protocol, we demonstrate that agent serving necessitates rethinking, with clear unifying interfaces that enable effective control and management toward various system-wide goals, including efficiency.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head n="5">DISCUSSION AND CONCLUSION</head><p>We briefly discuss natural extensions of our proposal first, followed by interesting open questions it brings to fore.</p><p>Supporting External Agents. Agentic workflows often span both user-managed infrastructure and external cloudhosted tools []. Our framework extends naturally to such hybrid setups. The controller can factor in latency, cost, or rate limits when invoking external services, choosing configurations that optimize for both performance and budget. Even partial integration-via standardized APIs and lightweight shim layers-can yield measurable benefits.</p><p>Online Policy Adaptation. With global visibility into request context and system metrics, the controller can adapt policies at runtime to reduce SLO violations. For instance, if a verifier in the pipeline triggers regeneration, the controller can raise the request's priority or reroute it for faster execution. This ability to adjust on the fly is key to managing dynamic, multi-agent pipelines.</p><p>Our proposal is a starting point for exercising systematic control over agentic serving systems. In addition to discussions around the interfaces and APIs we propose, our work raises new questions across language design, control-agent interfaces, and metrics infrastructure.</p><p>Languages for Agentic Control. We envision declarative policy languages that let infrastructure engineers express high-level goals-e.g., "stream under 200ms latency", "avoid speculative calls under load", "transfer cache if queue depth is high". Unlike SDN, agentic systems require semantics that span task structure, latency, agent roles, and compute constraints. Key challenges include defining sufficiently expressive primitives, incorporating real-time cross-agent feedback, and reasoning about policy correctness.</p><p>Control-Agent Interfaces. Effective runtime control demands richer interfaces between the controller and agents/tools. A general interface that provides more control than our current proposal would need more capabilities, e.g., interrupting planning loops, cloning context, or suppressing non-critical subcalls.</p><p>Agents differ in structure and autonomy, so control interfaces must be both flexible and predictable. One path forward is to define capability classes (e.g., stateless tools vs. stateful planners) with standard control APIs. However, open questions currently remain around capability discovery, policy scope, and conflict resolution. Nevertheless, we believe that our proposed solution of having standard API's and letting users write a small shim layer to integrate the controller API with agent or tool internal APIs would significantly reduce the effort to introduce new agents.</p><p>Metrics Infrastructure. Our design assumes timely, structured telemetry, but collecting this at scale is nontrivial. First, agent-serving spans heterogeneous backends (vLLM, Triton, custom runtimes), making consistent instrumentation difficult. Second, metrics often require causal tracking across long-lived, multi-agent pipelines. Third, control loops need low-latency access to high-volume telemetry. While our initial prototype advocate aggregation functions to manage volume, new abstractions are needed to expose relevant signals at useful fidelity to the control plane without overwhelming the system or undermining control.</p></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0"><head>Figure 3 :</head><label>3</label><figDesc>Figure 3: Serving throughput using A2A:</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_1"><head>Figure 4 :</head><label>4</label><figDesc>Figure 4: A code snippet illustrating an agentic application written using A2A.</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_2"><head>Figure 5 :</head><label>5</label><figDesc>Figure 5: Our proposal: The control plane orchestrates both data plane and agent/tool actions based on global telemetry.</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_3"><head>Figure 7 :</head><label>7</label><figDesc>Figure 6: Request rate with control: Using control for message communication granularity.</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_3"><head>Table 1 :</head><label>1</label><figDesc>API Interface required by the controller Rich control surface. Beyond managing the data plane ( §3.2), the control plane, realized as a logically central controller, should have hooks into the agent or tool implementations themselves. This enables a broader space of runtime adaptations to improve overall performance and efficiency, such as rescheduling, priority assignment, speculative execution, or cross-node state transfers. (3) Intent-driven control. Infrastructure engineers managing the agentic serving platform should be able to specify high-level goals (e.g., "maximize throughput under latency bounds"), and the control plane should compile these into concrete policy rules that evolve the system state toward the goal.</figDesc><table><row><cell>API</cell><cell>Parameters</cell><cell>Description</cell></row><row><cell>set()</cell><cell cols="2">parameter name, value Set parameter to value</cell></row><row><cell cols="2">reset() parameter name</cell><cell>Set parameter to default value</cell></row></table></figure>
+		</body>
+		<back>
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct xml:id="b0">
+	<monogr>
+		<author>
+			<persName><forename type="first">Saurabh</forename><surname>Agarwal</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Anyong</forename><surname>Mao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Aditya</forename><surname>Akella</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shivaram</forename><surname>Venkataraman</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2412.16434</idno>
+		<title level="m">Symphony: Improving memory management for llm inference workloads</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Saurabh Agarwal, Anyong Mao, Aditya Akella, and Shivaram Venkataraman. Symphony: Improving memory management for llm inference workloads. arXiv preprint arXiv:2412.16434, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b1">
+	<monogr>
+		<title level="m" type="main">An open source collective for inter-agent collaboration</title>
+		<ptr target="https://agntcy.org/" />
+		<imprint>
+			<date type="published" when="2025-06-22">2025. June 22, 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">agntcy. An open source collective for inter-agent collaboration. https: //agntcy.org/, 2025. Accessed: June 22, 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b2">
+	<monogr>
+		<title level="m" type="main">Model context protocol</title>
+		<author>
+			<persName><surname>Anthropic</surname></persName>
+		</author>
+		<ptr target="https://modelcontextprotocol.io" />
+		<imprint>
+			<date type="published" when="2025-06-22">2025. June 22, 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Anthropic. Model context protocol. https://modelcontextprotocol.io, 2025. Accessed: June 22, 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b3">
+	<monogr>
+		<title level="m" type="main">An open protocol enabling communication and interoperability between opaque agentic applications</title>
+		<author>
+			<persName><surname>Google</surname></persName>
+		</author>
+		<ptr target="https://a2aproject.github.io/A2A/latest/,2025.Accessed" />
+		<imprint>
+			<date type="published" when="2025-06-22">June 22, 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Google. An open protocol enabling communication and interoperabil- ity between opaque agentic applications. https://a2aproject.github.io/ A2A/latest/, 2025. Accessed: June 22, 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b4">
+	<monogr>
+		<author>
+			<persName><forename type="first">Sirui</forename><surname>Hong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xiawu</forename><surname>Zheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jonathan</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yuheng</forename><surname>Cheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jinlin</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ceyao</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zili</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Steven</forename><surname>Ka</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shing</forename><surname>Yau</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zijuan</forename><surname>Lin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Liyang</forename><surname>Zhou</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2308.00352</idno>
+		<title level="m">Meta programming for multi-agent collaborative framework</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="volume">3</biblScope>
+			<biblScope unit="page">6</biblScope>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Sirui Hong, Xiawu Zheng, Jonathan Chen, Yuheng Cheng, Jinlin Wang, Ceyao Zhang, Zili Wang, Steven Ka Shing Yau, Zijuan Lin, Liyang Zhou, et al. Metagpt: Meta programming for multi-agent collaborative framework. arXiv preprint arXiv:2308.00352, 3(4):6, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b5">
+	<monogr>
+		<title/>
+		<author>
+			<persName><surname>Idm</surname></persName>
+		</author>
+		<ptr target="https://agentcommunicationprotocol.dev/,2025.Accessed" />
+		<imprint>
+			<date type="published" when="2025-06-22">June 22, 2025</date>
+		</imprint>
+	</monogr>
+	<note>Agent communication protocol</note>
+	<note type="raw_reference">IDM. Agent communication protocol. https:// agentcommunicationprotocol.dev/, 2025. Accessed: June 22, 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b6">
+	<analytic>
+		<title level="a" type="main">{CoVisor}: a compositional hypervisor for {software-defined} networks</title>
+		<author>
+			<persName><forename type="first">Xin</forename><surname>Jin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jennifer</forename><surname>Gossels</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jennifer</forename><surname>Rexford</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">David</forename><surname>Walker</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">12th USENIX Symposium on Networked Systems Design and Implementation (NSDI 15)</title>
+		<imprint>
+			<date type="published" when="2015">2015</date>
+			<biblScope unit="page" from="87" to="101" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Xin Jin, Jennifer Gossels, Jennifer Rexford, and David Walker. {CoVisor}: a compositional hypervisor for {software-defined} net- works. In 12th USENIX Symposium on Networked Systems Design and Implementation (NSDI 15), pages 87-101, 2015.</note>
+</biblStruct>
+
+<biblStruct xml:id="b7">
+	<analytic>
+		<title level="a" type="main">Efficient memory management for large language model serving with pagedattention</title>
+		<author>
+			<persName><forename type="first">Woosuk</forename><surname>Kwon</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zhuohan</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Siyuan</forename><surname>Zhuang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ying</forename><surname>Sheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lianmin</forename><surname>Zheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Cody</forename><forename type="middle">Hao</forename><surname>Yu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Joseph</forename><surname>Gonzalez</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Hao</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ion</forename><surname>Stoica</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 29th Symposium on Operating Systems Principles</title>
+		<meeting>the 29th Symposium on Operating Systems Principles</meeting>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="page" from="611" to="626" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph Gonzalez, Hao Zhang, and Ion Stoica. Efficient memory management for large language model serving with pagedattention. In Proceedings of the 29th Symposium on Operating Systems Principles, pages 611-626, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b8">
+	<monogr>
+		<title level="m" type="main">Autellix: An efficient serving engine for llm agents as general programs</title>
+		<author>
+			<persName><forename type="first">Michael</forename><surname>Luo</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xiaoxiang</forename><surname>Shi</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Colin</forename><surname>Cai</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Tianjun</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Justin</forename><surname>Wong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yichuan</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Chi</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yanping</forename><surname>Huang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zhifeng</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Joseph</forename><forename type="middle">E</forename><surname>Gonzalez</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2502.13965</idno>
+		<imprint>
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Michael Luo, Xiaoxiang Shi, Colin Cai, Tianjun Zhang, Justin Wong, Yichuan Wang, Chi Wang, Yanping Huang, Zhifeng Chen, Joseph E Gonzalez, et al. Autellix: An efficient serving engine for llm agents as general programs. arXiv preprint arXiv:2502.13965, 2025.</note>
+</biblStruct>
+
+<biblStruct xml:id="b9">
+	<monogr>
+		<author>
+			<persName><forename type="first">Kai</forename><surname>Mei</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xi</forename><surname>Zhu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Wujiang</forename><surname>Xu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Wenyue</forename><surname>Hua</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Mingyu</forename><surname>Jin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Zelong</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shuyuan</forename><surname>Xu</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2403.16971</idno>
+		<title level="m">Ruosong Ye, Yingqiang Ge, and Yongfeng Zhang. Aios: Llm agent operating system</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Kai Mei, Xi Zhu, Wujiang Xu, Wenyue Hua, Mingyu Jin, Zelong Li, Shuyuan Xu, Ruosong Ye, Yingqiang Ge, and Yongfeng Zhang. Aios: Llm agent operating system. arXiv preprint arXiv:2403.16971, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b10">
+	<analytic>
+		<title level="a" type="main">Generative agents: Interactive simulacra of human behavior</title>
+		<author>
+			<persName><forename type="first">Sung</forename><surname>Joon</surname></persName>
+		</author>
+		<author>
+			<persName><surname>Park</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">O'</forename><surname>Joseph</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Carrie</forename><forename type="middle">Jun</forename><surname>Brien</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Meredith</forename><forename type="middle">Ringel</forename><surname>Cai</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Percy</forename><surname>Morris</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Michael</forename><forename type="middle">S</forename><surname>Liang</surname></persName>
+		</author>
+		<author>
+			<persName><surname>Bernstein</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 36th annual acm symposium on user interface software and technology</title>
+		<meeting>the 36th annual acm symposium on user interface software and technology</meeting>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="page" from="1" to="22" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Joon Sung Park, Joseph O&apos;Brien, Carrie Jun Cai, Meredith Ringel Morris, Percy Liang, and Michael S Bernstein. Generative agents: Interactive simulacra of human behavior. In Proceedings of the 36th annual acm symposium on user interface software and technology, pages 1-22, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b11">
+	<monogr>
+		<author>
+			<persName><forename type="first">Yujia</forename><surname>Qin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Shihao</forename><surname>Liang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yining</forename><surname>Ye</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Kunlun</forename><surname>Zhu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lan</forename><surname>Yan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yaxi</forename><surname>Lu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yankai</forename><surname>Lin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xin</forename><surname>Cong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xiangru</forename><surname>Tang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Bill</forename><surname>Qian</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2307.16789</idno>
+		<title level="m">Facilitating large language models to master 16000+ real-world apis</title>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, et al. Toolllm: Facili- tating large language models to master 16000+ real-world apis. arXiv preprint arXiv:2307.16789, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b12">
+	<analytic>
+		<title level="a" type="main">Toolformer: Language models can teach themselves to use tools</title>
+		<author>
+			<persName><forename type="first">Timo</forename><surname>Schick</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Jane</forename><surname>Dwivedi-Yu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Roberto</forename><surname>Dessì</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Roberta</forename><surname>Raileanu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Maria</forename><surname>Lomeli</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Eric</forename><surname>Hambro</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Luke</forename><surname>Zettlemoyer</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Nicola</forename><surname>Cancedda</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Thomas</forename><surname>Scialom</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="68539" to="68551" />
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta Raileanu, Maria Lomeli, Eric Hambro, Luke Zettlemoyer, Nicola Cancedda, and Thomas Scialom. Toolformer: Language models can teach themselves to use tools. Advances in Neural Information Processing Systems, 36:68539- 68551, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b13">
+	<monogr>
+		<title level="m" type="main">Multi-agent collaboration: Harnessing the power of intelligent llm agents</title>
+		<author>
+			<persName><forename type="first">Yashar</forename><surname>Talebirad</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Amirhossein</forename><surname>Nadiri</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2306.03314</idno>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Yashar Talebirad and Amirhossein Nadiri. Multi-agent collabora- tion: Harnessing the power of intelligent llm agents. arXiv preprint arXiv:2306.03314, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b14">
+	<monogr>
+		<title level="m" type="main">Taskgen: A task-based, memory-infused agentic framework using strictjson</title>
+		<author>
+			<persName><forename type="first">John</forename><surname>Chong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Min</forename><surname>Tan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Prince</forename><surname>Saroj</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Bharat</forename><surname>Runwal</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Hardik</forename><surname>Maheshwari</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Brian</forename><surname>Lim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yi</forename><surname>Sheng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Richard</forename><surname>Cottrill</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Alankrit</forename><surname>Chona</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ambuj</forename><surname>Kumar</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Mehul</forename><surname>Motani</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2407.15734</idno>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">John Chong Min Tan, Prince Saroj, Bharat Runwal, Hardik Mahesh- wari, Brian Lim Yi Sheng, Richard Cottrill, Alankrit Chona, Ambuj Kumar, and Mehul Motani. Taskgen: A task-based, memory-infused agentic framework using strictjson. arXiv preprint arXiv:2407.15734, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b15">
+	<analytic>
+		<title level="a" type="main">Executable code actions elicit better llm agents</title>
+		<author>
+			<persName><forename type="first">Xingyao</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yangyi</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lifan</forename><surname>Yuan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yizhe</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yunzhu</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Hao</forename><surname>Peng</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Heng</forename><surname>Ji</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="m">Forty-first International Conference on Machine Learning</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Xingyao Wang, Yangyi Chen, Lifan Yuan, Yizhe Zhang, Yunzhu Li, Hao Peng, and Heng Ji. Executable code actions elicit better llm agents. In Forty-first International Conference on Machine Learning, 2024.</note>
+</biblStruct>
+
+<biblStruct xml:id="b16">
+	<analytic>
+		<title level="a" type="main">Gpt4tools: Teaching large language model to use tools via self-instruction</title>
+		<author>
+			<persName><forename type="first">Rui</forename><surname>Yang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lin</forename><surname>Song</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yanwei</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Sijie</forename><surname>Zhao</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yixiao</forename><surname>Ge</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Xiu</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Ying</forename><surname>Shan</surname></persName>
+		</author>
+	</analytic>
+	<monogr>
+		<title level="j">Advances in Neural Information Processing Systems</title>
+		<imprint>
+			<biblScope unit="volume">36</biblScope>
+			<biblScope unit="page" from="71995" to="72007" />
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Rui Yang, Lin Song, Yanwei Li, Sijie Zhao, Yixiao Ge, Xiu Li, and Ying Shan. Gpt4tools: Teaching large language model to use tools via self-instruction. Advances in Neural Information Processing Systems, 36:71995-72007, 2023.</note>
+</biblStruct>
+
+<biblStruct xml:id="b17">
+	<monogr>
+		<title level="m" type="main">Large language model enhanced text-to-sql generation: A survey</title>
+		<author>
+			<persName><forename type="first">Xiaohu</forename><surname>Zhu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Qian</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Lizhen</forename><surname>Cui</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Yongkang</forename><surname>Liu</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2410.06011</idno>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="report_type">arXiv preprint</note>
+	<note type="raw_reference">Xiaohu Zhu, Qian Li, Lizhen Cui, and Yongkang Liu. Large language model enhanced text-to-sql generation: A survey. arXiv preprint arXiv:2410.06011, 2024.</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>

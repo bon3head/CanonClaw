@@ -1,0 +1,76 @@
+## Reproduction Plan: HIPPOCAMPUS Memory Module
+
+This plan outlines the steps required to reproduce the experiments described in the "HIPPOCAMPUS" paper. As the authors didn't release code, this plan details implementation considerations and potential challenges.
+
+**I. Methodology Breakdown:**
+
+The core of HIPPOCAMPUS revolves around a Dynamic Wavelet Matrix (DWM) and a dual-representation strategy. Here's a detailed breakdown:
+
+1.  **Data Preparation & Tokenization:**
+    *   **Input:** Raw text data (dialogue turns from LoCoMo and LongMemEval).
+    *   **Tokenization:** Convert the raw text into a sequence of token IDs. The paper does not specify the tokenizer used, but likely relies on the LLM tokenizer associated with the LLM used in the evaluation pipeline. **Clarification Needed:** We need to determine the exact tokenizer used.  Assume the tokenizer used for the LLM in the LoCoMo and LongMemEval evaluation. This will be used consistently throughout.
+    *   **Binary Conversion:** Convert each token ID to its binary representation. The paper mentions needing to know σ (dictionary size) for this. **Clarification Needed:** Determine σ. This will influence the length of the binary representations.
+
+2.  **Dynamic Wavelet Matrix (DWM) Construction:**
+    *   **Content DWM:**
+        *   Create a bit matrix where each row represents a token's binary representation.
+        *   Implement a dynamic insertion algorithm (as described in Section 3.2.1),  appending tokens to the matrix while maintaining bit-level integrity.
+        *   Key Challenge:  Efficiently managing the bit matrix and dynamically updating it without full rebuilds.  Requires implementing the bit-level rank and select operations.  Consider using a suitable library/data structure for this - potential libraries for succinct data structures will be explored.
+    *   **Signature DWM:**
+        *   Generate a binary signature for each token using Random Indexing (Section 3.3). This involves:
+            *   Defining a set of random hyperplanes.  The dimensionality 'D' of the embedding space for random projection needs to be chosen. **Clarification Needed**:  The paper discusses the tradeoffs of 'D'. We'll start with D = 256.
+            *   Projecting tokens onto these hyperplanes to generate signatures (binary representation).
+        *   Create a bit matrix for the signatures, similar to the Content DWM. Implement the dynamic insertion algorithm.
+
+3.  **Memory Retrieval:**
+    *   **Query Processing:**  Transform user queries into binary signatures using the same Random Indexing process.
+    *   **Signature DWM Search:**  Perform a Hamming-ball search on the Signature DWM to identify candidate memories.  This utilizes the bit-level rank and select operations.
+    *   **Content DWM Reconstruction:** Retrieve the corresponding tokens from the Content DWM based on the candidate memory indices.
+
+**II. Experimental Setup & Evaluation:**
+
+1.  **Datasets:**
+    *   **LoCoMo:**  Download and pre-process the LoCoMo dataset.  Understand the task structure (Single-Hop, Multi-Hop, Temporal, Open-Domain).
+    *   **LongMemEval:** Download and pre-process the LongMemEval dataset. Understand the different tasks and the evaluation process.
+    *   **Dataset Size:** Determine the size and characteristics of the datasets. This will inform memory capacity requirements.
+
+2.  **Experimental Settings:**
+    *   **Baseline Implementation:** Implement basic RAG as a baseline for comparison.
+    *   **Parameter Tuning:** Experiment with different parameters for HIPPOCAMPUS:
+        *   Signature length (d): Explore various lengths for the binary signatures (e.g., 16, 32, 64, 128).
+        *   Random Indexing Dimensionality (D): Vary D to assess its impact on accuracy and speed.
+        *   Hamming Radius (r):  Adjust the search radius for the Hamming-ball search.
+        *   DWM Size: Experiment with the overall size of the DWMs, potentially to simulate different memory capacity constraints.
+
+3.  **Evaluation Metrics:**
+    *   **LoCoMo:**
+        *   F1 score
+        *   BLEU-1
+        *   LLM-as-a-Judge score (requires setting up a prompt and using a LLM for judging the answer quality). The prompt needs to be replicated exactly as in the paper.
+    *   **LongMemEval:**
+        *   Accuracy
+        *   LLM-as-a-Judge score (similar setup as LoCoMo)
+
+4.  **Efficiency Metrics:**
+    *   Average Retrieval Latency (measured from query initiation to result retrieval).
+    *   Average Token Consumption (number of tokens read during retrieval).
+
+**III. Implementation Details and Potential Challenges:**
+
+1.  **Bit Manipulation Library:** Research and select a suitable library for bit manipulation and succinct data structure implementation. Python's built-in bitwise operators will be used initially, but optimized libraries might be necessary for performance.
+2.  **Memory Management:** Efficiently manage the bit matrices to avoid memory bottlenecks. Consider using memory-mapped files or other techniques for large datasets.
+3.  **Parallelization:**  Explore opportunities for parallelizing the DWM construction and retrieval processes.
+4.  **Reproducibility:** Ensure the random number generator is seeded for reproducibility. Document all hyperparameters and experimental settings.
+
+**IV. Phased Approach:**
+
+1.  **Phase 1: Core DWM Implementation:** Focus on building the Content and Signature DWMs and implementing the dynamic insertion/retrieval functionalities.
+2.  **Phase 2: Hamming Ball Search:**  Implement the Hamming-ball search using bitwise operations.
+3.  **Phase 3: Evaluation on LoCoMo:** Test the system on the LoCoMo dataset and benchmark against a basic RAG implementation.
+4.  **Phase 4: Evaluation on LongMemEval:** Evaluate the system on the LongMemEval dataset and compare against the baselines listed in the paper’s tables.
+5.  **Phase 5: Parameter Tuning & Optimization:** Fine-tune the parameters to optimize for accuracy and efficiency.
+
+
+
+
+This plan provides a solid foundation for reproducing the HIPPOCAMPUS memory module.  Addressing the clarification items and carefully tackling the implementation challenges will be crucial for a successful reproduction.

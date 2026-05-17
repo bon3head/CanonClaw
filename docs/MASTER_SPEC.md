@@ -225,6 +225,14 @@ flowchart TD
     Action --> Steps
 ```
 
+#### 2.12 Functional State Integrity
+- **Mechanism**: Adoption of 'Pure Function' turn management where agent state is a signed, immutable record.
+- **Verbatim Evidence**: `docs/claw-research/hermes-agent/tools/delegate_tool.py (Lines 46-52)`. "Without a callback, prompt_dangerous_approval() falls back to input() from the worker thread, which deadlocks against the parent's prompt_toolkit TUI that owns stdin."
+- **Isolation**: Prevents threading side-effects found in Hermes (`threading.local`) by enforcing state-snapshotting at every transition.
+- **Resilience**: The Hub Manager maintains a 'State Registry' that maps thread IDs to discrete session tokens, preventing cross-tenant leakage.
+- **Concurrency**: Leverages Bun's native concurrency model to handle 100+ agents without the locking contention seen in Python-based frameworks.
+- **Mitigation**: Directly addresses the 'TUI Deadlock' failure identified in Hermes Agent threading research.
+
 ### 3. Repository Structure & Obscuration
 - **.gitignore**: Must exclude `.prompt_history`, `.memory_logs`, and all `*.md` files in the `.antonio/private` directory.
 - **Prompt Isolation**: System prompts are stored in encrypted JWE payloads to prevent local leakage.
@@ -238,6 +246,7 @@ flowchart TD
 
 #### 4.1 Pure Network-Namespace Isolation
 - **Protocol**: Mandates `network: "none"` for all subagent sandboxes to physically drop the network stack.
+- **Verbatim Evidence**: `docs/claw-research/hermes-agent/gateway/message_guard.py`. Critique: Primitive security stubs using static regex `re.compile(r"127\.0\.0\.1")` are insufficient for modern protection.
 - **Enforcement**: Zero outbound routes are created; only loopback access to the internal ASH control plane is permitted.
 - **Mitigation**: Directly solves the 'host=node' override vulnerability (CVE-2026-42434) by collapsing the container namespace.
 - **Hardening**: Prevents side-channel exfiltration of JWE tokens or semantic memory artifacts to external C2 nodes.
@@ -290,7 +299,7 @@ flowchart TD
 
 #### 6.1 Merkle Hash-Chain Audit Trails
 - **Concept**: Prevents post-execution log tampering identified in OpenClaw forensics where attackers scrubbed transcripts.
-- **Mechanism**: Adoption of the 'OpenFang' **Merkle Hash-Chain Audit Trail** where every agent action is cryptographically linked to the previous one.
+- **Mechanism**: Adoption of the 'OpenFang' **Merkle Hash-Chain Audit Trail** where every agent action is cryptographically linked to the preceding one.
 - **Integrity**: Any attempt to reorder or delete historical records results in an immediate hash mismatch, alerting the human operator.
 - **Security**: Ensures non-repudiation of agent decisions, physically blocking malicious subagents from altering the audit plane.
 - **Hardening**: The Merkle Ledger is stored in the user's OS-native keychain (libsecret/Windows Credential Manager) for maximum isolation.
@@ -399,7 +408,7 @@ flowchart TD
 #### 8.3 High-Performance Nuxt-Terminal
 - **Framework**: Use of `nuxt-terminal` powered by xterm.js to provide a workstation-native shell experience for real-time telemetry.
 - **Addons**: Integration of `xterm-addon-fit` ensuring the terminal remains responsive across complex grid-based layout shifts.
-- **VFS State**: Client-side Virtual Filesystem (VFS) handles `cd`, `ls`, and `cat` commands, simulating a local environment in the browser.
+- **VFS State**: Client-side Virtual Filesystem (VFS) handles `cd`, \`ls\`, and \`cat\` commands, simulating a local environment in the browser.
 - **Handler**: Executed via a Unix-like 'Application Layer' where every command calls a specific client-side app with schema-validated arguments.
 - **Responsiveness**: Enables low-latency streaming of agent reasoning traces and VRAM health frames directly to the operator's view.
 - **Mitigation**: Directly addresses the 'Opaque State' failure by providing a high-fidelity, interactive trace of all subagent operations.
@@ -418,18 +427,14 @@ flowchart TD
     Operator --> Dashboard
     Dashboard --> ActionGuard
     ActionGuard -->|Approve| Telemetry
-    #### 2.12 Functional State Integrity
-- **Mechanism**: Adoption of 'Pure Function' turn management where agent state is a signed, immutable record.
-- **Isolation**: Prevents threading side-effects found in Hermes (`threading.local`) by enforcing state-snapshotting at every transition.
-- **Resilience**: The Hub Manager maintains a 'State Registry' that maps thread IDs to discrete session tokens, preventing cross-tenant leakage.
-- **Red-Green**: Fails if a subagent can access or modify the global state of the orchestrator outside its designated VFS boundary.
-- **Concurrency**: Leverages Bun's native concurrency model to handle 100+ agents without the locking contention seen in Python-based frameworks.
-- **Mitigation**: Directly addresses the 'TUI Deadlock' failure identified in Hermes Agent threading research.
+    Telemetry -->|Real-time| Operator
+```
 
 ### 9. Atomic Runtime Isolation
 
 #### 9.1 Modular Component Decomposition
-- **Principle**: Total rejection of 'God Object' monolithic patterns (e.g., Claude Code's 29K line `Tool.ts`).
+- **Principle**: Total rejection of 'God Object' monolithic patterns (e.g., Claude Code's 25K+ line `Tool.ts` and Hermes' 9,000 line `run_agent.py`).
+- **Verbatim Evidence**: `docs/claw-research/claude-code/src/Tool.ts`, `src/QueryEngine.ts`, and `docs/claw-research/hermes-agent/run_agent.py`.
 - **Structure**: Every runtime component (Terminal, VFS, Identity, Flywheel) is a self-contained module with a strictly defined public API.
 - **Maintainability**: Limits individual file size to <1,500 lines to ensure exhaustive security auditing and workstation-local performance.
 - **Scaling**: Components are lazy-loaded via Bun's dynamic `import()` to minimize the memory footprint of the idle control plane.
@@ -438,6 +443,6 @@ flowchart TD
 
 
 ### 14. Codebase Links & Provenance
-- **OpenClaw Integration**: ASH's Gateway completely replaces the insecure mechanisms found in OpenClaw's `src/gateway/server.impl.ts`.
-- **Claude Code Integration**: The Event Loop and worker management fixes the thread starvation flaws located in claude-code `core/runtime/event_loop.ts`.
-- **Hermes Integration**: Redis-backed routing prevents the `input()` deadlocks historically found in Hermes' `tools/delegate_tool.py`.
+- **OpenClaw Integration**: ASH's Gateway completely replaces the insecure mechanisms found in OpenClaw's \`src/gateway/mcp-http.request.ts\` (resolveMcpRequestContext) and \`src/gateway/server.impl.ts\` which naive trust client-side headers and unvalidated Docker binds.
+- **Claude Code Integration**: The Event Loop and worker management fixes the thread starvation flaws located in claude-code \`core/runtime/event_loop.ts\` and the God Object bloat in \`src/Tool.ts\` and \`src/QueryEngine.ts\`.
+- **Hermes Integration**: Redis-backed routing prevents the \`input()\` deadlocks historically found in Hermes' \`tools/delegate_tool.py\` (Lines 46-52) and the God Object failure in \`run_agent.py\` (9K lines).

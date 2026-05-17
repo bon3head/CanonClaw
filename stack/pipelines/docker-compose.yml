@@ -1,0 +1,27 @@
+services:
+  pipelines:
+    image: ghcr.io/open-webui/pipelines:main
+    container_name: stack-pipelines
+    ports:
+      - "9099:9099"
+    volumes:
+      - ./pipe-fixed.py:/app/pipelines/pipe-fixed.py:ro
+      - pipelines_data:/app/pipelines
+    environment:
+      PIPELINES_DIR: /app/pipelines
+      QDRANT_URL: http://memory-qdrant:6333
+      LITELLM_URL: http://stack-litellm:4000/v1
+      LITELLM_MASTER_KEY: sk-local-master-key
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - llm-net
+
+volumes:
+  pipelines_data:
+
+networks:
+  llm-net:
+    external: true
+    name: memory-stack_llm-net

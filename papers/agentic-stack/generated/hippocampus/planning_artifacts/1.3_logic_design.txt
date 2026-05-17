@@ -1,0 +1,45 @@
+----------------------------------------
+[Required packages]
+- numpy==1.21.0
+- bitarray==2.0.0
+- scikit-learn==1.0.2
+- torch==1.12.0
+
+----------------------------------------
+[Required Other language third-party packages]
+- No third-party dependencies required
+
+----------------------------------------
+[Logic Analysis]
+- ['config.py', 'Configuration class: Loads configuration parameters from a file (e.g., YAML or JSON). Includes parameters for dataset paths, DWM dimensions, signature generation settings, and evaluation metrics. Implements `load_config()` method. ']
+- ['dataset_loader.py', 'DatasetLoader class: Loads LoCoMo and LongMemEval datasets. Implements `load_data()` method which handles dataset-specific parsing and tokenization using a tokenizer (defined in tokenizer.py). Returns a list of tokenized strings for each dataset.']
+- ['tokenizer.py', "Tokenizer class: Tokenizes text into numerical token IDs based on the LLM's vocabulary. Implements `tokenize(text)` method. This requires knowing the specific LLM tokenizer used in the original paper for consistent results. "]
+- ['signature_generator.py', 'SignatureGenerator class: Generates binary signatures for tokens. Implements `generate_signatures(tokens)` method. Utilizes random hyperplanes for projection. Requires specification of the random hyperplane parameters (number of hyperplanes, seed for reproducibility). ']
+- ['dwm.py', 'DWM class: Implements the Dynamic Wavelet Matrix. Includes `__init__()`, `insert_signatures(signatures)` and `search(query_signature, radius)` methods.  `insert_signatures` dynamically adds signatures to the DWM.  `search` performs the Hamming-ball search. This component heavily relies on efficient bit manipulation and potentially requires external libraries for succinct data structures.']
+- ['retrieval.py', 'Retrieval class: Orchestrates the retrieval process using the DWM. Implements `retrieve(query, num_results)` method. Tokenizes the query, generates a signature, searches the DWM, and retrieves the corresponding original text. Relies on Tokenizer and DWM classes.']
+- ['evaluation.py', "Evaluation class: Evaluates the retrieved results. Implements `evaluate_accuracy(retrieved_results)` and `evaluate_llm_judge(retrieved_results)` methods.  `evaluate_accuracy` compares retrieved content with ground truth. `evaluate_llm_judge` utilizes a LLM (to be specified) to assess the quality of retrieved content, using a predefined prompting scheme (mimicking the paper's approach)."]
+- ['main.py', 'Main class: Coordinates the entire process, loading configurations, datasets, generating signatures, constructing the DWM, performing retrieval, and evaluating results. Includes `run_experiment()` method.']
+
+----------------------------------------
+[Task list]
+- config.py
+- tokenizer.py
+- dataset_loader.py
+- signature_generator.py
+- dwm.py
+- retrieval.py
+- evaluation.py
+- main.py
+
+----------------------------------------
+[Full API spec]
+
+
+----------------------------------------
+[Shared Knowledge]
+The `Config` class provides a central location for configuration parameters that are used across multiple modules (DatasetLoader, SignatureGenerator, DWM, Retrieval, Evaluation). The `Tokenizer` class is used by both the `DatasetLoader` and `SignatureGenerator` to ensure consistency in tokenization. The DWM class is integral to both Retrieval and Evaluation.
+
+----------------------------------------
+[Anything UNCLEAR]
+1. The specific LLM tokenizer used in the original paper needs to be explicitly identified and its vocabulary loaded. 2. The specific LLM used for the LLM-as-a-Judge evaluation needs to be determined, along with its prompt engineering details. 3. The method for randomly generating hyperplanes used in `signature_generator.py` needs to be fully specified – the number of hyperplanes, initialization strategy, and seeding method. 4. The method for handling out-of-vocabulary tokens during tokenization needs to be defined. 5. The precise format of the LoCoMo and LongMemEval datasets requires clarification regarding expected input structures and data types.
+

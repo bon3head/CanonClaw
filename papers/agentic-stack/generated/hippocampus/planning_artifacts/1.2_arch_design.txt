@@ -1,0 +1,26 @@
+----------------------------------------
+[Implementation approach]
+We will implement a modular system using Python and readily available open-source libraries for efficient data handling, wavelet matrix operations, and evaluation. The system will prioritize clarity and ease of modification. The core structure will consist of data loading, signature generation, DWM construction, retrieval, and evaluation modules.  The Dynamic Wavelet Matrix will be implemented using libraries offering efficient bit manipulation and succinct data structures. Specifically, we will use `numpy` for numerical operations, `bitarray` for efficient bit array manipulation and `scikit-learn` for vector processing and evaluation.
+
+----------------------------------------
+[File list]
+- main.py
+- dataset_loader.py
+- signature_generator.py
+- dwm.py
+- retrieval.py
+- evaluation.py
+- config.py
+
+----------------------------------------
+[Data structures and interfaces]
+classDiagramclass Config {+__init__(config_file: str)+load_config() -> dict}class DatasetLoader {+__init__(config: dict)+load_data() -> List[str]}class SignatureGenerator {+__init__(config: dict)+generate_signatures(tokens: List[str]) -> List[List[int]]}class DWM {+__init__(signature_length: int, dictionary_size: int)+insert_signatures(signatures: List[List[int]]) -> None+search(query_signature: List[int], radius: int) -> List[int]}class Retrieval {+__init__(dwm: DWM, tokenizer: Tokenizer)+retrieve(query: str, num_results: int) -> List[str]}class Evaluation {+__init__(dataset: List[str], reference_answers: List[str], model: LLM)+evaluate_accuracy(retrieved_results: List[str]) -> float+evaluate_llm_judge(retrieved_results: List[str]) -> float}class Tokenizer {+__init__(vocab_file: str)+tokenize(text: str) -> List[int]}class LLM {+__init__(model_name: str)+judge(query: str, candidate_answer: str, reference_answer: str) -> float}Main --> ConfigMain --> DatasetLoaderMain --> SignatureGeneratorMain --> DWMMain --> RetrievalMain --> EvaluationSignatureGenerator --> TokenizerDWM --> SignatureGeneratorRetrieval --> DWMEvaluation --> RetrievalEvaluation --> LLM
+
+----------------------------------------
+[Program call flow]
+sequenceDiagramparticipant M as Mainparticipant CF as Configparticipant DL as DatasetLoaderparticipant SG as SignatureGeneratorparticipant DW as DWMparticipant RT as Retrievalparticipant EV as Evaluationparticipant TK as Tokenizerparticipant LL as LLMM->>CF: load_config()CF-->>M: configM->>DL: load_data()DL-->>M: dataM->>SG: generate_signatures(data)SG->>TK: tokenize(text)TK-->>SG: tokensSG-->>M: signaturesM->>DW: initialize(signature_length, dictionary_size)M->>DW: insert_signatures(signatures)DW-->>M: NoneM->>RT: initialize(dwm, tokenizer)M->>RT: retrieve(query, num_results)RT->>DW: search(query_signature, radius)DW-->>RT: candidate_indicesRT-->>M: retrieved_resultsM->>EV: evaluate_accuracy(retrieved_results)EV->>LL: judge(query, candidate_answer, reference_answer)LL-->>EV: llm_scoreEV-->>M: accuracy, llm_score
+
+----------------------------------------
+[Anything UNCLEAR]
+1. The exact tokenizer used by the original paper needs to be identified.  2. The method for generating random hyperplanes used in the signature generation needs to be clarified. Specific parameters for this step are necessary. 3. The LLM for evaluation (and its prompting scheme) is unspecified and needs to be chosen and implemented. 4. The hardware configuration used for the original experiments is not detailed, and this may affect performance measurements. 5. It is unclear how the 'dictionary_size' is defined. Is it the number of unique tokens in the dataset or something else?
+

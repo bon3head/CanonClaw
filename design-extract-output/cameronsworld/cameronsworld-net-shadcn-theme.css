@@ -1,0 +1,18 @@
+/* shadcn/ui Theme — extracted from https://www.cameronsworld.net/ */
+/* Paste into your globals.css */
+
+@layer base {
+  :root {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 0%;
+    --primary: 240 100% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 60 100% 67%;
+    --secondary-foreground: 0 0% 0%;
+    --accent: 0 100% 50%;
+    --accent-foreground: 0 0% 100%;
+    --muted: 48 3% 67%;
+    --muted-foreground: 0 0% 0%;
+    --border: 0 0% 75%;
+  }
+}

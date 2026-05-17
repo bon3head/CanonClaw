@@ -9,9 +9,9 @@ services:
       - ./litellm/config.yaml:/app/config.yaml:ro
     env_file:
       - .env
-    # DATABASE_URL inline-empty so it never leaks into Open WebUI via shared env_file
+    # STORE_MODEL_IN_DB=False: skips Prisma/PostgreSQL entirely for single-user dev
     environment:
-      DATABASE_URL: ""
+      STORE_MODEL_IN_DB: "False"
     command: ["--config", "/app/config.yaml", "--port", "4000", "--detailed_debug"]
     restart: unless-stopped
     # Required on Linux: resolves host.docker.internal → host LAN IP
@@ -42,6 +42,30 @@ services:
     networks:
       - llm-net
 
+  hub-manager:
+    build:
+      context: ./ai-hub-manager
+    container_name: stack-hub-manager
+    ports:
+      - "8081:8081"
+    env_file:
+      - .env
+    environment:
+      LITELLM_URL: http://litellm:4000
+      REDIS_URL: redis://host.docker.internal:6379
+      QDRANT_URL: http://host.docker.internal:6333
+    # 512MB ceiling — preserves host RAM for the inference backend + sandboxes.
+    mem_limit: 512m
+    restart: unless-stopped
+    depends_on:
+      - litellm
+    # Required on Linux: resolves host.docker.internal → host LAN IP
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - llm-net
+      - searxng-net
+
 volumes:
   openwebui_data:
 
@@ -49,3 +73,6 @@ networks:
   llm-net:
     external: true
     name: memory-stack_llm-net
+  searxng-net:
+    external: true
+    name: memory-stack_searxng-net

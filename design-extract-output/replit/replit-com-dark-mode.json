@@ -1,0 +1,88 @@
+{
+  "available": true,
+  "roles": {
+    "primary": {
+      "light": "#0051c3",
+      "dark": "#0051c3"
+    },
+    "secondary": {
+      "light": "#de5052",
+      "dark": "#de5052"
+    },
+    "accent": {
+      "light": "#521010",
+      "dark": "#521010"
+    }
+  },
+  "variables": {
+    "colors": {
+      "light": {},
+      "dark": {}
+    },
+    "spacing": {
+      "light": {},
+      "dark": {}
+    },
+    "typography": {
+      "light": {},
+      "dark": {}
+    },
+    "shadows": {
+      "light": {},
+      "dark": {}
+    },
+    "radii": {
+      "light": {},
+      "dark": {}
+    },
+    "other": {
+      "light": {},
+      "dark": {}
+    },
+    "dependencies": {
+      "light": {},
+      "dark": {}
+    },
+    "semantic": {
+      "light": {
+        "success": {},
+        "warning": {},
+        "error": {},
+        "info": {}
+      },
+      "dark": {
+        "success": {},
+        "warning": {},
+        "error": {},
+        "info": {}
+      }
+    }
+  },
+  "pairedVarCount": 8,
+  "audit": {
+    "missingInDark": [],
+    "missingInLight": [],
+    "coverage": "paired"
+  },
+  "tailwind": {
+    "darkMode": "class",
+    "theme": {
+      "extend": {
+        "colors": {
+          "primary": {
+            "DEFAULT": "#0051c3",
+            "dark": "#0051c3"
+          },
+          "secondary": {
+            "DEFAULT": "#de5052",
+            "dark": "#de5052"
+          },
+          "accent": {
+            "DEFAULT": "#521010",
+            "dark": "#521010"
+          }
+        }
+      }
+    }
+  }
+}

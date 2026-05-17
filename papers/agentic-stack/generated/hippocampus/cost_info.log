@@ -1,0 +1,40 @@
+🌟 Usage Summary 🌟
+[Planning] Overall plan
+🛠️ Model: Hydra-gemma3-12b
+📥 Input tokens: 28102 (Cost: $0.00000000)
+📦 Cached input tokens: 0 (Cost: $0.00000000)
+📤 Output tokens: 1382 (Cost: $0.00000000)
+💵 Current total cost: $0.00000000
+🪙 Accumulated total cost so far: $0.00000000
+============================================
+
+🌟 Usage Summary 🌟
+[Planning] Architecture design
+🛠️ Model: Hydra-gemma3-12b
+📥 Input tokens: 30250 (Cost: $0.00000000)
+📦 Cached input tokens: 0 (Cost: $0.00000000)
+📤 Output tokens: 1073 (Cost: $0.00000000)
+💵 Current total cost: $0.00000000
+🪙 Accumulated total cost so far: $0.00000000
+============================================
+
+🌟 Usage Summary 🌟
+[Planning] Logic design
+🛠️ Model: Hydra-gemma3-12b
+📥 Input tokens: 32104 (Cost: $0.00000000)
+📦 Cached input tokens: 0 (Cost: $0.00000000)
+📤 Output tokens: 999 (Cost: $0.00000000)
+💵 Current total cost: $0.00000000
+🪙 Accumulated total cost so far: $0.00000000
+============================================
+
+🌟 Usage Summary 🌟
+[Planning] Configuration file generation
+🛠️ Model: Hydra-gemma3-12b
+📥 Input tokens: 33299 (Cost: $0.00000000)
+📦 Cached input tokens: 0 (Cost: $0.00000000)
+📤 Output tokens: 2022 (Cost: $0.00000000)
+💵 Current total cost: $0.00000000
+🪙 Accumulated total cost so far: $0.00000000
+============================================
+

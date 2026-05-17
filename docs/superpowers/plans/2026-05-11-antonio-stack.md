@@ -705,12 +705,40 @@ Toggle web search ON. Send: `What was released in the last week in the LiteLLM G
 - **OpenRouter slugs unverified:** config uses best-effort slugs — verify at `openrouter.ai/models` before first run (Task 2, Step 2)
 - **Qdrant re-ingestion required:** existing `nexus`/`os-config` collections were indexed with 2048-dim vectors (OpenRouter embedder). After switching to mxbai-embed (1024-dim), all collections must be re-created and re-ingested via `python -m src.ingest.pipeline <repo_path>`.
 
-## Next Steps After This Plan
+## Implementation Status (verified 2026-05-11)
 
-1. **Task 9 — Semantic Router (Stage 3):** Open WebUI Pipelines container + `pipe-fixed.py` with MODE_CONFIG and parallel web/Qdrant/academic retrieval (detailed below)
-2. **Tiered Memory:** Qdrant collections split into Semantic (stable facts), Episodic (failures/experiences), Procedural (workflows/rules) — enables flywheel learning
-3. **Academic Search:** Add arXiv/Semantic Scholar alongside SearXNG in the pipeline
-4. **Hydra GPU migration:** Click "Migrate Now" on Hydra dashboard → Cerberus (RTX 5090), install Ollama on container, expose via supervisor + port routing, add as dedicated local inference tier in LiteLLM
+All 9 tasks **implemented and verified end-to-end**. 17/17 verification checks pass:
+
+| Component | Status | Evidence |
+|-----------|--------|----------|
+| LiteLLM proxy (`:4000`) | ✅ | 5 healthy endpoints, 8 models registered |
+| Expert tier (OpenRouter `openrouter/free`) | ✅ | returns `STACK_OK` on test prompt |
+| mxbai-embed (LM Studio `:1234`) | ✅ | 1024-dim vectors |
+| Open WebUI (`:3000`) | ✅ | HTTP 200, healthy |
+| SearXNG (`:8888`) | ✅ | JSON search → 17 results |
+| Qdrant `nexus` collection | ✅ | re-ingested, 80 pts @ 1024-dim |
+| Pipelines (`:9099`) | ✅ | 4 manifold models registered |
+| Pipeline end-to-end | ✅ | embed→Qdrant→web→LiteLLM, context-grounded reply |
+| Cross-container connectivity | ✅ | pipelines→Qdrant, pipelines→SearXNG via `host.docker.internal` |
+
+**Deviations from plan (intentional, with reasons):**
+- **Caddy dropped** — `network_mode: host` Caddy couldn't resolve `searxng` container DNS; SearXNG port `8888` exposed directly instead. Fine for single-user dev (NotebookLM notes a reverse proxy is needed for production network isolation).
+- **`STORE_MODEL_IN_DB=False`** instead of `DATABASE_URL=""` — LiteLLM's Prisma schema is PostgreSQL-only; empty URL fails validation. This flag skips Prisma entirely.
+- **`openrouter/openrouter/free`** meta-router instead of hardcoded `:free` slugs — hardcoded slugs returned 404 ("No endpoints found"); the meta-router auto-selects the best free model + supports `reasoning: {enabled}`.
+- **`pipe-fixed.py` is `type=manifold`** (not `type=pipe`) — `pipe` type is a filter that attaches to existing models; `manifold` exposes the 4 tier sub-models as directly selectable. Uses synchronous `requests` + `ThreadPoolExecutor` (not `asyncio.run()` — would deadlock in the pipelines server's event loop). Body keys allowlisted to prevent Open WebUI extras (`metadata`, `session_id`, `features`...) causing LiteLLM 400s.
+- **academic.py retrieval prong not yet added** — pipeline currently does Qdrant + SearXNG in parallel; arXiv/PubMed/CORE/Semantic Scholar is future work.
+
+## Next Steps — Stage 3 Production Gaps (per NotebookLM, 33 sources)
+
+1. **PostgreSQL** — replace LiteLLM no-DB / SQLite. SQLite isn't fork-safe; parallel agents → corruption / "QueuePool limit reached". Required for multi-user.
+2. **Three-network isolation** — `llm-net` (Open WebUI + LiteLLM + local inference), `searxng-net` (SearXNG + Valkey only), `proxy-net` (secure egress to cloud APIs). Currently all on one network with SearXNG exposed directly.
+3. **Cross-encoder reranker** — BGE-M3 or Qwen3-Reranker-0.6B between merged retrieval and context injection; eliminates noisy dense-retrieval chunks (~15-30% precision). Skipped for laptop RAM; re-add when on GPU.
+4. **`academic.py`** — third retrieval prong: arXiv, PubMed, CORE, Semantic Scholar, OpenAlex with multi-hop expansion. Provides verifiable implementation-grade ground truth.
+5. **True semantic router SLM** — replace UI-driven manifold selection with a fine-tuned Qwen ~0.8b that intercepts every prompt, evaluates 16 heuristic dimensions, decides local-handle vs escalate-to-frontier (Gemini 3.1) for decomposition → parallel SLM swarm. Router learns from every request.
+6. **Flywheel QA loop** — procedural memory + hooks: generated code runs a QA/DevSecOps gauntlet; failures teach agents via episodic memory; re-ship until passing.
+7. **LGTM observability** — Loki + Grafana + Tempo + Mimir + OpenTelemetry Collector. Monitors CPU context thrashing, multi-agent trace spans, LiteLLM token/fallback metrics. Pre-built dashboards: litellm, openwebui, postgresql, node-exporter, otel.
+8. **Tiered Memory split** — Qdrant collections → Semantic (stable facts) / Episodic (failures) / Procedural (workflows). Enables the flywheel.
+9. **Hydra GPU migration** — "Migrate Now" → Cerberus (RTX 5090), install Ollama on container, expose via supervisor + port routing, add as dedicated local inference tier.
 
 ---
 

@@ -1,0 +1,11 @@
+# Keep the build context lean and deterministic — the image rebuilds the
+# frontend and resolves Python deps itself, so host artifacts are excluded.
+.venv
+frontend/node_modules
+frontend/dist
+tests
+**/__pycache__
+**/*.pyc
+*.egg-info
+.pytest_cache
+.git

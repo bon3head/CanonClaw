@@ -1,0 +1,1050 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://www.tei-c.org/ns/1.0 https://raw.githubusercontent.com/kermitt2/grobid/master/grobid-home/schemas/xsd/Grobid.xsd"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">Vextra: A Unified Middleware Abstraction for Heterogeneous Vector Database Systems</title>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+				<date type="published" when="2026-01-11">11 Jan 2026</date>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author>
+							<persName><forename type="first">Chandan</forename><surname>Suri</surname></persName>
+							<affiliation key="aff0">
+								<address>
+									<settlement>New York</settlement>
+									<country key="US">USA</country>
+								</address>
+							</affiliation>
+						</author>
+						<title level="a" type="main">Vextra: A Unified Middleware Abstraction for Heterogeneous Vector Database Systems</title>
+					</analytic>
+					<monogr>
+						<imprint>
+							<date type="published" when="2026-01-11">11 Jan 2026</date>
+						</imprint>
+					</monogr>
+					<idno type="MD5">714B44C27D8259E1CFDCF906B610C6E7</idno>
+					<idno type="arXiv">arXiv:2601.06727v1[cs.DB]</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<appInfo>
+				<application version="0.7.3" ident="GROBID" when="2026-05-11T11:22+0000">
+					<desc>GROBID - A machine learning software for extracting information from scholarly documents</desc>
+					<ref target="https://github.com/kermitt2/grobid"/>
+				</application>
+			</appInfo>
+		</encodingDesc>
+		<profileDesc>
+			<abstract>
+<div xmlns="http://www.tei-c.org/ns/1.0"><p>The rapid integration of vector search into AI applications, particularly for Retrieval Augmented Generation (RAG), has catalyzed the emergence of a diverse ecosystem of specialized vector databases. While this innovation offers a rich choice of features and performance characteristics, it has simultaneously introduced a significant challenge: severe API fragmentation. Developers face a landscape of disparate, proprietary, and often volatile API contracts, which hinders application portability, increases maintenance overhead, and leads to vendor lock-in. This paper introduces Vextra, a novel middleware abstraction layer designed to address this fragmentation. Vextra presents a unified, high-level API for core database operations including data upsertion, similarity search, and metadata filtering. It employs a pluggable adapter architecture to translate these unified API calls into the native protocols of various backend databases. We argue that such an abstraction layer is a critical step towards maturing the vector database ecosystem, fostering interoperability, and enabling higher-level query optimization, while imposing minimal performance overhead.</p></div>
+			</abstract>
+		</profileDesc>
+	</teiHeader>
+	<text xml:lang="en">
+		<body>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>I. INTRODUCTION A. The Cambrian Explosion of Vector Databases in Modern AI</head><p>The proliferation of large language models (LLMs) and generative AI has fundamentally reshaped the landscape of data management. A pivotal component in this new architectural paradigm is the vector database, a specialized system designed to store, index and query high-dimensional vector embeddings <ref type="bibr" target="#b0">[1]</ref>. These embeddings, which are numerical representations of unstructured data like text, images, or audio, capture semantic meaning, enabling applications to perform similarity searches that go beyond simple keyword matching <ref type="bibr" target="#b1">[2]</ref>. This capability is the cornerstone of modern AI-driven tasks.</p><p>The criticality of this technology has ignited a period of intense innovation and market growth, often likened to a Cambrian Explosion for data systems. The global vector database market was valued at $1.6 billion in 2023 with forecasts predicting a continued surge of $10 billion by 2032, representing a compound annual growth rate (CAGR) of over 22% <ref type="bibr" target="#b2">[3]</ref>. This explosive growth has fostered a vibrant and diverse ecosystem of solutions. These can be broadly categorized into:</p><p>• Fully Managed, Cloud-Native Services: Platforms like Pinecone that offer a simplified, serverless developer experience with automatic scaling <ref type="bibr" target="#b3">[4]</ref>. • Open-Source Standalone Database: Powerful, selfhostable systems like Milvus, Weaviate, Qdrant and Chroma, which provide extensive features and deployment flexibility <ref type="bibr" target="#b0">[1]</ref>. • Libraries and Extensions: Highly optimized libraries like Facebook AI Similarity Search (FAISS) <ref type="bibr" target="#b42">[43]</ref> and extensions for traditional databases like pgvector for Postgres <ref type="bibr" target="#b43">[44]</ref> which allows existing systems to be augmented with vector search capabilities. This rich landscape provides developers with a wealth of options, each optimized for different trade-offs in performance, scalability, cost, and feature set. However, this rapid, uncoordinated innovation has come at a significant cost to the application developer: profound and debilitating API fragmentation.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. The API Fragmentation Problem: A Barrier to Portability and Maintainability</head><p>In the vector database ecosystem, a complete lack of consensus on API design, data models, and communication protocols has created a fractured landscape that burdens developers <ref type="bibr" target="#b4">[5]</ref>. This fragmentation manifests in several critical ways:</p><p>• Divergent Naming Conventions and Operations: Fundamental operations have inconsistent names. For example, the atomic operation of inserting or updating a record is upsert in Pinecone <ref type="bibr" target="#b5">[6]</ref>, insert in Milvus <ref type="bibr" target="#b6">[7]</ref> (with separate upsert for updates) and add or upsert in Chroma <ref type="bibr" target="#b7">[8]</ref>. Milvus uses a proprietary string-based language. This fragmentation leads to severe vendor lock-in as application logic becomes tightly coupled to a single database. Migrating to a different provider becomes a costly engineering effort, often requiring a complete rewire of the data access layer. This is a systemic barrier to building portable and maintainable AI applications. Table <ref type="table">1</ref> illustrates the divergent APIs for fundamental operations.</p><p>This divergence has led to an inversion of the typical database stack. Instead of tools building upon a standard </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Our Contribution: The Vextra Abstraction Layer</head><p>This paper introduces Vextra, a middleware abstraction layer providing a stable, unified, database-agnostic API for vector database operations. Vextra sits between the application and the database, restoring logical data independence and developer productivity. The primary contributions of this work are threefold:</p><p>• A Unified Data and API model: We propose a highlevel API that captures common operations -including collection management, data manipulation, and filtered search -while abstracting vendor-specific syntax and protocols.</p><p>• A Pluggable Adapter Architecture: We detail a system based on the Adapter design pattern <ref type="bibr" target="#b9">[10]</ref>. This architecture isolates database-specific logic into pluggable modules, allowing Vextra to be extended to support new vector databases without altering the application facing API. • A Compiler-Inspired Query Translation Engine (QTE): We introduce a novel QTE that solves the critical problem of vendor-specific query language fragmentation. The engine formalizes query translation by: -Parsing the canonical query into a universal Abstract Syntax Tree (AST) <ref type="bibr" target="#b10">[11]</ref>, which preserves the query's precise logical structure. -Transpiling the AST into a native query using backend specific transpilers. This AST-based approach is significantly more robust and maintainable than direct dictionary-to-dictionary mapping. It ensures that the application logic remains completely decoupled from the database-specific syntax, providing true resilience to vendor API churn and simplifying the integration of future backend as adapters.</p><p>• Empirical Validation and Portability Demonstration:</p><p>We provide a performance evaluation, quantifying the overhead of the abstraction layer to demonstrate its practical viability. We also present a RAG application to show a migration between two database backends with a single-line configuration change. Vextra aims to transform vector databases from monolithic, couple dependencies into interchangable components. This approach mirrors the impact of JDBC and ODBC in the relational world <ref type="bibr" target="#b9">[10]</ref>. Vextra is a foundational step towards interoperability and paving the way for future query optimization and federated search.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>II. RELATED WORK</head><p>To situate our contribution, we examine three key areas of prior art: historical database abstraction, lessons from NoSQL middleware, and contemporary vector data management tools. We find a recurring pattern, positioning Vextra as a timely advancement.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. A Historical Perspective on Database Abstraction Layers</head><p>A central theme in database research is data independence. Relational databases achieved physical data independence (insulating applications from storage changes). However, many argue they offer poor logical data independence, as the relational model often exposes implementation-level details <ref type="bibr" target="#b11">[12]</ref>.</p><p>Deshpande et al. argue that close coupling to logical layouts relegates the database to a backend storage system <ref type="bibr" target="#b8">[9]</ref>. They propose more abstract data models to grant systems freedom for optimization. This principle directly motivates Vextra. The current vector database landscape represents extremely low logical data independence. Vextra provides a higher-level API for 'records' and 'collections', to introduce a layer of logical independence.</p><p>The JDBC and ODBC standards provided a uniform API for SQL queries, enabling portability <ref type="bibr" target="#b8">[9]</ref>. At a higher level, Object-Relational Mapping (ORM) frameworks emerged to bridge the 'impedance mismatch' between object-oriented models and the relational data model <ref type="bibr" target="#b8">[9]</ref>. Vextra is a synthesis of these two ideas for vector databases: it provides a standardized interface akin to JDBC, but for a model centered on vector embeddings.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Lessons from Middleware for NoSQL and Heterogeneous Systems</head><p>The NoSQL ecosystem provides a highly relevant parallel. The movement introduced a plethora of database types (like key-value, document, column and graph), each with its own query language <ref type="bibr" target="#b12">[13]</ref>. This fragmentation mirrored the current state of vector databases and spurred research into abstraction layers.</p><p>Research highlights the inherent tradeoff in middleware: a measurable performance overhead is accepted for portability and reduced migration costs <ref type="bibr" target="#b8">[9]</ref>. Studies demonstrated that while direct API calls are faster, middleware provides crucial decoupling in rapidly evolving ecosystems. This finding directly informs out evaluation of quantifying this trade-off for Vextra.</p><p>Furthermore, research into unified query frameworks outlines common architectural patterns <ref type="bibr" target="#b13">[14]</ref>. These systems typically employ a parsing layer, a query planner/translator, and pluggable drivers <ref type="bibr" target="#b14">[15]</ref>. This layered architecture directly influences the design of Vextra's Adapter components. The history of database systems shows a cyclical pattern: paradigm emerges, fragmentation occurs, and is ultimately resolved by abstraction layers. Vextra applies this pattern to vector database paradigm.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Analysis of Contemporary Vector Data Management Frameworks</head><p>To establish novelty, we differentiate Vextra from existing tools. They typically address different problems.</p><p>VectorAdmin: An open-source database management tool with a graphical user interface (GUI) to connect to multiple databases, inspect data, and migrate data <ref type="bibr" target="#b15">[16]</ref>. Its primary interface is visual, not programmatic. It does not provide an API for application data access. VectorAdmin solves unified management, while Vextra solves unified application development.</p><p>Towhee: This framework is an ETL and ML pipeline tool. Towhee's core purpose is simplifying vector embedding generation <ref type="bibr" target="#b16">[17]</ref>. Towhee abstracts the embedding generation process, but the vector database remains a terminal endpoint. It does not provide an abstraction for queries.</p><p>Jina AI: Jina is a cloud-native MLOps and microservice framework <ref type="bibr" target="#b17">[18]</ref>. Its primary goal is orchestrating entire distributed AI services. Vextra, in contrast, is a focused, lightweight library to solve database API abstraction. Vextra could be a component within Jina AI, not a competitor to the framework.</p><p>In summary, existing tools are complementary, not competitive. VectorAdmin provides management, Towhee provides ETL, and Jina AI provides distributed AI systems. None of these offer a dedicated, programmatic abstraction layer to grant application portability. Vextra is the first proposed solution to fill this specific and critical gap.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>III. THE VEXTRA UNIFIED DATA AND API MODEL</head><p>The foundation is a well-defined model that captures essential concepts while hiding implementation details. The Vextra model is designed to be simple and familiar. It consists of a common data model and a standardized API.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Defining a Common Vector Data Model</head><p>To shield applications from diverse data structures of underlying databases, Vextra establishes a canonical representation for vector data. This model is based on the greatest common denominator of features found across the landscape of popular vector databases.</p><p>The fundamental unit of data in Vextra is VextraRecord. It is a simple structure composed of three key elements:</p><p>• id: A mandatory, unique identifier for the record, which can either be a string or an integer. This accommodates databases that use UUIDs as well as those that use numeral IDs. • vector: A mandatory list of floating-point numbers representing the dense vector embeddings. To support the growing importance of hybrid search, which combines semantic and keyword matching <ref type="bibr" target="#b1">[2]</ref>, the data model can be extended to include an optional 'sparse_vector' field. This field would contain a dictionary representing the sparse vector, typically with 'indices' and 'values' key. • payload: An optional dictionary (key-value map) used to store arbitrary metadata associated with the vector. The keys must be strings, and the values can be basic data types such as strings, numbers, booleans, or lists of strings/numbers. This directly corresponds to the metadata concept in Pinecone and Chroma, and the payload concept in Qdrant <ref type="bibr" target="#b5">[6]</ref>. These records are organized into a Collection, which is a named grouping of VextraRecords that share the same vector dimensionality and distance metric. A Collection is analogous to a table in relational database, and index in Pinecone, or a collection in Chroma or Milvus. It is defined by a name, a dimension (length of the vectors it stores), and a metric (e.g., 'cosine', 'euclidean', 'dotproduct') <ref type="bibr" target="#b18">[19]</ref>.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. The Core API Contract: A Standardized Interface</head><p>The Vextra API is designed as a clean, object-oriented interface that exposes all core database functionalities through a single VextraClient object. The methods are intentionally named to be intuitive and to standardize the divergent terminology used by different vendors.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>Connection and Collection Management</head><p>• connect(config: dict) → VextraClient: A static factory method that initializes and returns a client connected to a specific backend. The config dictionary contains all necessary connection parameters such as provider ('pinecone', 'qdrant'), api_key, host, and port. Deletes one or more records from a collection based on their IDs <ref type="bibr" target="#b32">[33]</ref>.</p><p>Querying and Searching The most critical part of the API is the unified query method, which abstracts the complexities of similarity searching and filtering.</p><p>• query(collection_name: str, vector: List[float], top_k: int, filter: dict = None) → List: Performs a similarity search.</p><p>vector: The query vector for the nearest neighbor search.</p><p>-top_k: The number of most similar results to return.</p><p>filter: An optional dictionary specifying the metadata filtering conditions. A crucial element of the API model is the definition of a unified filtering syntax. This syntax is designed as a simple, JSON serializable domain-specific language (DSL) that can be translated into the various native filtering languages of the backends by the QTE. Its design is heavily influenced by the widely adopted query syntax of MongoDB <ref type="bibr" target="#b19">[20]</ref> and the filtering mechanism of Pinecone <ref type="bibr" target="#b5">[6]</ref>, leveraging a familiar paradigm for developers. This choice prioritizes developer ergonomics and ease of adoption over inventing a novel syntax. The filter is a dictionary where keys are metadata fields and the values specify the condition. Complex conditions are built using logic operators prefixed with a $.</p><p>An example filter to find movies in the 'drama' genre released in or after 2020 would be expressed as:</p><p>{ "$and": [ {"genre" : {"$eq" : "drama"}}, {"year": {"$gte": 2020}} ] }</p><p>This structure is expressive enough to capture complex logical conditions while remaining simple to construct and parse.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Handling Advanced and Heterogeneous Features</head><p>No abstraction can perfectly encapsulate all features of every underlying system without becoming overly complex or restrictive. A pragmatic approach is required to handle capabilities that are not universally supported. Vextra employs a two-pronged strategy to balance standardization with access to powerful, backend-specific functionalities.</p><p>First, for advanced features that are gaining widespread adoption, such as hybrid search <ref type="bibr" target="#b20">[21]</ref>, Vextra promotes them into the core API. The query method can be extended with an optional sparse_vector parameter <ref type="bibr" target="#b21">[22]</ref>. When both vector (dense) and sparse_vector are provided, the middleware translates this into a native hybrid search call on backends that support it, such as Weaviate, Pinecone and Qdrant <ref type="bibr" target="#b0">[1]</ref>.</p><p>Secondly, for true unique, provider-specific features, Vextra provides an escape hatch mechanism. Key methods like create_collection and query include an optional * * kwargs or provider specific params: dict_parameter. This allows developers to pass a dictionary of parameters that are understood only by a specific backend's adapter. For example: a user targeting Weaviate could pass parameters for a generative search, or a user targeting Qdrant <ref type="bibr" target="#b22">[23]</ref> could pass parameters to use its specialized recommendation API <ref type="bibr" target="#b35">[36]</ref>. While using this mechanism sacrifices portability for that specific call, it ensures that the abstraction layer does not become a bottleneck preventing access to valuable features. This design choice acknowledges the reality of a heterogeneous ecosystem and provides a practical path for developers to use advanced features when needed, without abandoning the benefits of the abstraction for their core benefits.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>IV. SYSTEM ARCHITECTURE AND IMPLEMENTATION</head><p>The Vextra middleware is designed as a modular, extensible system that cleanly separates the unified API logic from the database-specific implementation details. The architecture is centered on the Adapter Design pattern <ref type="bibr" target="#b33">[34]</ref>, a well established software engineering principle for enabling disparate interfaces to work together. This choice is fundamental to achieving Vextra's primary goal: decoupling the application from the underlying database, thereby creating a firewall against vendor-driven API changes and ensuring long-term maintainability.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Architectural Blueprint: The Adapter Pattern</head><p>The Vextra system is composed of several key components, as shown in Figure <ref type="figure" target="#fig_1">1</ref>, that work in concert to process an application's request. A high level view of the architecture includes:</p><p>• The VextraClient (API Gateway): This is the public facing class that applications interact with. It implements the unified API contract defined in Section 3. Its role is to validate incoming requests, manage connection to a specific backend and delegate the execution of operations to the appropriate adapter. or interface that defines the contract that all databasespecific adapters must adhere to. This interface mirrors the methods of the VextraClient but is intended for internal use (e.g. _do_upsert, _do_query). • Concrete Adapters (e.g. PineconeAdapter, Weavi-ateAdapter): These are the workhorses of the system. Each adapter is a class that implements the IVex-traAdapter interface. It contains all the logic required to communicate with a specific vector database, including initializing its native SDK, translating Vextra's unified data models and normalizing the results back into the Vextra model. This architecture ensures that all database-specific code is encapsulated within its corresponding adapter. If a vendor releases a new, breaking version of their API or SDK -a common occurrence in its rapidly evolving space, as seen with Chroma's v1 and v2 API incompatibility <ref type="bibr" target="#b23">[24]</ref> -only the relevant adapter needs to be updated. The VextraClient and, most importantly, the application code that depends on it, remain completely unchanged. This provides true resilience to API churn. The core logic of the middleware resides in the interaction between VextraClient and the loaded adapter. The IVex-traAdapter interface mandates the implementation of methods for all supported operations. A simplified version of this interface can be defined as follows (in Python-like pseudocode):</p><p>When an application calls client.query(...), the Vextra-Client simply invokes self.adapter._query(...). The adapter, specifically its QTE component, is then responsible for the intricate 'query translation' process. Instead of relying on brittle, direct mapping of parameters, the QTE treats Vextra's canonical query model <ref type="bibr" target="#b24">[25]</ref> as a formal language that can be compiled to different targets, ensuring semantic reconciliation through several key steps:</p><p>• Parsing to Abstract Syntax Trees (ASTs): The QTE's first step upon receiving a canonical query object is to Fig. <ref type="figure">2</ref>: Python pseudocode for IVextraAdapter parse it into an Abstract Syntax Tree (AST) <ref type="bibr" target="#b10">[11]</ref>. An AST is a tree based data structure that represents the syntactic and logical structure of the query, abstracting away superficial details like JSON or directory syntax. Each node in the tree represents a logical component (e.g., a logical operator like '$and', a comparison like '$eq', a field name or a literal value). This AST serves as a universal, unambiguous intermediate representation of the query's semantic intent. For example, a filter like '{$and: [{"year": {$gt: 2020}}, {"genre": "sci-fi"}]}' would be parsed into a tree with an AND node as its root, having two children: a GT node and an EQ node. This robust approach ensures that the logical structure, including the operator precedence, is preserved, which is far more reliable than ad-hoc dictionary manipulation. • Transpilation to Native Queries: For each supported database backend, the QTE includes a specific "transpiler". A transpiler (or source-to-source compiler) translates code from one high-level language to another. In this context, the transpiler is a component within the concrete adapter that traverses the AST and recursively generates the equivalent native query structure for its target backend.</p><p>-The PineconeTranspiler would walk the AST and construct a nested JSON object conforming to Pinecone's filtering syntax. -The WeaviateTranspiler would traverse the same AST but generate a GraphQL query string with appropriate 'where' and 'filter' clause structure. -The QdrantTranspiler would generate a SQL-like boolean expression string.</p><p>This compiler-inspired approach, as shown in Figure <ref type="figure" target="#fig_2">3</ref>, effectively decouples the canonical query model from the backend-specific implementations, making the system highly extensible. To support a new database, one only needs to implement a new transpiler within its corresponding adapter, without modifying the core query parsing logic or the canonical model itself. • Execution: Once the native query is generated, the adapter proceeds to execute the query using its native SDK client. • Result Normalization: Finally, the adapter parses the native response from the database and transforms it into a list of standardized QueryResult objects. This step is crucial for providing a consistent experience, as different databases return varying metadata and score representations. For instance, a backend that returns Euclidean distance (where lower is better) must have its scores inverted and normalized to match a backend that returns cosine similarity (where higher is better) <ref type="bibr" target="#b34">[35]</ref>, ensuring the application always receives a consistent similarity_score between 0 and 1 <ref type="bibr" target="#b18">[19]</ref>. </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Implementation of Adapters for Representative Vector Databases</head><p>To validate the practicality of this architecture, we implemented adapters for three popular vector databases, each chosen to represent a different API paradigm.</p><p>Pinecone Adapter The Pinecone adapter utilizes the official Pinecone-client Python SDK, which primarily uses gRPC. The _upsert method maps a list of VextraRecord objects to the format expected by Pinecone's index.upsert() method, which takes a list of tuples or dictionaries containing id, values, and metadata <ref type="bibr" target="#b5">[6]</ref>. For queries, the adapter's 'PineconeTranspiler' component handles the filter translation. The QTE first parses the Vextra filter dictionary into the universal AST. The 'PineconeTranspiler' then traverses this AST to construct the nested JSON filter object expected by the index.query() filter parameter. While Pinecone's syntax was the original inspiration for the Vextra's DSL <ref type="bibr" target="#b25">[26]</ref>, this format AST-to-JSON transpilation step decouples the two, ensuring that even if Pinecone's filter syntax were to change, only the transpiler would require an update, not Vextra's core logic.</p><p>Weaviate Adapter The Weaviate adapter presents a more complex translation challenge due to Weaviate's use of GraphQL for queries <ref type="bibr" target="#b26">[27]</ref>. The adapter's _query method must dynamically construct a GraphQL query string <ref type="bibr" target="#b27">[28]</ref>. This process is managed by its 'WeaviateTranspiler':</p><p>• It starts with a base query template for a 'Get' operation.</p><p>• It adds a 'nearVector' clause containing the query vector.</p><p>• The transpiler traverses the incoming AST -not the original Vextra dictionary -and recursively builds the corresponding GraphQL 'where' filter string <ref type="bibr" target="#b27">[28]</ref>. For example, an 'AND' node in the AST is transpiled into Weaviate's 'operands' structure with an 'operator: And', and an AST nodes for '$gte' is converted to the 'operator: GreaterThanEqual' syntax <ref type="bibr" target="#b28">[29]</ref>. • It executes the generated GraphQL query against the Weaviate's '/v1/graphql' endpoint. • It parses the JSON response and maps the results back to 'QueryResult' objects. Qdrant Adapter The Qdrant adapter uses the 'qdrantclient' for Python <ref type="bibr" target="#b29">[30]</ref>, which communicates with Qdrant's REST API. The translation logic for filtering is again unique and handled by its 'QdrantTranspiler'. This component traverses the AST to build a 'Filter' object for Qdrant. It maps the AST's logical 'AND' nodes to Qdrant's 'must' conditions, 'OR' nodes to 'should' conditions, and comparison nodes (like '$eq') to Qdrant's 'FieldCondition' and 'MatchValue' objects <ref type="bibr" target="#b29">[30]</ref>. This translated 'Filter' object is then passed to the 'query_filter' parameter of the client's 'search' method.</p><p>These three implementations demonstrate that while the logic within each transpiler is non-trivial, the adapter pattern, combined with an AST-based QTE, successfully encapsulates this complexity. This compiler-inspired design ensures that the core middleware and the end-user application remain simple and truly database-agnostic.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>V. EXPERIMENTAL EVALUATION</head><p>A critical measure of an abstraction layer's viability is its performance. While abstraction provides significant benefits in terms of portability and developer productivity, these advantages would be negated if the middleware introduced prohibitive latency or reduced throughput. This section presents a rigorous experimental evaluation of Vextra, designed to quantify its performance overhead, demonstrate its portability benefits through a practical case study, and discuss the expressiveness of its unified API.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Experimental Setup</head><p>To ensure reproducibility and validity of our results, all experiments were conducted in a controlled environment.</p><p>• Hardware: All database instances and the client application were run on separate c5.2xlarge instances within the same Amazon Web Services (AWS) region and availability zone to minimize network variability. Each instance is equipped with 8 vCPUs and 16 GiB of memory. • Dataset: We used the GloVe-25-angular dataset <ref type="bibr" target="#b44">[45]</ref>, a standard benchmark dataset consisting of 1.2 million 25dimensional vectors. This dataset is commonly used in Approximate Nearest Neighbors (ANN) <ref type="bibr" target="#b30">[31]</ref> benchmark studies and provides a realistic basis for performance comparison <ref type="bibr" target="#b31">[32]</ref>. For each database, a collection was created and fully populated with the 1.2 million vectors before any query tests were performed.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Performance Overhead Analysis</head><p>The primary goal of this experiment was to measure the latency and throughput overhead introduced by the Vextra middleware compared to using the native database SDKs directly.</p><p>Methodology: For each of the three backends (Pinecone, Weaviate, Qdrant), we executed a series of benchmark tests for the two most critical vector database operations: upsert and query. Each test was run in two configurations:</p><p>• Direct API: The client application makes calls directly using the database's native Python SDK. • Vextra API: The client application makes calls to the VextraClient, which then translates forwards the request to the same database backend. We measured the following metrics:</p><p>• Average Latency (ms): The average time taken to complete a single operation, measured from the client's perspective. Each test was run for 10,000 iterations, and the average latency was calculated. • Throughput (ops/sec): The number of operations that could be completed per second. This was measured by running as many operations as possible in a 60-second window with 16 concurrent client threads. These operations were tested under various conditions:</p><p>• Upsert: Tested with batch size of 1,100 and 1,000 records to measure performance for single-record writes versus high-throughput ingestion. • Query: Tested with top_k = 10. Two scenarios were evaluated: a single vector only search and a more complex search that included a metadata filter to retrieve vectors where a specific metadata key corresponded to one of five possible values (e.g., "category": "$in":). Results: The results of the performance evaluation are summarized in the table below. The overhead is calculated as:</p><p>(V extra Latency -Direct Latency) Direct Latency * 100</p><p>The throughput measurements showed a similar lowoverhead pattern. The analysis of these results reveals a crucial characteristic of the middleware's performance impact. The absolute overhead introduced by Vextra -the time spent in the middleware for validation and query translation -is relatively constant for a given operation type. Consequently, this fixed cost represents a smaller percentage of the total end-to-end time for operations that are inherently more expensive, such  as large batch upserts or complex filtered queries. For example, the latency overhead for a single-record upsert on Weaviate in 7.0%, but for a 1000-record batch upsert, it drops to 3.3%. This indicates that for the high throughput, batch-oriented workloads typical of production AI systems, the relative performance cost of the abstraction layer diminishes, making the trade-off between performance and portability highly favorable <ref type="bibr" target="#b37">[38]</ref>.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Portability Assessment: A RAG Application Case Study</head><p>To provide a qualitative, yet powerful demonstration of Vextra's primary benefit, we conducted a case study involving a simple RAG application <ref type="bibr" target="#b36">[37]</ref>. The application's function is to answer questions based on a corpus of text documents. Its data access logic was written once, using the Vextra API.</p><p>Migration Scenario Initially, the application was configured to use Pinecone as its backend. The configuration object for an end-to-end system was defined as: config = { "provider": "pinecone", "api_key" : "...", "environment": "..</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>." }</head><p>The application was run, documents were ingested, and the questions were successfully answered. Then, to migrate the application to a self-hosted Qdrant instance, the only change required was to modify the configuration object: config = { "provider": "qdrant", "host" : "localhost", "port": "6333" } With this single-line change, the application was restarted and functioned identically, using Qdrant as its vector store. No modifications to the ingest_documents or answer_question functions were necessary.</p><p>In contrast, a migration without Vextra would have required a substantial rewrite of the data access logic. The developer would need to replace the pinecone-client library with qdrant-client, change the connection and initialization code, rewrite the upsert call to use Qdrant's PointStruct objects, and completely refactor the query call to use Qdrant's search method and filter syntax. This case study provides clear, practical demonstration of the engineering effort saved and the application portability achieved by using the Vextra abstraction layer. Furthermore, this ease of backend swapping provides a significant secondary benefit: it empowers developers to empirically benchmark different vector databases for their specific workloads. The high engineering cost of rewriting the data access layer often locks a project into its initial database choice. Vextra reduces this cost to near zero, fostering a more competitive and transparent market where developers can select the optimal database based on performance and cost, not just historical inertia.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>D. Expressiveness and Feature Coverage</head><p>The Vextra API is designed to cover the vast majority of common vector database use cases. The unified filtering syntax, supporting logical operators ($and, $ or) and a range of comparison operators ($eq, $gt, $in, etc.), is expressive enough to construct complex metadata queries. However, we acknowledge that a universal abstraction inevitably involves a trade-off with feature completeness. For highly specialized, backend-specific functionalities, such as Weaviate's GraphQLbased generative queries, developers can use the provider specific params 'escape hatch' in the query method. While this sacrifices portability for that specific call, it ensures that Vextra does not become an obstacle to using the advanced features the differentiate the underlying databases. This pragmatic design provides a robust, portable foundation for 95% operations while still allowing access to the other 5%.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>E. Transaction Integrity and Error Unification</head><p>Heterogeneous systems report errors in different ways, using unique error codes, exception types and message formats. A key responsibility of the Vextra middleware is to intercept these disparate errors and map them into a unified, canonical set of exceptions. For example, an authentication failure from Pinecone (e.g., HTTP 401), a schema validation error from Weaviate, and a connection timeout from a self-hosted Milvus instance should all be caught by the respective adapters and re-thrown as standardized Vextra exceptions like vextra.errors.AuthenticationError, vextra.errors.SchemaError, and vextra.errors.ConnectionError.</p><p>This unification is more than just mapping codes; it involves translating the semantics of errors. A sophisticated implementation would enrich these canonical expressions with structured metadata, such as whether the error is transient and a retry is advisable (e.g., for a rate-limiting error) or if it is a permanent failure (e.g., an invalid API key). This allows the consuming application to build robust, backend-agnostic error handling and resilience logic (e.g., retry mechanisms, circuit breakers) without needing to parse error strings or understand the failure modes of each individual database.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>VI. DISCUSSION AND FUTURE WORK</head><p>The development and evaluation of Vextra have demonstrated the viability and benefits of a unified abstraction layer for the heterogeneous vector database ecosystem. However, this work also highlights the inherent limitations and opens up promising avenues for further research.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>A. Limitations and Trade-offs of a Unified Abstraction</head><p>The primary tradeoff of any middleware is performance overhead versus portability. Our evaluation in Section V-B quantified this, showing a low but nonzero latency increase. For applications with extremely stringent, sub millisecond latency requirements, direct native SDK integration may remain the preferred approach.</p><p>Another significant challenge is the maintenance burden. The vector database landscape is evolving at a breakneck pace, with frequent updates to APIs and features. Maintaining the suite of Vextra adapters to ensure compatibility with the latest versions of each backend will require a continuous and dedicated effort. A breaking change in a database's API, for example, would require a corresponding update and release of its Vextra adapter to ensure uninterrupted service for users.</p><p>Finally, the 'escape hatch' mechanism, while a pragmatic solution for accessing nonstandard features, represents a deliberate compromise in the abstraction. Over-reliance on this feature by an application will erode the benefits of portability. The long-term goal should be observe which provider-specific features gain widespread adoption and then promote them into the core, standardized Vextra API, minimizing the need for the escape hatch over time.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>B. Opportunities for Advanced Query Optimization and Planning</head><p>The introduction of a middleware layer like Vextra creates a strategic point of control and observation in the data path, enabling a new class of optimizations that are difficult or impossible to implement at the application level.</p><p>• Intelligent Query Caching: Vextra is perfectly positioned to implement a query caching layer. It could cache the results of identical query calls (i.e., the same query vector and filter) for a configurable duration, dramatically reducing latency and cost for applications with highfrequency, repetitive queries <ref type="bibr" target="#b38">[39]</ref>. </p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>C. Towards a Self-Configuring and Extensible Middleware</head><p>The current adapter model requires manual implementation of each new database. A long-term vision for Vextra is to evolve towards a more self-configuring and community-driven ecosystem.</p><p>• Dynamic Capability Discovery: As vector databases mature, they may begin to expose standardized metadata endpoints that describe their capabilities, support filter operations, and indexing options (e.g., via an OpenAPI or Swagger specification). A future Vextra could query these endpoints to dynamically configure parts of its adapter, reducing the manual effort required to support a new database or a new version of an existing one <ref type="bibr" target="#b41">[42]</ref>. • Community-driven Adapter Framework: To ensure Vextra can keep pace with the rapidly growing number of vector databases, we plan to formalize the adapter development process and provide a clear framework and tooling for community contributions. By creating a simple, well-documented process for developing, testing, and submitting new adapters, Vextra could leverage the collective effort of the open-source community to expand its support far more rapidly.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>VII. CONCLUSION</head><p>The proliferation of vector databases has been a pivotal enabler for the current wave of AI innovation, yet it has inadvertently created a fragmented and challenging development landscape. The lack of API standardization across these critical data systems imposes a significant tax on developers, stifling portability, increasing maintenance costs, and creating undesirable vendor lock-in.</p><p>In this paper, we have made three primary contributions to address this problem. First, we systematically identified and quantified the API fragmentation problem across the leading vector database solutions, providing concrete evidence of the challenges developers face. Second, we proposed, designed and implemented Vextra, a novel, middleware abstraction layer. Built on the proven Adapter Design pattern, Vextra provides a single, unified and intuitive API for all core vector database operations, effectively decoupling application logic from specific backend implementations. Third, we conducted a rigorous experimental evaluation that validated our approach. The results demonstrate that Vextra introduces minimal and acceptable performance overhead, typically in low single-digit percentages for production-style workloads, while offering a transformative improvement in application portability, as demonstrated by our seamless backend migration case study.</p><p>Vextra is more than just a software tool; it is a proposal for a path toward a more mature and interoperable vector database ecosystem. By providing a stable, common interface, it lowers the barrier to entry for developers, reduces the friction for adopting new database technologies, and creates a strategic point for future, higher level query optimizations. We conclude that a standardized abstraction is not merely a convenience but an essential piece of infrastructure required for continued growth, sustainability and democratization of AI application development.</p></div>
+<div xmlns="http://www.tei-c.org/ns/1.0"><head>VIII. AI-GENERATED CONTENT ACKNOWLEDGEMENT</head><p>We have employed ChatGPT and Gemini, as research aids, to brainstorm literature review materials and to find potential keywords and references related to the topics explored in our paper. For instance, we used these tools as a gateway to search for database paradigms discussed previously and used it to inform our research with respect to the problem of API fragmentation. No AI technology was used to create diagrams, charts, code or text included in this paper.</p></div><figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_0"><head></head><label></label><figDesc>• create_collection(name: str, dimension: int, metric: str = 'cosine', * * kwargs): Creates a new collection with the specified parameters. • delete_collection(name: str): Deletes an entire collection. • list_collections() → List[str]: Returns a list of names of all existing collections. Data Manipulation (CRUD) Operations • upsert(collection_name: str, records: List): Inserts or updates a batch of records in the specified collection. This single, idempotent method unifies the various add, insert and upsert functions across different databases, simplifying the most common write operation [6]. • fetch(collection_name: str, ids: List[Union[str, int]]) → List: Retrieves a list of records by their unique IDs. • delete(collection_name: str, ids: List[Union[str, int]]):</figDesc></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_1"><head>Fig. 1 :</head><label>1</label><figDesc>Fig. 1: Vextra Architecture: Based on Adapter Pattern</figDesc><graphic coords="5,58.83,290.45,231.34,193.07" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_2"><head>Fig. 3 :</head><label>3</label><figDesc>Fig. 3: Query Translation Engine Flow</figDesc><graphic coords="6,58.83,184.16,231.33,195.72" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_3"><head>Fig. 4 :</head><label>4</label><figDesc>Fig. 4: Overhead Percentages Comparison across Databases and Operations</figDesc><graphic coords="7,321.84,307.51,231.33,149.93" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" xml:id="fig_4"><head>Fig. 5 :Fig. 6 :</head><label>56</label><figDesc>Fig. 5: Latency Comparison by Databases</figDesc><graphic coords="8,58.83,53.79,231.34,436.32" type="bitmap" /></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_1"><head>TABLE I :</head><label>I</label><figDesc></figDesc><table /><note><p><p><p>Comparative analysis of Native Vector Database APIs interface like SQL, abstraction layers are pushed into frameworks like LangChain and LlamaIndex. These frameworks risk relegating the database to a mere "backend storage system", unable to participate in higher-level query optimization</p><ref type="bibr" target="#b8">[9]</ref></p>. Consequently, value is captured by external orchestration layers, because of this lack of a common programmatic foundation.</p></note></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_2"><head>•</head><label></label><figDesc>The Connection Manager: A factory component responsible for instantiating and managing connections to different database backends. When an application calls VextraClient.connect(config), the Connection Manager parses the provider field in configuration dictionary and uses the Adapter Registry to find and instantiate the correct adapter (e.g. PineconeAdapter, WeaviateAdapter). It then injects this adapter into the VextraClient instance.• The Query Translation Engine (QTE) -Conversion to an AST: Once the query has been validated by the VextraClient and the connection has been secured, the query is converted into an Abstract Syntax Tree (AST) to be later utilized by the adapter to convert it into the database-specific query.</figDesc><table><row><cell>• The Adapter Registry: A simple registry that maps</cell></row><row><cell>provider names (strings like 'pinecone') to their corre-</cell></row><row><cell>sponding adapter classes. This allows the system to be</cell></row><row><cell>easily extended with new database support by simply</cell></row><row><cell>registering a new adapter class.</cell></row></table><note><p>• The IVextraAdapter Interface: An abstract base class</p></note></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_3"><head></head><label></label><figDesc>The experiments utilized the latest stable versions of the software components available at the time of</figDesc><table /><note><p><p>• Software: testing: Vextra 1.0, Python 3.14, Pinecone Python Client 7.3.0, Weaviate Python Client 4.17.0, Qdrant Python Client 1.15.1. The vector database backends were run using their official Docker images: Pinecone (serverless), Weaviate 1.33.1, and Qdrant v1.</p>15.5.    </p></note></figure>
+<figure xmlns="http://www.tei-c.org/ns/1.0" type="table" xml:id="tab_4"><head>TABLE II :</head><label>II</label><figDesc>Performance Overhead of Vextra Operations (Average Latency in ms)</figDesc><table /></figure>
+		</body>
+		<back>
+			<div type="references">
+
+				<listBibl>
+
+<biblStruct xml:id="b0">
+	<analytic>
+		<title level="a" type="main">Vector Databases and Vector Embeddings-Review</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Kukreja</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">T</forename><surname>Kumar</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">V</forename><surname>Bharate</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Purohit</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Dasgupta</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Guha</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/IWAIIP58158.2023.10462847</idno>
+	</analytic>
+	<monogr>
+		<title level="m">2023 International Workshop on Artificial Intelligence and Image Processing</title>
+		<meeting><address><addrLine>Yogyakarta, Indonesia</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="page" from="231" to="236" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Kukreja, T. Kumar, V. Bharate, A. Purohit, A. Dasgupta and D. Guha, &quot;Vector Databases and Vector Embeddings-Review,&quot; 2023 International Workshop on Artificial Intelligence and Image Processing (IWAIIP), Yogyakarta, Indonesia, 2023, pp. 231-236, DOI:10.1109/IWAIIP58158.2023.10462847</note>
+</biblStruct>
+
+<biblStruct xml:id="b1">
+	<monogr>
+		<title level="m" type="main">When Large Language Models Meet Vector Databases: A Survey</title>
+		<author>
+			<persName><forename type="first">Z</forename><surname>Jing</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Y</forename><surname>Su</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Y</forename><surname>Han</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Yuan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><surname>Xu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">K</forename><surname>Chen</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Zhang</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2402.01763</idno>
+		<ptr target="https://arxiv.org/abs/2402.01763" />
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Jing, Z., Su, Y., Han, Y., Yuan, B., Xu, H., Liu, C., Chen, K. and Zhang, M. &quot;When Large Language Models Meet Vector Databases: A Survey,&quot; 2024, arXiv:2402.01763. [Online]. Available: https://arxiv.org/abs/2402.01763</note>
+</biblStruct>
+
+<biblStruct xml:id="b2">
+	<analytic>
+		<title level="a" type="main">Vector Database Market Size, Share &amp; Trend Report 2032</title>
+		<author>
+			<orgName type="collaboration">SNS insider</orgName>
+		</author>
+		<ptr target="https://www.snsinsider.com/reports/vector-database-market-5881" />
+	</analytic>
+	<monogr>
+		<title level="m">SNS Insider -Strategy and Stats</title>
+		<imprint>
+			<date type="published" when="2025-03">Mar. 2025</date>
+		</imprint>
+	</monogr>
+	<note>Strategy and Stats</note>
+	<note type="raw_reference">SNS insider, Strategy and Stats, &quot;Vector Database Market Size, Share &amp; Trend Report 2032,&quot; SNS Insider -Strategy and Stats, Mar. 2025. [Online]. Available: https://www.snsinsider.com/reports/vector-database- market-5881</note>
+</biblStruct>
+
+<biblStruct xml:id="b3">
+	<monogr>
+		<title level="m" type="main">The Ultimate Guide to the Vector Database Landscape: 2025 and Beyond</title>
+		<author>
+			<persName><forename type="first">M</forename><surname>Kumar</surname></persName>
+		</author>
+		<ptr target="https://www.singlestore.com/blog/-ultimate-guide-vector-database-landscape-2024/" />
+		<imprint>
+			<date type="published" when="2025-06">Jun. 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Kumar, M., &quot;The Ultimate Guide to the Vector Database Landscape: 2025 and Beyond,&quot; Jun. 2025. [Online] Available: https://www.singlestore.com/blog/-ultimate-guide-vector-database- landscape-2024/</note>
+</biblStruct>
+
+<biblStruct xml:id="b4">
+	<analytic>
+		<title level="a" type="main">Vector database management systems: Fundamental concepts, use-cases, and current challenges</title>
+		<author>
+			<persName><forename type="first">T</forename><surname>Taipalus</surname></persName>
+		</author>
+		<idno type="DOI">10.1016/j.cogsys.2024.101216</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Cognitive Systems Research</title>
+		<imprint>
+			<biblScope unit="volume">85</biblScope>
+			<biblScope unit="page">101216</biblScope>
+			<date type="published" when="2024-06">Jun. 2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. Taipalus, &quot;Vector database management systems: Fundamental con- cepts, use-cases, and current challenges,&quot; Cognitive Systems Research, vol. 85, p. 101216, Jun. 2024, DOI:10.1016/j.cogsys.2024.101216</note>
+</biblStruct>
+
+<biblStruct xml:id="b5">
+	<analytic>
+		<title level="a" type="main">Pinecone Database -Pinecone Docs</title>
+		<ptr target="https://docs.pinecone.io/" />
+	</analytic>
+	<monogr>
+		<title level="j">Pinecone.io</title>
+		<imprint>
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">&quot;Pinecone Database -Pinecone Docs,&quot; Pinecone.io, 2025. https://docs.pinecone.io/</note>
+</biblStruct>
+
+<biblStruct xml:id="b6">
+	<analytic>
+		<title level="a" type="main">Milvus vector database documentation</title>
+		<ptr target="https://milvus.io/docs" />
+	</analytic>
+	<monogr>
+		<title level="j">Milvus.io</title>
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">&quot;Milvus vector database documentation,&quot; Milvus.io, 2024. https://milvus.io/docs</note>
+</biblStruct>
+
+<biblStruct xml:id="b7">
+	<analytic>
+		<title level="a" type="main">Chroma: Open-source search and retrieval database for AI applications</title>
+		<author>
+			<persName><surname>Chroma-Core</surname></persName>
+		</author>
+		<ptr target="https://github.com/chroma-core/chroma" />
+	</analytic>
+	<monogr>
+		<title level="m">2022, gitHub repository</title>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">Chroma-Core, &quot;Chroma: Open-source search and retrieval database for AI applications,&quot; 2022, gitHub repository. [Online]. Available: https://github.com/chroma-core/chroma</note>
+</biblStruct>
+
+<biblStruct xml:id="b8">
+	<monogr>
+		<title level="m" type="main">Beyond Relations: A Case for Elevating to the Entity-Relationship Abstraction</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Deshpande</surname></persName>
+		</author>
+		<ptr target="https://vldb.org/cidrdb/papers/2025/p15-deshpande.pdf" />
+		<imprint>
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Deshpande, &quot;Beyond Relations: A Case for Elevating to the Entity-Relationship Abstraction,&quot; 2025. [Online]. Available: https://vldb.org/cidrdb/papers/2025/p15-deshpande.pdf</note>
+</biblStruct>
+
+<biblStruct xml:id="b9">
+	<monogr>
+		<author>
+			<persName><forename type="first">M</forename><forename type="middle">G</forename><surname>Al-Obeidallah</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><forename type="middle">G</forename><surname>Al-Fraihat</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><forename type="middle">M</forename><surname>Khasawneh</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><forename type="middle">M</forename><surname>Saleh</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><surname>Addous</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/ICIT52682.2021.9491719</idno>
+		<title level="m">Empirical Investigation of the Impact of the Adapter Design Pattern on Software Maintainability,&quot; 2021 International Conference on Information Technology (ICIT)</title>
+		<imprint>
+			<date type="published" when="2021-07">Jul. 2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. G. Al-Obeidallah, D. G. Al-Fraihat, A. M. Khasawneh, A. M. Saleh, and H. Addous, &quot;Empirical Investigation of the Impact of the Adapter Design Pattern on Software Maintainability,&quot; 2021 In- ternational Conference on Information Technology (ICIT), Jul. 2021, DOI:10.1109/ICIT52682.2021.9491719</note>
+</biblStruct>
+
+<biblStruct xml:id="b10">
+	<monogr>
+		<title level="m" type="main">MCAST: an abstractsyntax-tree based model compiler for circuit simulation</title>
+		<author>
+			<persName><forename type="first">B</forename><surname>Wan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><forename type="middle">P</forename><surname>Hu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">L</forename><surname>Zhou</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><forename type="middle">J</forename><surname>Shi</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/cicc.2003.1249397</idno>
+		<imprint>
+			<date type="published" when="2004-02">Feb. 2004</date>
+			<biblScope unit="page" from="249" to="252" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">B. Wan, B. P. Hu, L. Zhou, and C. .J..R Shi, &quot;MCAST: an abstract- syntax-tree based model compiler for circuit simulation,&quot; pp. 249-252, Feb. 2004, DOI:10.1109/cicc.2003.1249397</note>
+</biblStruct>
+
+<biblStruct xml:id="b11">
+	<analytic>
+		<title level="a" type="main">On the Performance Impact of Data Access Middleware for NoSQL Data Stores A Study of the Trade-Off between Performance and Migration Cost</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Rafique</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Van Landuyt</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Lagaisse</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">W</forename><surname>Joosen</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/TCC.2015.2511756</idno>
+	</analytic>
+	<monogr>
+		<title level="m">IEEE Transactions on Cloud Computing</title>
+		<imprint>
+			<date type="published" when="2018-09">1 July-Sept. 2018</date>
+			<biblScope unit="volume">6</biblScope>
+			<biblScope unit="page" from="843" to="856" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Rafique, D. Van Landuyt, B. Lagaisse and W. Joosen, &quot;On the Performance Impact of Data Access Middleware for NoSQL Data Stores A Study of the Trade-Off between Performance and Migration Cost,&quot; in IEEE Transactions on Cloud Computing, vol. 6, no. 3, pp. 843-856, 1 July-Sept. 2018, DOI:10.1109/TCC.2015.2511756</note>
+</biblStruct>
+
+<biblStruct xml:id="b12">
+	<analytic>
+		<title level="a" type="main">A comparison between several NoSQL databases with comments and notes</title>
+		<author>
+			<persName><forename type="first">B</forename><forename type="middle">G</forename><surname>Tudorica</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Bucur</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/RoEduNet.2011.5993686</idno>
+	</analytic>
+	<monogr>
+		<title level="m">2011 RoEduNet International Conference 10th Edition: Networking in Education and Research</title>
+		<meeting><address><addrLine>Iasi, Romania</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2011">2011</date>
+			<biblScope unit="page" from="1" to="5" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">B. G. Tudorica and C. Bucur, &quot;A comparison between several NoSQL databases with comments and notes,&quot; 2011 RoEduNet International Conference 10th Edition: Networking in Education and Research, Iasi, Romania, 2011, pp. 1-5, DOI:10.1109/RoEduNet.2011.5993686</note>
+</biblStruct>
+
+<biblStruct xml:id="b13">
+	<monogr>
+		<title level="m" type="main">A Unified SQL Middleware for NoSQL Databases</title>
+		<author>
+			<persName><forename type="first">C</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Xu</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/3220199.3220212</idno>
+		<imprint>
+			<date type="published" when="2018-04">Apr. 2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">C. Zhang and J. Xu, &quot;A Unified SQL Middleware for NoSQL Databases,&quot; Apr. 2018, DOI:10.1145/3220199.3220212</note>
+</biblStruct>
+
+<biblStruct xml:id="b14">
+	<analytic>
+		<title level="a" type="main">Unified SQL Query Middleware for Heterogeneous Databases</title>
+		<author>
+			<persName><forename type="first">H</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">R</forename><surname>Hu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">X</forename><surname>Liu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Dai</surname></persName>
+		</author>
+		<idno type="DOI">10.1088/1742-6596/1873/1/012065</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Journal of Physics Conference Series</title>
+		<imprint>
+			<biblScope unit="volume">1873</biblScope>
+			<biblScope unit="issue">1</biblScope>
+			<biblScope unit="page" from="12065" to="012065" />
+			<date type="published" when="2021-04">Apr. 2021</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">H. Zhang, C. Zhang, R. Hu, X. Liu, and D. Dai, &quot;Unified SQL Query Middleware for Heterogeneous Databases,&quot; Journal of Physics Conference Series, vol. 1873, no. 1, pp. 012065-012065, Apr. 2021, DOI:10.1088/1742-6596/1873/1/012065</note>
+</biblStruct>
+
+<biblStruct xml:id="b15">
+	<analytic>
+		<title level="a" type="main">VectorAdmin -vector database management and tool suite</title>
+		<ptr target="https://vectoradmin.com/" />
+	</analytic>
+	<monogr>
+		<title level="m">Vectoradmin.com</title>
+		<imprint>
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">&quot;VectorAdmin -vector database management and tool suite,&quot; Vectorad- min.com, 2025. [Online]. Available: https://vectoradmin.com/</note>
+</biblStruct>
+
+<biblStruct xml:id="b16">
+	<analytic>
+		<title level="a" type="main">Towhee is a framework that is dedicated to making neural data processing pipelines simple and fast</title>
+		<author>
+			<persName><surname>Towhee-Io</surname></persName>
+		</author>
+		<ptr target="https://github.com/towhee-io/towhee" />
+	</analytic>
+	<monogr>
+		<title level="m">Dec. 05, 2023, gitHub repository</title>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">towhee-io,&quot;towhee-io/towhee: Towhee is a framework that is dedicated to making neural data processing pipelines simple and fast.,&quot; Dec. 05, 2023, gitHub repository. [Online]. Available: https://github.com/towhee- io/towhee</note>
+</biblStruct>
+
+<biblStruct xml:id="b17">
+	<analytic>
+		<title level="a" type="main">GitHub -NotAndOr/jina-ai.jina: Build multimodal AI services via cloud native technologies</title>
+		<author>
+			<persName><surname>Notandor</surname></persName>
+		</author>
+		<ptr target="https://github.com/NotAndOr/jina-ai.jina" />
+	</analytic>
+	<monogr>
+		<title level="m">2025, gitHub repository</title>
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">NotAndOr, &quot;GitHub -NotAndOr/jina-ai.jina: Build multimodal AI ser- vices via cloud native technologies,&quot; 2025, gitHub repository. [Online]. Available: https://github.com/NotAndOr/jina-ai.jina</note>
+</biblStruct>
+
+<biblStruct xml:id="b18">
+	<analytic>
+		<title level="a" type="main">A guide to similarity measures and their data science applications</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Levy</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><forename type="middle">R</forename><surname>Shalom</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Chalamish</surname></persName>
+		</author>
+		<idno type="DOI">10.1186/s40537-025-01227-1</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Journal Of Big Data</title>
+		<imprint>
+			<biblScope unit="volume">12</biblScope>
+			<biblScope unit="issue">1</biblScope>
+			<date type="published" when="2025-07">Jul. 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Levy, B. R. Shalom, and M. Chalamish, &quot;A guide to similarity measures and their data science applications,&quot; Journal Of Big Data, vol. 12, no. 1, Jul. 2025, DOI:10.1186/s40537-025-01227-1</note>
+</biblStruct>
+
+<biblStruct xml:id="b19">
+	<analytic>
+		<title level="a" type="main">Expressivity and Complexity of MongoDB Queries</title>
+		<author>
+			<persName><forename type="first">E</forename><surname>Botoeva</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Calvanese</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Cogrel</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">G</forename><surname>Xiao</surname></persName>
+		</author>
+		<ptr target="https://drops.dagstuhl.de/opus/volltexte/2018/8607/" />
+	</analytic>
+	<monogr>
+		<title level="j">Dagstuhl Research Online Publication Server</title>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">E. Botoeva, D. Calvanese, B. Cogrel, and G. Xiao, &quot;Expressivity and Complexity of MongoDB Queries,&quot; Dagstuhl Research Online Publication Server, 2018. [Online]. Available: https://drops.dagstuhl.de/opus/volltexte/2018/8607/</note>
+</biblStruct>
+
+<biblStruct xml:id="b20">
+	<analytic>
+		<author>
+			<persName><forename type="first">R</forename><surname>Bhagdev</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Chapman</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">F</forename><surname>Ciravegna</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">V</forename><surname>Lanfranchi</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">D</forename><surname>Petrelli</surname></persName>
+		</author>
+		<idno type="DOI">10.1007/978-3-540-68234-9_41</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Hybrid Search: Effectively Combining Keywords and Semantic Searches</title>
+		<title level="s">Lecture Notes in Computer Science</title>
+		<imprint>
+			<biblScope unit="page" from="554" to="568" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">R. Bhagdev, S. Chapman, F. Ciravegna, V. Lanfranchi, and D. Pe- trelli, &quot;Hybrid Search: Effectively Combining Keywords and Seman- tic Searches,&quot; Lecture Notes in Computer Science, pp. 554-568, DOI:10.1007/978-3-540-68234-9_41</note>
+</biblStruct>
+
+<biblStruct xml:id="b21">
+	<analytic>
+		<title level="a" type="main">SparseEmbed: Learning Sparse Lexical Representations with Contextual Embeddings for Retrieval</title>
+		<author>
+			<persName><forename type="first">W</forename><surname>Kong</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><forename type="middle">M</forename><surname>Dudek</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">C</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Zhang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Bendersky</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/3539618.3592065</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 45th International ACM SIGIR Conference on Research and Development in Information Retrieval</title>
+		<meeting>the 45th International ACM SIGIR Conference on Research and Development in Information Retrieval</meeting>
+		<imprint>
+			<date type="published" when="2023-07">Jul. 2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">W. Kong, J. M. Dudek, C. Li, M. Zhang, and M. Bendersky, &quot;SparseEm- bed: Learning Sparse Lexical Representations with Contextual Embed- dings for Retrieval,&quot; Proceedings of the 45th International ACM SIGIR Conference on Research and Development in Information Retrieval, Jul. 2023, DOI:10.1145/3539618.3592065</note>
+</biblStruct>
+
+<biblStruct xml:id="b22">
+	<monogr>
+		<title level="m" type="main">Qdrant -Vector Database</title>
+		<ptr target="https://qdrant.tech/" />
+		<imprint/>
+	</monogr>
+	<note>qdrant.tech. [Online</note>
+	<note type="raw_reference">&quot;Qdrant -Vector Database,&quot; qdrant.tech. [Online]. Available: https://qdrant.tech/</note>
+</biblStruct>
+
+<biblStruct xml:id="b23">
+	<monogr>
+		<ptr target="https://github.com/Mintplex-Labs/vector-admin/issues/164" />
+		<title level="m">chroma/sync error</title>
+		<imprint>
+			<date type="published" when="2025-02-17">Feb. 17, 2025</date>
+		</imprint>
+	</monogr>
+	<note>gitHub repository</note>
+	<note type="raw_reference">jagchat, &quot;[BUG]: chroma/sync error,&quot; Feb. 17, 2025, gitHub repos- itory. [Online]. Available: https://github.com/Mintplex-Labs/vector- admin/issues/164</note>
+</biblStruct>
+
+<biblStruct xml:id="b24">
+	<analytic>
+		<title level="a" type="main">Canonical Model</title>
+		<author>
+			<persName><forename type="first">M</forename><surname>Manukyan</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/2684200.2684278</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 16th International Conference on Information Integration and Web-based Applications &amp; Services</title>
+		<meeting>the 16th International Conference on Information Integration and Web-based Applications &amp; Services</meeting>
+		<imprint>
+			<date type="published" when="2014-12">Dec. 2014</date>
+			<biblScope unit="page" from="320" to="329" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. Manukyan, &quot;Canonical Model,&quot; Proceedings of the 16th International Conference on Information Integration and Web-based Applications &amp; Services, pp. 320-329, Dec. 2014, DOI:10.1145/2684200.2684278</note>
+</biblStruct>
+
+<biblStruct xml:id="b25">
+	<analytic>
+		<title level="a" type="main">Interacting with vector databases by means of domainspecific language</title>
+		<author>
+			<persName><forename type="first">E</forename><surname>Akik</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Vještica</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">V</forename><surname>Dimitrieski</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">M</forename><surname>Čeliković</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Kordić</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Ristić</surname></persName>
+		</author>
+		<idno type="DOI">10.1515/comp-2025-0036</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Open Computer Science</title>
+		<imprint>
+			<biblScope unit="volume">15</biblScope>
+			<biblScope unit="issue">1</biblScope>
+			<date type="published" when="2025-01">Jan. 2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">E. Akik, M. Vještica, V. Dimitrieski, M. Čeliković, S. Kordić, and S. Ristić, &quot;Interacting with vector databases by means of domain- specific language,&quot; Open Computer Science, vol. 15, no. 1, Jan. 2025, DOI:10.1515/comp-2025-0036</note>
+</biblStruct>
+
+<biblStruct xml:id="b26">
+	<monogr>
+		<title level="m" type="main">Survey of Vector Database Management Systems</title>
+		<author>
+			<persName><forename type="first">J</forename><surname>Jie</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Wang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">G</forename><surname>Li</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Pan</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2310.14021</idno>
+		<ptr target="https://arxiv.org/abs/2310.14021" />
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Jie, J. Wang, G. Li, and J. Pan, &quot;Survey of Vector Database Management Systems,&quot; 2023, arXiv:2310.14021. [Online]. Available: https://arxiv.org/abs/2310.14021</note>
+</biblStruct>
+
+<biblStruct xml:id="b27">
+	<analytic>
+		<title level="a" type="main">Semantics and Complexity of GraphQL</title>
+		<author>
+			<persName><forename type="first">O</forename><surname>Hartig</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Pérez</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/3178876.3186014</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 2018 World Wide Web Conference on World Wide Web -WWW &apos;18</title>
+		<meeting>the 2018 World Wide Web Conference on World Wide Web -WWW &apos;18</meeting>
+		<imprint>
+			<date type="published" when="2018">2018</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">O. Hartig and J. Pérez, &quot;Semantics and Complexity of GraphQL,&quot; Proceedings of the 2018 World Wide Web Conference on World Wide Web -WWW &apos;18, 2018, DOI:10.1145/3178876.3186014</note>
+</biblStruct>
+
+<biblStruct xml:id="b28">
+	<monogr>
+		<title level="m" type="main">Search operators, Weaviate Documentation</title>
+		<ptr target="https://weaviate.io/developers/weaviate/api/graphql/search-operators" />
+		<imprint>
+			<date type="published" when="2020">2020</date>
+		</imprint>
+	</monogr>
+	<note>Weaviate.io</note>
+	<note type="raw_reference">&quot;Search operators, Weaviate Documenta- tion&quot;, Weaviate.io, 2020. [Online]. Available: https://weaviate.io/developers/weaviate/api/graphql/search-operators</note>
+</biblStruct>
+
+<biblStruct xml:id="b29">
+	<monogr>
+		<title level="m" type="main">API Reference, Qdrant,&quot; qdrant.tech</title>
+		<ptr target="https://api.qdrant.tech/api-reference" />
+		<imprint>
+			<date type="published" when="2025">2025</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">&quot;API Reference, Qdrant,&quot; qdrant.tech, 2025. [Online]. Available: https://api.qdrant.tech/api-reference</note>
+</biblStruct>
+
+<biblStruct xml:id="b30">
+	<analytic>
+		<title level="a" type="main">Approximate nearest neighbors</title>
+		<author>
+			<persName><forename type="first">P</forename><surname>Indyk</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">R</forename><surname>Motwani</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/276698.276876</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the thirtieth annual ACM symposium on Theory of computing -STOC &apos;98</title>
+		<meeting>the thirtieth annual ACM symposium on Theory of computing -STOC &apos;98</meeting>
+		<imprint>
+			<date type="published" when="1998">1998</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">P. Indyk and R. Motwani, &quot;Approximate nearest neighbors,&quot; Proceedings of the thirtieth annual ACM symposium on Theory of computing -STOC &apos;98, 1998, DOI:10.1145/276698.276876</note>
+</biblStruct>
+
+<biblStruct xml:id="b31">
+	<monogr>
+		<title level="m" type="main">Picking a vector database: a comparison and guide for 2023</title>
+		<ptr target="https://benchmark.vectorview.ai/vectordbs.html" />
+		<editor>Vectorview.ai</editor>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">&quot;Picking a vector database: a comparison and guide for 2023,&quot; Vectorview.ai, 2023. [Online]. Available: https://benchmark.vectorview.ai/vectordbs.html</note>
+</biblStruct>
+
+<biblStruct xml:id="b32">
+	<analytic>
+		<title level="a" type="main">Performance Evaluation for CRUD Operations in Asynchronously Replicated Document Oriented Database</title>
+		<author>
+			<persName><forename type="first">C.-O</forename><surname>Truica</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">F</forename><surname>Radulescu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Boicea</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">I</forename><surname>Bucur</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/CSCS.2015.32</idno>
+	</analytic>
+	<monogr>
+		<title level="m">20th International Conference on Control Systems and Computer Science</title>
+		<imprint>
+			<date type="published" when="2015-05">2015. May 2015</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">C.-O. Truica, F. Radulescu, A. Boicea, and I. Bucur, &quot;Performance Eval- uation for CRUD Operations in Asynchronously Replicated Document Oriented Database,&quot; 2015 20th International Conference on Control Systems and Computer Science, May 2015, DOI:10.1109/CSCS.2015.32</note>
+</biblStruct>
+
+<biblStruct xml:id="b33">
+	<analytic>
+		<title level="a" type="main">Design patterns in object oriented analysis and design</title>
+		<author>
+			<persName><forename type="first">S</forename><surname>Jiang</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><surname>Mu</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/ICSESS.2011.5982229</idno>
+	</analytic>
+	<monogr>
+		<title level="m">2011 IEEE 2nd International Conference on Software Engineering and Service Science</title>
+		<meeting><address><addrLine>Beijing, China</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2011">2011</date>
+			<biblScope unit="page" from="326" to="329" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">S. Jiang and H. Mu, &quot;Design patterns in object oriented analysis and design,&quot; 2011 IEEE 2nd International Conference on Software Engineering and Service Science, Beijing, China, 2011, pp. 326-329, DOI:10.1109/ICSESS.2011.5982229</note>
+</biblStruct>
+
+<biblStruct xml:id="b34">
+	<analytic>
+		<title level="a" type="main">Similarity between Euclidean and cosine angle distance for nearest neighbor queries</title>
+		<author>
+			<persName><forename type="first">G</forename><surname>Qian</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Sural</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Y</forename><surname>Gu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Pramanik</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/967900.968151</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the 2004 ACM symposium on Applied computing -SAC &apos;04</title>
+		<meeting>the 2004 ACM symposium on Applied computing -SAC &apos;04</meeting>
+		<imprint>
+			<date type="published" when="2004">2004</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">G. Qian, S. Sural, Y. Gu, and S. Pramanik, &quot;Similarity between Euclidean and cosine angle distance for nearest neighbor queries,&quot; Proceedings of the 2004 ACM symposium on Applied computing -SAC &apos;04, 2004, DOI:10.1145/967900.968151</note>
+</biblStruct>
+
+<biblStruct xml:id="b35">
+	<monogr>
+		<title level="m" type="main">Semantic Search and Recommendation Algorithm</title>
+		<author>
+			<persName><forename type="first">A</forename><surname>Duhan</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Singhal</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S</forename><surname>Sharma</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">A</forename><surname>Neeraj</surname></persName>
+		</author>
+		<author>
+			<persName><surname>Mk</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2412.06649</idno>
+		<ptr target="https://arxiv.org/abs/2412.06649" />
+		<imprint>
+			<date type="published" when="2024">2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">A. Duhan, A. Singhal, S. Sharma, Neeraj, and A. MK, &quot;Semantic Search and Recommendation Algorithm,&quot; 2024, arXiv:2412.06649. [Online]. Available: https://arxiv.org/abs/2412.06649</note>
+</biblStruct>
+
+<biblStruct xml:id="b36">
+	<monogr>
+		<title level="m" type="main">Retrieval-Augmented Generation for Large Language Models: A Survey</title>
+		<author>
+			<persName><forename type="first">Y</forename><surname>Gao</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2312.10997</idno>
+		<ptr target="https://arxiv.org/abs/2312.10997" />
+		<imprint>
+			<date type="published" when="2023-12">Dec. 2023</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">Y. Gao et al., &quot;Retrieval-Augmented Generation for Large Language Models: A Survey,&quot; Dec. 2023, arXiv:2312.10997. [Online]. Available: https://arxiv.org/abs/2312.10997</note>
+</biblStruct>
+
+<biblStruct xml:id="b37">
+	<analytic>
+		<title level="a" type="main">Optimal policy for batch operations</title>
+		<author>
+			<persName><forename type="first">G</forename><forename type="middle">M</forename><surname>Lohman</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><forename type="middle">A</forename><surname>Muckstadt</surname></persName>
+		</author>
+		<idno type="DOI">10.1145/320557.320558</idno>
+	</analytic>
+	<monogr>
+		<title level="j">ACM Transactions on Database Systems</title>
+		<imprint>
+			<biblScope unit="volume">2</biblScope>
+			<biblScope unit="issue">3</biblScope>
+			<biblScope unit="page" from="209" to="222" />
+			<date type="published" when="1977-09">Sep. 1977</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">G. M. Lohman and J. A. Muckstadt, &quot;Optimal policy for batch op- erations,&quot; ACM Transactions on Database Systems, vol. 2, no. 3, pp. 209-222, Sep. 1977, DOI:10.1145/320557.320558</note>
+</biblStruct>
+
+<biblStruct xml:id="b38">
+	<analytic>
+		<title level="a" type="main">Intelligent caching and indexing techniques for relational database systems</title>
+		<author>
+			<persName><forename type="first">T</forename><forename type="middle">K</forename><surname>Sellis</surname></persName>
+		</author>
+		<idno type="DOI">10.1016/0306-4379(88)90014-2</idno>
+	</analytic>
+	<monogr>
+		<title level="j">Information Systems</title>
+		<imprint>
+			<biblScope unit="volume">13</biblScope>
+			<biblScope unit="issue">2</biblScope>
+			<biblScope unit="page" from="175" to="185" />
+			<date type="published" when="1988-01">Jan. 1988</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">T. K. Sellis, &quot;Intelligent caching and indexing techniques for relational database systems,&quot; Information Systems, vol. 13, no. 2, pp. 175-185, Jan. 1988, DOI:10.1016/0306-4379(88)90014-2</note>
+</biblStruct>
+
+<biblStruct xml:id="b39">
+	<analytic>
+		<title level="a" type="main">Order batching algorithms and travel-time estimation for automated storage/retrieval systems</title>
+		<author>
+			<persName><forename type="first">E</forename><forename type="middle">A</forename><surname>Elsayed</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">O</forename><forename type="middle">I</forename><surname>Unal</surname></persName>
+		</author>
+		<idno type="DOI">10.1080/00207548908942610</idno>
+	</analytic>
+	<monogr>
+		<title level="j">International Journal of Production Research</title>
+		<imprint>
+			<biblScope unit="volume">27</biblScope>
+			<biblScope unit="issue">7</biblScope>
+			<biblScope unit="page" from="1097" to="1114" />
+			<date type="published" when="1989-07">Jul. 1989</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">E. A. ELSAYED and O. I. UNAL, &quot;Order batching algorithms and travel-time estimation for automated storage/retrieval systems,&quot; Interna- tional Journal of Production Research, vol. 27, no. 7, pp. 1097-1114, Jul. 1989, DOI:10.1080/00207548908942610</note>
+</biblStruct>
+
+<biblStruct xml:id="b40">
+	<monogr>
+		<title level="m" type="main">Calibrating the Query Optimizer Cost Model of IRO-DB, an Object-Oriented Federated Database System</title>
+		<author>
+			<persName><forename type="first">G</forename><surname>Gardarin</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">F</forename><surname>Sha</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">Z.-H</forename><surname>Tang</surname></persName>
+		</author>
+		<ptr target="https://www.vldb.org/conf/1996/P378.PDF" />
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">G. Gardarin, F. Sha, and Z.-H. Tang, &quot;Calibrating the Query Optimizer Cost Model of IRO-DB, an Object-Oriented Federated Database Sys- tem,&quot; [Online]. Available: https://www.vldb.org/conf/1996/P378.PDF</note>
+</biblStruct>
+
+<biblStruct xml:id="b41">
+	<analytic>
+		<title level="a" type="main">Improving API Knowledge Discovery with ML: A Case Study of Comparable API Methods</title>
+		<author>
+			<persName><forename type="first">D</forename><surname>Nam</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Myers</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">B</forename><surname>Vasilescu</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">V</forename><surname>Hellendoorn</surname></persName>
+		</author>
+		<idno type="DOI">10.1109/ICSE48619.2023.00161</idno>
+	</analytic>
+	<monogr>
+		<title level="m">2023 IEEE/ACM 45th International Conference on Software Engineering (ICSE)</title>
+		<meeting><address><addrLine>Melbourne, Australia</addrLine></address></meeting>
+		<imprint>
+			<date type="published" when="2023">2023</date>
+			<biblScope unit="page" from="1890" to="1906" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">D. Nam, B. Myers, B. Vasilescu and V. Hellendoorn, &quot;Improving API Knowledge Discovery with ML: A Case Study of Comparable API Methods,&quot; 2023 IEEE/ACM 45th International Conference on Software Engineering (ICSE), Melbourne, Australia, 2023, pp. 1890- 1906, DOI:10.1109/ICSE48619.2023.00161</note>
+</biblStruct>
+
+<biblStruct xml:id="b42">
+	<monogr>
+		<title level="m" type="main">The Faiss library</title>
+		<author>
+			<persName><forename type="first">M</forename><surname>Douze</surname></persName>
+		</author>
+		<idno type="arXiv">arXiv:2401.08281</idno>
+		<ptr target="https://arxiv.org/abs/2401.08281" />
+		<imprint>
+			<date type="published" when="2024-01-16">Jan. 16, 2024</date>
+		</imprint>
+	</monogr>
+	<note type="raw_reference">M. Douze et al., &quot;The Faiss library,&quot; Jan. 16, 2024, arXiv:2401.08281. [Online]. Available: https://arxiv.org/abs/2401.08281</note>
+</biblStruct>
+
+<biblStruct xml:id="b43">
+	<analytic>
+		<title level="a" type="main">Turbocharging Vector Databases Using Modern SSDs</title>
+		<author>
+			<persName><forename type="first">J</forename><surname>Shim</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Oh</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">H</forename><surname>Roh</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">J</forename><surname>Do</surname></persName>
+		</author>
+		<author>
+			<persName><forename type="first">S.-W</forename><surname>Lee</surname></persName>
+		</author>
+		<idno type="DOI">10.14778/3749646.3749724</idno>
+	</analytic>
+	<monogr>
+		<title level="m">Proceedings of the VLDB Endowment</title>
+		<meeting>the VLDB Endowment</meeting>
+		<imprint>
+			<date type="published" when="2025-07">Jul. 2025</date>
+			<biblScope unit="volume">18</biblScope>
+			<biblScope unit="page" from="4710" to="4722" />
+		</imprint>
+	</monogr>
+	<note type="raw_reference">J. Shim, J. Oh, H. Roh, J. Do, and S.-W. Lee, &quot;Turbocharg- ing Vector Databases Using Modern SSDs,&quot; Proceedings of the VLDB Endowment, vol. 18, no. 11, pp. 4710-4722, Jul. 2025, DOI:10.14778/3749646.3749724</note>
+</biblStruct>
+
+<biblStruct xml:id="b44">
+	<monogr>
+		<title level="m" type="main">GloVe 25 angular dataset</title>
+		<author>
+			<persName><surname>Huggingface</surname></persName>
+		</author>
+		<author>
+			<persName><surname>Co</surname></persName>
+		</author>
+		<ptr target="https://huggingface.co/datasets/hhy3/ann-datasets/blob/main/glove-25-angular.hdf5" />
+		<imprint/>
+	</monogr>
+	<note type="raw_reference">Huggingface.co, GloVe 25 angular dataset. [Online]. Available: https://huggingface.co/datasets/hhy3/ann-datasets/blob/main/glove-25- angular.hdf5</note>
+</biblStruct>
+
+				</listBibl>
+			</div>
+		</back>
+	</text>
+</TEI>
