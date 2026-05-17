@@ -72,6 +72,44 @@ describe('Causal DAG Blockers — Critical Security Fixes', () => {
       // The property should not have been added
       expect((node.decision as any).injected_scope).toBeUndefined();
     });
+
+    it('prevents structural tampering of the DagNode (children/parent reassignment)', () => {
+      const root: SignedDecision = {
+        decision_id: 'dec-node-freeze-root',
+        agent_id: 'subagent-attacker',
+        action: 'read_log_file',
+        target: '/logs/system.log',
+        timestamp: 3000,
+        parent_decision_id: null,
+        signature: 'sig_attacker_003',
+        permitted_scope: ['read_only'],
+      };
+
+      const node = dag.addDecision(root);
+
+      // Reassigning the children array or parent pointer would let an attacker
+      // rewrite causal lineage after the fact — the DagNode must be frozen.
+      expect(() => {
+        (node as any).children = [];
+      }).toThrow();
+      expect(() => {
+        (node as any).parent = node;
+      }).toThrow();
+
+      // Legitimate lineage growth via addDecision() must still work.
+      const child: SignedDecision = {
+        decision_id: 'dec-node-freeze-child',
+        agent_id: 'subagent-attacker',
+        action: 'read_config',
+        target: '/config/app.conf',
+        timestamp: 3500,
+        parent_decision_id: 'dec-node-freeze-root',
+        signature: 'sig_attacker_004',
+        permitted_scope: ['read_only'],
+      };
+      const childNode = dag.addDecision(child);
+      expect(node.children).toContain(childNode);
+    });
   });
 
   /**

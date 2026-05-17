@@ -111,6 +111,11 @@ export class CausalDAG {
       this.rootNodes.push(node);
     }
 
+    // Freeze the node so causal lineage (parent/children pointers, hash) cannot
+    // be reassigned after the fact. Shallow freeze: the children array contents
+    // still grow via addDecision(), but the array reference itself is locked.
+    Object.freeze(node);
+
     // Store in map
     this.nodes.set(decision.decision_id, node);
 
