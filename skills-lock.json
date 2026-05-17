@@ -5,25 +5,25 @@
       "source": "av/facts",
       "sourceType": "github",
       "skillPath": "skills/facts/SKILL.md",
-      "computedHash": "d1bb6af49cb7cf59fcaa66d03b4b312b74935e06ada6e240f7dd24868ca749fd"
+      "computedHash": "80a7195c9143f8173d5fcd8016cd67dd25f32c2ceefe7ead6e8b21879be0722a"
     },
     "facts-discover": {
       "source": "av/facts",
       "sourceType": "github",
       "skillPath": "skills/facts-discover/SKILL.md",
-      "computedHash": "ca6a275dd3aa7077f8f9281e7a922d94a75f2b0f0792aced1111ff9be1e556c4"
+      "computedHash": "72af46137939ef29b955f85a1a75ffe259b4dd983182dfd4b36432f43885cbe9"
     },
     "facts-implement": {
       "source": "av/facts",
       "sourceType": "github",
       "skillPath": "skills/facts-implement/SKILL.md",
-      "computedHash": "0eba8c45fd2c61268b703126563e753de1b0ab1dd2eb0fcc6c8a91dbb6dc7a03"
+      "computedHash": "fc4f0f71d078e629563b37cacd924c4c3017fdfb4a5386ac0945dfb1e678c409"
     },
     "facts-refine": {
       "source": "av/facts",
       "sourceType": "github",
       "skillPath": "skills/facts-refine/SKILL.md",
-      "computedHash": "7361a587bd1dfaf54398238caa7b011535791ce7bbfe878ae63f5280e4a09b39"
+      "computedHash": "16b4ed3dc419c22cdf1858aa81636f054d232bf55c81961cf70f03a3cc27a73a"
     }
   }
 }

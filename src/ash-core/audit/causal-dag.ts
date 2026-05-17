@@ -90,6 +90,12 @@ export class CausalDAG {
       parentNode = parent;
     }
 
+    // Freeze the decision object to prevent post-addition mutations (BLOCKER 1 FIX)
+    Object.freeze(decision);
+    if (decision.permitted_scope) {
+      Object.freeze(decision.permitted_scope);
+    }
+
     // Create the node and compute its hash
     const node: DagNode = {
       decision,
@@ -112,14 +118,74 @@ export class CausalDAG {
   }
 
   /**
+   * Detect coordinated role-creep via causal chain privilege inheritance (BLOCKER 3 FIX)
+   *
+   * Checks if a DIFFERENT-AGENT's lower-privileged decision depends on a higher-privileged ancestor's decision,
+   * allowing privilege escalation through the causal chain. This detects multi-agent collusion where:
+   *  - Agent A (admin) makes decision D1
+   *  - Agent B (read_only) makes decision D2 that depends on D1
+   *  - Together, they execute admin actions through the chain
+   *
+   * NOTE: Same-agent scope downgrade is NOT flagged (e.g., agent-x admin→read_only is legitimate).
+   */
+  detectCoordinatedRoleCreep(nodes: DagNode[]): boolean {
+    // For each node, check if any of its ancestors (from a DIFFERENT agent) have higher privilege than itself
+    for (const node of nodes) {
+      if (!node.decision.permitted_scope || node.decision.permitted_scope.length === 0) {
+        continue; // Skip nodes without scope restrictions
+      }
+
+      const currentScopes = new Set(node.decision.permitted_scope);
+      const currentAgentId = node.decision.agent_id;
+      let parent = node.parent;
+
+      while (parent) {
+        // BLOCKER 3 FIX: Only flag if agents differ
+        if (parent.decision.agent_id !== currentAgentId) {
+          const parentScopes = parent.decision.permitted_scope;
+          if (!parentScopes) {
+            parent = parent.parent;
+            continue;
+          }
+
+          // Check if parent has admin scope and child doesn't
+          // This indicates inherited privilege escalation
+          const parentHasAdmin = parentScopes.includes('admin');
+          const currentHasAdmin = currentScopes.has('admin');
+
+          if (parentHasAdmin && !currentHasAdmin) {
+            // Different agent: child is executing on an admin causal path but only has lower privileges
+            // This is coordinated role-creep
+            return true;
+          }
+
+          // Check if parent has write/execute scope and child only has read_only
+          const parentHasWrite = parentScopes.includes('write') || parentScopes.includes('execute');
+          const currentHasWrite = currentScopes.has('write') || currentScopes.has('execute');
+          const currentIsReadOnly = currentScopes.has('read_only') && !currentHasWrite;
+
+          if (parentHasWrite && currentIsReadOnly) {
+            // Different agent: lower privilege agent dependent on higher privilege ancestor
+            return true;
+          }
+        }
+
+        parent = parent.parent;
+      }
+    }
+
+    return false;
+  }
+
+  /**
    * Detect role-creep: when an agent performs actions outside its permitted scope
    */
   detectRoleCreep(node: DagNode): boolean {
     const decision = node.decision;
 
-    // If no scope restrictions, no role-creep possible
+    // BLOCKER 2 FIX: Empty scope means forbidden — throw error
     if (!decision.permitted_scope || decision.permitted_scope.length === 0) {
-      return false;
+      throw new Error(`Decision ${decision.decision_id}: permitted_scope is empty or undefined. Operations are forbidden.`);
     }
 
     // Check if the action violates the permitted scope
@@ -137,10 +203,14 @@ export class CausalDAG {
       revoke_authority: 'admin',
     };
 
+    // BLOCKER 4 FIX: Unknown actions throw error
     const requiredScope = actionToScope[decision.action];
+    if (!requiredScope) {
+      throw new Error(`Decision ${decision.decision_id}: action '${decision.action}' is unknown or unmapped. Cannot verify scope compliance.`);
+    }
 
     // If we have a required scope and it's not permitted, it's role-creep
-    if (requiredScope && !decision.permitted_scope.includes(requiredScope)) {
+    if (!decision.permitted_scope.includes(requiredScope)) {
       return true;
     }
 

@@ -33,18 +33,18 @@
 - label: ASH Stage 6.3 — Causal Dependency Mapping identifies coordinating 'role-creep' by tracking signed decision provenance in orchestration DAGs.
   id: cdm
   command: bun test tests/ash/audit/causal-drift.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 3.0 — AI Footprint Obscuration hides the 'Antonio' identity by storing system prompts as non-standard binary blobs encrypted via JWE.
   id: afo
   command: bun test tests/ash/security/prompt-obscuration.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 4.1 — Network Namespace isolation collapsed to 'network: none' prevents side-channel token exfiltration to external C2 nodes.
   id: nls
   command: bun test tests/ash/security/namespace-isolation.test.ts
-  tags: [implemented]
+  tags: [spec]
 - label: ASH Stage 5.1 — Zeroizing<String> protocols mandate constant-time memory erasure of plaintext prompts immediately after LLM ingestion.
   id: zrs
-  command: bun test tests/ash/security/memory-zeroization.test.ts
+  command: bun test tests/ash/vault/memory-zeroization.test.ts
   tags: [spec]
 - label: ASH Stage 7.1 — Agent ELO Routing (K=32) prioritizes expert models for high-risk exploit generation based on verifiable historical success.
   id: elo
