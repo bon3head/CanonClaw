@@ -183,8 +183,14 @@ export class CausalDAG {
   detectRoleCreep(node: DagNode): boolean {
     const decision = node.decision;
 
-    // BLOCKER 2 FIX: Empty scope means forbidden — throw error
-    if (!decision.permitted_scope || decision.permitted_scope.length === 0) {
+    // BLOCKER 2 FIX: Empty scope means forbidden — throw error.
+    // A scope of only blank strings (e.g. ['']) is semantically empty: it
+    // grants no privilege, so it must fail closed rather than fall through.
+    if (
+      !decision.permitted_scope ||
+      decision.permitted_scope.length === 0 ||
+      decision.permitted_scope.every((s) => s.trim() === '')
+    ) {
       throw new Error(`Decision ${decision.decision_id}: permitted_scope is empty or undefined. Operations are forbidden.`);
     }
 
