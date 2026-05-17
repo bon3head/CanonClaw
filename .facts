@@ -511,3 +511,50 @@
 - label: every skill artifact passes SHA-256 checksum verification against the Agent Bill of Materials before initialization
   command: bun test tests/ash/supply_chain/abom_verification.test.ts
   tags: [spec]
+
+## e2e_harness_gates
+# Advanced TDD Implementation Gates for install-channel-specs.ts
+# These mandate superior security and cognitive stability over the competition.
+
+- label: "GATE: resolveNpmInstallSpecsForUpdateChannel must normalize version metadata into deterministic (S, P, O) tuples via the KO Compiler."
+  command: bun test tests/ash/memory/ko_metadata_normalization.test.ts
+  tags: [gate, memory, cognitive_drift]
+
+- label: "GATE: The resolver must enforce an L7 Hostname Whitelist to prevent DNS-rebinding exfiltration via malicious registry targets."
+  command: bun test tests/ash/sandbox/egress_dns_guard.test.ts
+  tags: [gate, boundary, security_failure]
+
+- label: "GATE: Every spec resolution event must be recorded as a signed node in the Orchestration DAG to ensure 100% decision provenance."
+  command: bun test tests/ash/audit/causal_spec_provenance.test.ts
+  tags: [gate, audit, decision_diffusion]
+
+- label: "GATE: Transient JWE challenges must be required for 'beta' channel resolution to ensure SUBAGENT tokens cannot unilaterally trigger updates."
+  command: bun test tests/ash/auth/challenge_response_resolution.test.ts
+  tags: [gate, identity, escalation]
+
+- label: "GATE: SHA-256 integrity verification against the ABOM must be implemented for all resolved beta targets."
+  command: bun test tests/ash/plugins/integrity_verification.test.ts
+  tags: [gate, supply_chain, security]
+
+- label: "GATE: Spec resolution must correctly handle multi-segment scoped packages (e.g., @ash/core/runtime) without corrupting the registry URI."
+  command: bun test tests/ash/plugins/scoped_normalization.test.ts
+  tags: [gate, stability, edge_case]
+
+- label: "GATE: The resolver must block 'Heredoc Expansion' sequences inside plugin metadata to mitigate Wave 4 exfiltration."
+  command: bun test tests/ash/plugins/heredoc_sanitization.test.ts
+  tags: [gate, safety, injection]
+
+## e2e_advanced_gates
+# Advanced TDD Implementation Gates for hub manager e2e stability.
+
+- label: "GATE: e2e: A sequence of runs must halt and record a sequence-level error if any constituent run fails."
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_advanced.py -k sequence_halt
+  tags: [implemented, e2e, stability]
+
+- label: "GATE: e2e: The log ring buffer must accurately drop prefix data when a run exceeds 50MB, maintaining a consistent head pointer for late-joining clients."
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_advanced.py -k log_overflow
+  tags: [implemented, e2e, stability]
+
+- label: "GATE: e2e: WebSocket log subscribers must receive the full historical replay even if the run completed before they connected."
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_advanced.py -k ghost_replay
+  tags: [implemented, e2e, stability]
