@@ -58,6 +58,30 @@
   id: tbc
   command: bun test tests/ash/ui/brutalist-geometry.test.ts
   tags: [spec]
+- label: ASH-SPEC-CMD-001: Skill/Command routing MUST NOT rely on directory precedence. Every skill MUST possess a valid Ed25519 signature payload in its manifest. The orchestrator drops unsigned skills.
+  id: CMD-001
+  command: bun test tests/ash/command-specs.test.ts
+  tags: [spec]
+- label: ASH-SPEC-CMD-002: Any dynamic inline template execution MUST be executed within an ephemeral, network-isolated (network: none) child process using bun.
+  id: CMD-002
+  command: bun test tests/ash/template-eval.test.ts
+  tags: [spec]
+- label: ASH-SPEC-CMD-003: Lexical regex matching for command gating is strictly prohibited. All shell commands MUST be semantically normalized into an action_class.
+  id: CMD-003
+  command: bun test tests/ash/action-normalize.test.ts
+  tags: [spec]
+- label: ASH-SPEC-CMD-004: Skill arguments resolving to the filesystem MUST be validated exclusively via file-descriptor relative operations relative to a hardcoded Virtual Root.
+  id: CMD-004
+  command: bun test tests/ash/path-resolution.test.ts
+  tags: [spec]
+- label: ASH-SPEC-CMD-005: Skill schema validation MUST use an explicit property allowlist. Any unrecognized metadata key MUST trigger an immediate fail-closed state.
+  id: CMD-005
+  command: bun test tests/ash/skill-schema.test.ts
+  tags: [spec]
+- label: ASH-SPEC-CMD-006: The skill resolution pipeline MUST deterministically strip invisible Unicode control characters and AST poisoning vectors BEFORE binding.
+  id: CMD-006
+  command: bun test tests/ash/prompt-sanitization.test.ts
+  tags: [spec]
 # Antonio Stack — AI Hub Manager
 
 ## domain
