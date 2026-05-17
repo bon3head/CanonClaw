@@ -33,11 +33,11 @@
 - label: ASH Stage 6.3 — Causal Dependency Mapping identifies coordinating 'role-creep' by tracking signed decision provenance in orchestration DAGs.
   id: cdm
   command: bun test tests/ash/audit/causal-drift.test.ts
-  tags: [implemented]
+  tags: [spec]
 - label: ASH Stage 3.0 — AI Footprint Obscuration hides the 'Antonio' identity by storing system prompts as non-standard binary blobs encrypted via JWE.
   id: afo
   command: bun test tests/ash/security/prompt-obscuration.test.ts
-  tags: [implemented]
+  tags: [spec]
 - label: ASH Stage 4.1 — Network Namespace isolation collapsed to 'network: none' prevents side-channel token exfiltration to external C2 nodes.
   id: nls
   command: bun test tests/ash/security/namespace-isolation.test.ts
@@ -81,6 +81,70 @@
 - label: ASH-SPEC-CMD-006: The skill resolution pipeline MUST deterministically strip invisible Unicode control characters and AST poisoning vectors BEFORE binding.
   id: CMD-006
   command: bun test tests/ash/prompt-sanitization.test.ts
+  tags: [spec]
+- label: KO Compiler validates that every extraction strictly matches the (subject, predicate, object) tuple format.
+  id: k0c-v
+  command: bun test tests/ash/ko-compiler/tuple-validation.test.ts
+  tags: [spec]
+- label: KO Compiler enforces snake_case normalization for all predicates to prevent lexical drift.
+  id: k0c-n
+  command: bun test tests/ash/ko-compiler/snake-case.test.ts
+  tags: [spec]
+- label: KO Compiler rejects any predicate not present in the immutable project ontology.
+  id: k0c-o
+  command: bun test tests/ash/ko-compiler/ontology-check.test.ts
+  tags: [spec]
+- label: KO Compiler prevents semantic drift by mapping synonymous extractions to a single canonical predicate.
+  id: k0c-d
+  command: bun test tests/ash/ko-compiler/drift-prevention.test.ts
+  tags: [spec]
+- label: DWM Hashing generates deterministic binary signatures for variable-length context blocks.
+  id: dwm-b
+  command: bun test tests/ash/dwm-hashing/binary-signatures.test.ts
+  tags: [spec]
+- label: DWM retrieval utilizes POPCOUNT-based Hamming-ball search for O(1) bitwise similarity matching.
+  id: dwm-p
+  command: bun test tests/ash/dwm-hashing/popcount-search.test.ts
+  tags: [spec]
+- label: DWM enables lossless context reconstruction directly from the bitwise wavelet matrix domain.
+  id: dwm-r
+  command: bun test tests/ash/dwm-hashing/lossless-reconstruction.test.ts
+  tags: [spec]
+- label: DWM verification confirms a minimum 10x reduction in token footprint compared to dense vector embedding storage.
+  id: dwm-f
+  command: bun test tests/ash/dwm-hashing/footprint-reduction.test.ts
+  tags: [spec]
+- label: Zeroizing protocols physically purge plaintext JWE secrets from RAM using memory-barrier wipes.
+  id: zrs-p
+  command: bun test tests/ash/zeroizing/secret-purge.test.ts
+  tags: [spec]
+- label: Volatile string handlers explicitly block disk-backed swap or temporary file persistence for decrypted data.
+  id: zrs-s
+  command: bun test tests/ash/zeroizing/no-disk-leak.test.ts
+  tags: [spec]
+- label: Decrypted system prompts are restricted to transient TTL-bounded lifespans within protected memory regions.
+  id: zrs-t
+  command: bun test tests/ash/zeroizing/transient-ttl.test.ts
+  tags: [spec]
+- label: Vault access logic enforces constant-time string comparisons to neutralize timing-based extraction attacks.
+  id: zrs-c
+  command: bun test tests/ash/zeroizing/constant-time.test.ts
+  tags: [spec]
+- label: Merkle Hash-Chain links each new agent action to the SHA-256 digest of the entire preceding chain.
+  id: mhc-l
+  command: bun test tests/ash/merkle-chain/action-linkage.test.ts
+  tags: [spec]
+- label: The audit engine triggers immediate process termination if the current head hash deviates from the expected chain.
+  id: mhc-t
+  command: bun test tests/ash/merkle-chain/tamper-detection.test.ts
+  tags: [spec]
+- label: The Merkle root is persisted exclusively in the OS-native keychain to prevent log-scrubbing via filesystem access.
+  id: mhc-k
+  command: bun test tests/ash/merkle-chain/keychain-storage.test.ts
+  tags: [spec]
+- label: Merkle ledger verification enforces strict monotonic sequence counters to prevent action-reordering or deletion.
+  id: mhc-i
+  command: bun test tests/ash/merkle-chain/integrity-ordering.test.ts
   tags: [spec]
 # Antonio Stack — AI Hub Manager
 

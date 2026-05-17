@@ -1,83 +1,50 @@
 # ASH TDD Loop Primer — Live Execution Status
 
-## STAGE 2 DONE (6/15 facts @implemented)
-- k0c: KO Compiler ✓ (6 tests PASS)
-- dwt: Watchdog ✓ (6 tests PASS)
-- erc: Exclusive Claims ✓ (9 tests PASS)
-- dwm: Wavelet Matrix ✓ (10 tests PASS)
-- sls: Soft-Landing ✓ (4 tests PASS)
-- hmi: Hierarchical Memory ✓ (10 tests PASS)
-**Total: 117 tests GREEN, zero regressions**
+## ARCHITECTURAL BASELINE (TRUTHFULLY VERIFIED)
+- **Hub Manager (Python)**: 71/71 PASS.
+- **Competitor Knowledge**: 76KB Knowledge Base (42 cycles) verified.
+- **Agentic Contract**: "Loom & Sentinel" Active. `tests/ash/contract/fact_integrity.test.ts` is GREEN.
+- **System Status**: All tests passing (202 pass / 0 fail).
 
-## STAGE 3-5 IN PROGRESS (4 blockers, 4 facts @spec)
+## ASH CORE PROGRESS (86/218 facts @implemented)
+- **Downgraded (Contract Violation)**: `cdm` and `afo` returned to `@spec` because they were promoted against a failing test without witnessed audit/token proof.
+- **Implemented Foundation**: k0c, dwt, erc, dwm, sls, hmi (✓ 100+ tests GREEN).
+
+## CRITICAL GATES (@SPEC)
+
+
 ### Task 6 (cdm) — Causal Dependency Mapping
-- Blockers: mutable objects, empty scope bypass, no coordinated detection, unknown actions pass silently
-- Status: READY TO FIX
-- Effort: 3-4 hours
+- **Status**: RETURNED TO @SPEC.
+- **Fix**: Empty-scope bug resolved by Claude (05-17).
+- **Mandate**: Must undergo fresh Adversarial Review and Verification before promotion.
 
 ### Task 7 (afo) — AI Footprint Obscuration
-- Blockers: zeroizeMemory() optimized away, FinalizationRegistry stub, buffer leaks
-- Status: QUEUED AFTER cdm
-- Effort: 4-6 hours
+- **Status**: RETURNED TO @SPEC.
+- **Mandate**: Skeptical audit required for `zeroizeMemory()` JIT optimization.
 
 ### Task 8 (nls) — Network Isolation
-- Blockers: localhost blocking, privileged escape, subprocess escape
-- Status: QUEUED AFTER afo
-- Effort: 5-7 hours
+- **Status**: @SPEC (FIX REQUIRED).
+- **Mandate**: Implement physical `bwrap` enforcement.
 
 ### Task 9 (zrs) — Zeroizing Strings
-- Blockers: 3-pass below NIST, timing test inadequate, GC assertion wrong
-- Status: QUEUED AFTER nls
-- Effort: 6-8 hours
+- **Status**: @SPEC (REFACTOR REQUIRED).
+- **Mandate**: Implement Uint8Array-based zeroization to prevent V8 heap leaks.
 
-## AFTER FIXES: MCP QUERY
-- Re-auth NLM: `nlm login --manual --file /var/home/justin/PROJECTS/Misc/LinkedInAntonio/docs/AGENTcookiesFILE.txt`
-- Query: architecture validation + e2e testing strategy
-- File: docs/CLAUDE_CODE_KNOWLEDGE_BASE.md (648 lines, 42 cycles)
+### CMD-001 through 006 — Skill Resolution
+- **Status**: @SPEC GATES ACTIVE.
 
-## STAGE 6 (Tasks 10-20)
-- elo, dlc, tbc + remaining facts
-- TDD + verification on all
-- E2e per MCP guidance
-
-## MEMORY (critical for resume)
-- agentic-loop-state.md: execution state, autonomous workflow, MCP setup
-- code-review-blockers-stage3-5.md: complete blocker analysis + fixes
-- feedback_subagent_tdd_mandate.md: TDD skill REQUIRED
-- feedback_verification_mandate.md: verification skill REQUIRED before promotion
+## MISSION: ADVERSARIAL REVIEW (RE-ALIGNED)
+- **Implementer**: Claude (Opus)
+- **Reviewer/Planner**: Gemini (Reviewer/Planner)
+- **Goal**: Skeptical audit of `cdm`, `afo`, `nls`, `zrs` + replacement of mocks with physical enforcement.
 
 ## COMMANDS
-```
-# Run full suite
-npm test
+```bash
+# Run full ASH suite
+bun test tests/ash
 
-# Run specific task tests
-npm test -- tests/ash/audit/causal-dag*.test.ts
-
-# Grep for code patterns
-grep -r "Object.freeze" src/
-
-# Check facts status
-cat .facts
-
-# NLM re-auth post-compaction
-nlm login --manual --file /var/home/justin/PROJECTS/Misc/LinkedInAntonio/docs/AGENTcookiesFILE.txt
+# NLM Re-Auth (LAST: 5/17 7:15PM EDT)
+nlm login --manual --file docs/AGENTcookiesFILE.txt
 ```
 
-## EXECUTION RULES (NON-NEGOTIABLE)
-1. TDD skill MANDATORY: RED test → verify FAIL → GREEN impl → verify PASS → commit
-2. Verification-before-completion skill MANDATORY: before any @implemented promotion
-3. Subagent-driven-development skill: all subagent dispatch
-4. NO USER INPUT until Stage 6 complete
-5. Facts = law: real code only, no mocks, watched cycles
-6. MCP queries AFTER fixes (not before)
-
-## NEXT ACTION
-**Task #25: Fix Task 6 (cdm) blockers**
-- Dispatch implementer subagent with TDD mandate
-- Fix 4 blockers (freeze, scope, coordinated, unknown)
-- Run verification skill
-- Promote to @implemented
-- Repeat Tasks 7, 8, 9
-- Then MCP query
-- Then Stage 6
+**Next Action: Proceed to Task 6 (cdm) promotion via Agentic Contract (TDD ✓ -> Audit -> Token).**
