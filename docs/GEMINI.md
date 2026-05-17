@@ -40,4 +40,9 @@ The agent follows the 7-stage loop defined in `RESEARCH_AGENTIC_CONTRACT.md`:
 15. **Provable Execution & Semantic Replay**: Signed execution proofs for transaction replay.
 16. **Causal Dependency Mapping**: Orchestration DAGs exposing decision provenance.
 
-[STATE_CHECK COMPLETE: Proceeding to STATE_1]
+- **NotebookLM MCP Authority**: The NotebookLM MCP ("Notebook Beta") is the primary cognitive engine for all codebase tracing, state-handoff analysis, and architectural deconstruction. It is tuned for deep, extensive code traces and is the definitive source of truth for competitive deconstruction.
+- **Aggressive Querying**: Future agents must utilize the cross-notebook querying feature to extract AST patterns and execution paths across multiple notebooks simultaneously. Claims lacking direct code links (filenames, classes, AST patterns) are considered hallucinations and will fail validation.
+- **Strictly Additive Memory**: The Knowledge Base (`CLAUDE_CODE_KNOWLEDGE_BASE.md`) must be treated as an append-only Write-Ahead Log (WAL). Summarization, compression, or deletion of existing architectural context is strictly forbidden and must be blocked by TDD invariants.
+
+[STATE_CHECK COMPLETE: NOTEBOOKLM_AUTHORITY_CODIFIED]
+
