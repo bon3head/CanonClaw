@@ -9,7 +9,7 @@
 - label: ASH Stage 2.11 — Soft-Landing State Machine diverts execution to Terminal Fallback nodes when monotonic step counters exceed mission-specific TTL.
   id: sls
   command: bun test tests/ash/orchestration/step-ttl.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 2.6 — Diagnostics Watchdog forces context unloading and state-dumping if a subagent hangs >120s without a heartbeat.
   id: dwt
   command: bun test tests/ash/diagnostics/watchdog-force-unload.test.ts
