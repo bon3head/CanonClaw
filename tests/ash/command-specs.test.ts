@@ -2,7 +2,7 @@ import { expect, test, describe } from "bun:test";
 import { loadSkillManifest } from "../../src/ash-core/command-specs";
 
 describe("Skill Registry", () => {
-  test("rejects unsigned or invalid Ed25519 skill manifests during registry build", async () => {
+  test("rejects unsigned or invalid Ed25519 skill manifests during registry build", () => {
     const invalidManifest = {
       name: "commit",
       description: "fake commit",
