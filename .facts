@@ -5,7 +5,7 @@
 - label: ASH Stage 2.10 — DWM Hashing implements bitwise semantic retrieval over binary signatures to maintain O(n) scaling for 10,000+ facts.
   id: dwm
   command: bun test tests/ash/memory/dwm-scaling.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 2.11 — Soft-Landing State Machine diverts execution to Terminal Fallback nodes when monotonic step counters exceed mission-specific TTL.
   id: sls
   command: bun test tests/ash/orchestration/step-ttl.test.ts
