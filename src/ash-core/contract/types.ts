@@ -1,4 +1,8 @@
-/** Lifecycle status of a fact in the ledger and its vault file. */
+/**
+ * Lifecycle status of a fact that has a vault file. Only `spec` and
+ * `implemented` are valid here: per AGENTIC_CONTRACT_MANUAL.md §5 a vault file
+ * exists only from the `@spec` stage onward — `@draft` facts have no vault file.
+ */
 export type FactStatus = 'spec' | 'implemented';
 
 /**
@@ -16,13 +20,13 @@ export interface VaultFile {
   verification_token: string;
   /** Verbatim label copied from the .facts ledger. */
   label: string;
-  /** Granularity / requirements prose. */
+  /** Requirements prose for this fact (the `## Mandate` section body). */
   mandate: string;
   /** Pillar 1 — verbatim `bun test` stdout (no markdown fences). */
   tdd_proof: string;
   /** Pillar 2 — adversarial audit summary. */
   adversarial_audit: string;
-  /** Pillar 3 — chronological verification history. */
+  /** `## Pillar 3` vault section — chronological log of verification tokens and reviews. */
   verification_history: string;
 }
 
