@@ -214,151 +214,151 @@
 ## ash stage 1.1 — hardware elasticity
 - label: unified semantic routing activates MoE experts based on token-level reasoning complexity
   command: bun test tests/ash/elasticity/semantic_routing.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: active parameter count is held near 3B during inference so an 80B MoE model fits within 8GB VRAM
   command: bun test tests/ash/elasticity/active_param_cap.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: Flex-MoE budget-aware pruning keeps memory within the envelope by degrading model capacity rather than OOM-ing
   command: bun test tests/ash/elasticity/budget_pruning.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the elasticity manager fails the run if VRAM usage exceeds 7.5GB during an Expert-level reasoning cycle
   command: bun test tests/ash/elasticity/vram_ceiling.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.1 — cryptographic identity anchor
 - label: the IdentityAnchor validates JWE tokens using A256GCM content encryption and RSA-OAEP-256 key wrapping
   command: bun test tests/ash/auth/identity_anchor.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a SUBAGENT_TOKEN encodes its permitted tools as a bitmask and is bound to a single task_id
   command: bun test tests/ash/auth/token_bitmask.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the Hub Manager intercepts every MCP call and rejects any inter-session instruction that attempts to elevate its own authority
   command: bun test tests/ash/auth/authority_elevation.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a token carries an InputProvenance claim distinguishing kind:user from kind:inter_session
   command: bun test tests/ash/auth/input_provenance.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: token permissions are immutable and any post-issuance mutation fails verification against the local JWKS
   command: bun test tests/ash/auth/immutable_permissions.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: capability sets are cryptographically derived from the token signature, replacing boolean isOwner flags
   command: bun test tests/ash/auth/role_isolation.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.2 — normalized boundary guard
 - label: the BoundaryGuard resolves a raw path through posix.normalize before the policy engine is invoked
   command: bun test tests/ash/sandbox/path_normalize.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the BoundaryGuard runs realpathSync inside the atomic mount namespace with O_NOFOLLOW so symlinks cannot be followed past the check
   command: bun test tests/ash/sandbox/realpath_nofollow.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a resolved path matching BLOCKED_HOST_PATHS is denied access
   command: bun test tests/ash/sandbox/blocked_paths.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the final absolute path is proven to reside within the SANDBOX_PATH root before any tool executes
   command: bun test tests/ash/sandbox/sandbox_containment.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a VFS-level snapshot lock inside a temporary mount namespace prevents the filesystem state from changing between check and execution
   command: bun test tests/ash/sandbox/atomic_lock.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a symlink swapped in after the check and before execution is detected and the operation is aborted
   command: bun test tests/ash/sandbox/toctou_race.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.3 — 9-stage memory flywheel
 - label: the flywheel runs nine ordered stages: cluster, canonicalize, strengthen, decay, prune, promote, refine, id-gaps, recompute-salience
   command: bun test tests/ash/memory/flywheel_stages.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: Lesson retrieval is capped at TOP_K_LIMIT=4 to prevent noise-swarm contamination
   command: bun test tests/ash/memory/top_k_limit.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a semantic-divergence threshold prunes episodic memories whose similarity to the active task falls below the bound
   command: bun test tests/ash/memory/semantic_divergence.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the cluster-to-verify cycle assigns every fact an evidence-verification level so hallucinations are not treated as immutable truth
   command: bun test tests/ash/memory/evidence_level.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the strengthen and decay stages adjust a memory score per S(Mi)=alpha*Ri+beta*Ei+gamma*Ui
   command: bun test tests/ash/memory/decay_formula.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the flywheel separates working, episodic, and semantic memory tiers and only promoted memories enter the semantic graph
   command: bun test tests/ash/memory/tier_separation.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.4 — sha-256 payload binding
 - label: at HITL approval the engine computes hash = sha256(action_class | target | payload_hash)
   command: bun test tests/ash/safety/payload_binding.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: tool dispatch is blocked if the final payload hash differs from the hash approved by the operator
   command: bun test tests/ash/safety/dispatch_mismatch.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: an approved capability token is one-time-use and cannot be replayed for a second tool invocation
   command: bun test tests/ash/safety/one_time_token.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: shell tool payloads containing heredoc expansion (<<-EOF) are rejected before execution
   command: bun test tests/ash/safety/heredoc_block.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.5 — oob hitl routing
 - label: subagent interaction events are pushed to a non-blocking Redis approval queue rather than to stdin
   command: bun test tests/ash/orchestration/oob_routing.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the master control plane is never suspended while a child subagent awaits operator input
   command: bun test tests/ash/orchestration/no_stdin_deadlock.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: operators are notified of pending approvals over WebSocket, decoupling human speed from agent reasoning loops
   command: bun test tests/ash/orchestration/ws_notify.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.6 — diagnostics watchdog
 - label: the watchdog dumps stack frames for any subagent stuck in a Reasoning or IO state for more than 120 seconds without a heartbeat
   command: bun test tests/ash/watchdog/hang_detection.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: the watchdog can force-unload a stalled subagent context to reclaim the 8GB VRAM pool
   command: bun test tests/ash/watchdog/force_unload.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: every watchdog intervention is written to the audit plane with its stack trace
   command: bun test tests/ash/watchdog/intervention_audit.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.7 — hierarchical memory isolation
 - label: an ephemeral worker agent is spawned for every external tool call or untrusted data ingestion
   command: bun test tests/ash/isolation/ephemeral_worker.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: worker traces never enter the sovereign semantic memory
   command: bun test tests/ash/isolation/trace_containment.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: worker episodic logs are purged automatically on task completion
   command: bun test tests/ash/isolation/log_purge.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ephemeral workers are strictly sequential and only one occupies the active GPU context at a time
   command: bun test tests/ash/isolation/sequential_workers.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.8 — exclusive resource claims
 - label: a subagent must obtain an ExclusiveClaim before modifying a file, git branch, or internal Hub port
   command: bun test tests/ash/claims/exclusive_claim.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: a claim lease is time-bounded with heartbeats so a crashed agent's resources are auto-released
   command: bun test tests/ash/claims/lease_expiry.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: max_concurrent_arms enforcement blocks new claims once the Hub concurrency limit is reached
   command: bun test tests/ash/claims/concurrency_cap.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.9 — schema-consistent ko compiler
 - label: the KO compiler forces every episodic extraction into a (subject, predicate, object) tuple
   command: bun test tests/ash/ko/tuple_extraction.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: predicates are looked up from a deterministic ontology and never generated free-form by the LLM
   command: bun test tests/ash/ko/ontology_lookup.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: all KO predicates are snake_case so likes_python and prefers_python never both exist for one relation
   command: bun test tests/ash/ko/predicate_drift.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: hash-based retrieval accuracy stays at 100% beyond 10000 extractions
   command: bun test tests/ash/ko/scale_retrieval.test.ts
-  tags: [spec]
+  tags: [implemented]
 
 ## ash stage 2.10 — dwm semantic hashing
 - label: recall uses POPCOUNT Hamming-ball search over binary signatures rather than dense-vector distance
@@ -558,3 +558,65 @@
 - label: "GATE: e2e: WebSocket log subscribers must receive the full historical replay even if the run completed before they connected."
   command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_advanced.py -k ghost_replay
   tags: [implemented, e2e, stability]
+
+# e2e functionality
+- label: GATE: e2e: A run drives queued -> generating_payload -> pending_approval, exposes its prompt-bearing payload, and an operator approval drives it to done with exit_code 0.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k full_run_lifecycle -q
+  tags: [implemented, e2e, lifecycle]
+- label: GATE: e2e: An operator rejection (approve=false) fails the run, records the reason as error_detail, and carries no structured error_type.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k hitl_reject -q
+  tags: [implemented, e2e, hitl]
+- label: GATE: e2e: Unknown run ids return 404 on GET/payload/approve, and approving an already-terminal run returns 409.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k 'unknown_run or finished_run' -q
+  tags: [implemented, e2e, error_contract]
+- label: GATE: e2e: A request body over the 10MB ceiling returns 413, and a run on an over-VRAM model fails with error_type=vram_exceeded and exit_code 1.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k 'oversized or vram' -q
+  tags: [implemented, e2e, error_contract]
+- label: GATE: e2e: The engine router lists tagged models and records the active model on hot-swap; sequences are created from valid run_ids and reject unknown run_ids with 404.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k 'engine or sequence' -q
+  tags: [implemented, e2e, engine]
+- label: GATE: e2e: The memory gateway lists nodes from the real Qdrant nexus collection and returns 404 for an unknown collection or unknown node patch.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k memory -q
+  tags: [implemented, e2e, memory]
+- label: GATE: e2e: The telemetry socket streams live host-health frames and a run-log socket replays every buffered line then a replay_complete marker, verified against real memory-redis.
+  command: cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_ws.py -q
+  tags: [implemented, e2e, websocket]
+
+# ash stage 2.1 — cryptographic identity anchor
+- label: every SUBAGENT_TOKEN is a nested token: an Ed25519 (EdDSA) JWS inner layer carries the authority-bearing identity and capability claims, and the JWE A256GCM layer only wraps that signed token for confidentiality (signed-then-encrypted)
+  command: bun test tests/ash/auth/ed25519_jws.test.ts
+  tags: [implemented]
+- label: the IdentityAnchor derives authority solely from the verified Ed25519 signature and ignores any caller-supplied is-owner header, categorically mitigating OpenClaw CVE-2026-44118 header-spoofing privilege escalation
+  command: bun test tests/ash/auth/cve_44118_header.test.ts
+  tags: [implemented]
+
+# ash stage 2.4 — sha-256 payload binding
+- label: the HITL payload-binding digest is HMAC-SHA256 over a length-prefixed canonically-ordered encoding of (action_class, target, payload), defeating the concatenation-ambiguity attack that plain sha256 concatenation permits
+  command: bun test tests/ash/safety/domain_separated_binding.test.ts
+  tags: [implemented]
+
+# ash categorical superiority — e2e
+- label: e2e: a SUBAGENT_TOKEN completes the full nested-token lifecycle end-to-end — issue, Ed25519 JWS sign, JWE wrap, unwrap, verify, capability check — and any post-issuance claim mutation fails verification
+  command: bun test tests/ash/e2e/token_lifecycle.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: a header-spoofed or forged authority claim is rejected through the full IdentityAnchor + Hub interception path, proving categorical immunity to OpenClaw CVE-2026-44118
+  command: bun test tests/ash/e2e/forged_authority.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: a TOCTOU symlink swap performed mid-operation against a boundary-guarded path is detected and the operation aborted before any host write
+  command: bun test tests/ash/e2e/toctou_abort.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: the 9-stage memory flywheel runs end-to-end and only evidence-verified facts are promoted into the sovereign semantic graph
+  command: bun test tests/ash/e2e/flywheel_run.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: an OOB HITL approval round-trips through the Redis queue and back without ever suspending the master control plane
+  command: bun test tests/ash/e2e/oob_hitl_roundtrip.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: a tampered or reordered Merkle audit record is detected on full-ledger replay and raises an operator alert
+  command: bun test tests/ash/e2e/audit_tamper_replay.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: a sandboxed subagent attempting an outbound network connection triggers an immediate sandbox kill with an audit record
+  command: bun test tests/ash/e2e/sandbox_egress_kill.test.ts
+  tags: [spec, e2e, gate]
+- label: e2e: a runaway reasoning loop soft-lands at the terminal fallback node with no hard exception and a preserved, replayable state record
+  command: bun test tests/ash/e2e/runaway_soft_landing.test.ts
+  tags: [spec, e2e, gate]

@@ -31,3 +31,19 @@ Phase 10 (docker) — dispatch an **independent subagent review** before continu
    fact removed**.
 
 Success is not declared until all three are satisfied, in order, with evidence.
+
+## Final Mandate — Categorical-Superiority E2E Gate
+
+Categorical superiority over OpenClaw is **not proven by unit facts alone.**
+The build is complete, and ASH may be declared "the best architecture" / better
+than OpenClaw, **only** when the `## ash categorical superiority — e2e` section
+of `.facts` is **fully green** — every end-to-end fact `@implemented` and
+passing against the assembled harness.
+
+This e2e gate runs **last** (after every stage is built) and must be
+**extensive** — many end-to-end flows, each proving a real OpenClaw failure
+class is categorically defeated (CVE-2026-44118 header spoofing, TOCTOU
+symlink swap, audit tampering, egress exfiltration, runaway loops, token
+forgery). No declaration of completion or superiority is valid until this
+section passes in full, verified with `facts check` and a
+`superpowers:verification-before-completion` pass.
