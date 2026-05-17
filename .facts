@@ -25,7 +25,7 @@
 - label: ASH Stage 6.1 — Merkle Hash-Chain Audit Trails physically block record reordering by storing the chain head in the OS-native keychain.
   id: mhc
   command: bun test tests/ash/audit/merkle-integrity.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 6.2 — Provable Execution generates signed execution records that enable bit-perfect semantic replay of logic paths post-crash.
   id: pes
   command: bun test tests/ash/audit/semantic-replay.test.ts
