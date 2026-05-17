@@ -29,7 +29,7 @@
 - label: ASH Stage 6.2 — Provable Execution generates signed execution records that enable bit-perfect semantic replay of logic paths post-crash.
   id: pes
   command: bun test tests/ash/audit/semantic-replay.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 6.3 — Causal Dependency Mapping identifies coordinating 'role-creep' by tracking signed decision provenance in orchestration DAGs.
   id: cdm
   command: bun test tests/ash/audit/causal-drift.test.ts
@@ -41,7 +41,7 @@
 - label: ASH Stage 4.1 — Network Namespace isolation collapsed to 'network: none' prevents side-channel token exfiltration to external C2 nodes.
   id: nls
   command: bun test tests/ash/security/namespace-isolation.test.ts
-  tags: [spec]
+  tags: [implemented]
 - label: ASH Stage 5.1 — Zeroizing<String> protocols mandate constant-time memory erasure of plaintext prompts immediately after LLM ingestion.
   id: zrs
   command: bun test tests/ash/security/memory-zeroization.test.ts
