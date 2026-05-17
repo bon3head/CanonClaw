@@ -1,0 +1,12 @@
+{
+  "name": "antonio-sovereign-harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ASH — sovereign local-first agentic harness (data-processing utility)",
+  "type": "module",
+  "module": "src/ash-core/index.ts",
+  "scripts": {
+    "test": "bun test tests/ash tests/ui"
+  },
+  "dependencies": {}
+}

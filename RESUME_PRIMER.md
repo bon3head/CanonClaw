@@ -1,93 +1,66 @@
-# RESUME PRIMER — AI Hub Manager, e2e phase in progress
+# RESUME PRIMER — ASH tier build in progress
 
 **Read this first to resume.** Branch `stage3-hub-manager`.
 Working dir: `/var/home/justin/PROJECTS/Misc/LinkedInAntonio`.
-Hub Manager root: `stack/ai-hub-manager/`.
 
-## Where we are (2026-05-16)
+## Where we are (2026-05-17)
 
-- **Phases 8.1–10: COMPLETE & verified.** Backend FastAPI + Vue 3 + Docker.
-- **Phase 11 backend: COMPLETE.** Payload key, 50MB log cap, error taxonomy.
-- **Phase 11 frontend: COMPLETE this session.** `RunLogConsole.vue` (WS log
-  replay), crash-dump run-detail panel in `WorkspaceView.vue`, `SystemHealthView`
-  telemetry/latency/Ollama. Frontend suite **28/28**, `npm run build` green.
-- **e2e functionality testing: IN PROGRESS** — current phase.
+- **Baseline (Phases 8–11 + e2e): COMPLETE & verified.** Hub Manager
+  (`stack/ai-hub-manager/`) — backend 54 pytest, frontend 28 vitest, e2e 17
+  pytest, torch absent.
+- **ASH tier build: IN PROGRESS** — the `bun`/TypeScript Antonio Sovereign
+  Harness. Design: `docs/superpowers/specs/2026-05-17-ash-tier-design.md`.
+  Crypto spec review: `docs/ASH_CRYPTO_SPEC_REVIEW.md`.
 
-## Verified baseline (re-run to confirm)
-```bash
-cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/ -q          # 52/52
-cd stack/ai-hub-manager/frontend && npx vitest run                       # 28/28
-facts check   # 22 pass / 87 fail (ASH @spec red TDD tests — by design) / 97 manual
-```
-torch absent from backend venv. `.facts` = **206 facts**.
+## ASH build — done so far (42 facts @implemented, all green)
 
-## The `.facts` ledger — IMPORTANT history
-`.facts` was previously CLOBBERED (53→16→14). It was restored from commit
-`47393ba` (the 53-fact "Antonio Stack — AI Hub Manager" ledger) and then
-expanded by an independent agent to **206 facts**:
-- Baseline tier (Phases 8–11): `@implemented` (command-backed) / Phase 11
-  frontend now `@implemented` (7 facts: xtf, 5u8, wbp, ijm, sxx, 7bc, was).
-- ASH tier (39 stage sections, MASTER_SPEC primitives): `@spec` — each is a
-  **failing TDD test** (`bun test tests/ash/...`), red until built, then promote.
-- The old 14 ASH "GATE" facts are preserved at `docs/ash.facts` (gitignored)
-  + git history `b1a11f0`. **Never remove a fact. Verify count ≥ 206.**
+Foundation + stages: 1.1 elasticity, 2.1 identity anchor, 2.2 boundary guard,
+2.3 memory flywheel, 2.4 payload binding, 2.5 OOB HITL, 2.6 watchdog,
+2.7 isolation, 2.8 claims. `bun test tests/ash` → all pass.
 
-## e2e phase — plan & state
-Real infra is **already running** (no container setup needed):
-`memory-redis` (valkey, :6379) and `memory-qdrant` (:6333). Backend defaults
-(`redis://localhost:6379`, `http://localhost:6333`) point straight at them.
+## ASH build — remaining
 
-The hub backend runs on **127.0.0.1:8081** (background uvicorn; restart with
-`cd stack/ai-hub-manager && .venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8081`).
-e2e deps in venv: httpx 0.28.1, websockets 16.0, pytest_asyncio (`asyncio_mode=auto`).
+Stages 2.9 KO compiler · 2.10 DWM hashing · 2.11 soft-landing · 2.12 state
+integrity · 3 repo obscuration · 4 isolation protocols · 5 vaults · 6 audit ·
+7 swarm · 8 UI · 9 modular · `## e2e_harness_gates` (7 bun facts) · then the
+**final gate**: `## ash categorical superiority — e2e` (8 facts) — the e2e
+mandate, must be fully green before declaring superiority over OpenClaw.
 
-e2e tests live in `stack/ai-hub-manager/tests/e2e/` (NEW). Run with
-`.venv/bin/python -m pytest tests/e2e/ -q` while the server is up.
+## The build rhythm (per stage — Agentic Contract)
 
-### Endpoint contracts (learned from routers)
-- `POST /api/v1/runs` `{model_tag,prompt}` → 201 `SandboxRun` (status `queued`);
-  a background `advance_run` task then drives it to `pending_approval` with a
-  generated payload. Poll `GET /api/v1/runs/{rid}` until `pending_approval`.
-- `POST /api/v1/runs/{rid}/approve` `{approve,operator_id?,reason?}` →
-  404 unknown / 409 if not `pending_approval`; approve→background `execute_run`
-  →`done` (exit_code 0); reject→`failed` (error_type "", error_detail=reason).
-- `GET /api/v1/runs` · `/runs/pending` · `/runs/{rid}` · `/runs/{rid}/payload`
-  (404 if no payload yet).
-- `vram_exceeded`: a run on model `llama3:70b` (catalogued 40GB > 8GB ceiling)
-  fails with `error_type=vram_exceeded` on execute.
-- `POST /api/v1/sequences` `{run_ids}` → 201 (404 if any run_id unknown);
-  `GET /api/v1/sequences/{sid}`.
-- `GET /api/v1/engine/models` · `/engine/state` · `POST /engine/hotswap` `{model_tag}`.
-- `GET /api/v1/memory/nodes?collection=nexus` · `PATCH /memory/nodes/{id}?collection=`
-  — against the real Qdrant `nexus` collection (404 unknown collection/node).
-- 413: middleware rejects `Content-Length` > 10MB.
-- ws `/api/v1/runs/{rid}/logs`: replays `{type:"log"}` lines, `{type:"replay_complete"}`,
-  then tails. ws `/api/v1/telemetry/stream`: a `TelemetryFrame` every 2s.
+1. `src/ash-core/<area>/` modules; tests `tests/ash/<area>/<name>.test.ts`.
+2. Path alias `@ash/*` → `src/ash-core/*` (tsconfig). Runtime: bun, zero deps,
+   `node:crypto` only. Each file < 1500 lines (§9 modular limit).
+3. TDD: write tests → `bun test tests/ash/<area>` RED → implement → GREEN.
+4. Promote: `facts edit <ids> --remove-tag spec --add-tag implemented`
+   (`facts list | grep 'stage X —'` for IDs). Verify with `facts check`.
+5. Infra-bound facts (Docker, keychain, mount ns) → test at the policy/config
+   boundary via an injected effect interface (DI). Never a stub.
 
-### e2e tasks (TaskList #9–#13)
-9 ✅ stand up server · 10 write e2e REST tests · 11 write e2e WS tests ·
-12 run + triage · 13 e2e facts + verification gate. Any e2e failure is a real
-integration bug (real valkey/qdrant vs fakeredis/in-memory unit mocks).
+## Key facts ledger state
+
+`.facts` = 234 facts. ASH `@spec` facts run `bun test tests/ash/...`. Crypto
+evolution facts added: `ik1` (Ed25519 JWS nested token), `s3v` (CVE-2026-44118),
+`wej` (HMAC length-prefixed binding). E2e mandate section `## ash categorical
+superiority — e2e` (yem yz9 8zq jf7 49h gqb h8g w6q) — the final completion gate
+(also appended to `AGENTIC_CONTRACT.md`).
 
 ## Hard rules / contract
-- **TDD**: RED-first, watch fail, minimal GREEN. (e2e tests verify an already-built
-  system — a failure is a genuine integration finding, not a RED-first cycle.)
-- **`facts check`** is the oracle; promote `@spec`→`@implemented` only with
-  evidence; trace the fact LABEL to code, not just a passing command. Never
-  remove a fact.
-- **No torch** in the backend; 512MB cap.
+
+- **TDD** RED-first. **`facts check`** is the oracle; never remove a fact.
+- ASH must categorically beat OpenClaw — facts encode CVE mitigations.
+- **e2e is the final mandate** — `## ash categorical superiority — e2e` green.
 - **User commits in batches** — stage files, NEVER run `git commit`.
-- After a phase: `Continue Work: PASS - <phase> complete.`
+- After a stage: `Continue Work: PASS - <stage> complete.`
 
 ## NotebookLM
-Use `cross_notebook_query` across project notebooks (per user instruction).
-Notebook Alpha `2b85de97-...` (architecture/specs), Notebook Beta
-`e0ff9194-...`. Auth via `nlm login --manual --file docs/AGENTcookiesFILE.txt`
-then `refresh_auth`.
+
+`cross_notebook_query` by ID. Notebook Alpha `2b85de97-...` (OpenClaw Research,
+300 src), Beta `e0ff9194-...` (121 src). Cookies `docs/AGENTcookiesFILE.txt`
+expire ~20min — re-auth `nlm login --manual --file docs/AGENTcookiesFILE.txt`
+then MCP `refresh_auth`.
 
 ## Key pointers
-- `PRIMER.md` — deep architecture authority. `MASTER_SPEC.md` — ASH blueprint.
-- `AGENTIC_CONTRACT.md` — per-phase TDD+facts loop.
-- `CURRENT_WORK_STATUS.md` — Phase 8–10 record (pre-Phase-11; slightly stale).
-- Memory `project_hub_manager.md` is STALE (says 141 facts / Phases 8–10) —
-  update it: Phase 11 done, 206-fact ledger.
+
+- `docs/MASTER_SPEC.md` — ASH blueprint (§1.1–§9). `AGENTIC_CONTRACT.md` — loop.
+- `.facts` — executable oracle. Memory `project_hub_manager.md` — current state.

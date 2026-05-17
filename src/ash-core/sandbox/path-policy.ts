@@ -1,0 +1,40 @@
+/** Pure path-policy primitives for the Boundary Guard (MASTER_SPEC §2.2). */
+import { posix } from "node:path";
+
+/** Host locations no subagent may resolve into. */
+export const DEFAULT_BLOCKED_HOST_PATHS: string[] = [
+  "/etc",
+  "/root",
+  "/proc",
+  "/sys",
+  "/boot",
+  "/dev",
+  "/var/run/docker.sock",
+];
+
+function trimTrailingSlash(p: string): string {
+  return p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p;
+}
+
+/** Tier 1 — collapse `.`/`..` segments via posix.normalize on an absolute path. */
+export function normalizePath(raw: string): string {
+  return posix.normalize(raw.startsWith("/") ? raw : `/${raw}`);
+}
+
+/**
+ * True iff `path` is the root itself or strictly inside it. The `+ "/"` guard
+ * defeats the prefix pitfall: `/sandbox-evil` is NOT within `/sandbox`.
+ */
+export function isWithin(root: string, path: string): boolean {
+  const r = trimTrailingSlash(root);
+  return path === r || path.startsWith(`${r}/`);
+}
+
+/** The blocked entry that contains `path`, or null. */
+export function matchesBlocked(path: string, blocked: string[]): string | null {
+  for (const entry of blocked) {
+    const b = trimTrailingSlash(entry);
+    if (path === b || path.startsWith(`${b}/`)) return entry;
+  }
+  return null;
+}
