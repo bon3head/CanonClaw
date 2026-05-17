@@ -21,8 +21,21 @@ async def get_sequence(redis, sid: str) -> dict | None:
     data = await redis.hgetall(f"sequence:{sid}")
     if not data:
         return None
+
+    run_ids = json.loads(data["run_ids"])
+    status = data["status"]
+
+    # If the sequence is ostensibly ready, check if any constituent run failed
+    if status == "ready":
+        for rid in run_ids:
+            r_status = await redis.hget(f"run:{rid}", "status")
+            if r_status == "failed":
+                status = "failed"
+                await redis.hset(f"sequence:{sid}", "status", "failed")
+                break
+
     return {
         "id": data["id"],
-        "run_ids": json.loads(data["run_ids"]),
-        "status": data["status"],
+        "run_ids": run_ids,
+        "status": status,
     }
