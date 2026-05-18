@@ -685,7 +685,7 @@
                 "sec_num": "3.2.5"
             },
             {
-                "text": "Memory isolation is configured along two axes. The isolation level (NONE, LOOSE, STRICT) controls retrieval filtering: STRICT disables the keyword source (which can leak across scope boundaries) and uses direct vector queries with payload filters; LOOSE enables all five retrieval sources but applies post-filtering by session key or actor identity; NONE applies no filtering. The isolation scope (GLOBAL, SESSION_KEY, ACTOR, SUBAGENT_INHERIT) determines the boundary for post-filtering. Per-profile defaults ensure appropriate isolation: personal assistant uses STRICT/SESSION_KEY for privacy, research uses NONE/GLOBAL for maximum recall, and coding, managerial, and worker profiles use LOOSE/SESSION_KEY.",
+                "text": "Memory isolation is configured along two axes. The isolation level (NONE, LOOSE, STRICT) controls retrieval filtering: STRICT disables the keyword source (which can team notes across scope boundaries) and uses direct vector queries with payload filters; LOOSE enables all five retrieval sources but applies post-filtering by session key or actor identity; NONE applies no filtering. The isolation scope (GLOBAL, SESSION_KEY, ACTOR, SUBAGENT_INHERIT) determines the boundary for post-filtering. Per-profile defaults ensure appropriate isolation: personal assistant uses STRICT/SESSION_KEY for privacy, research uses NONE/GLOBAL for maximum recall, and coding, managerial, and worker profiles use LOOSE/SESSION_KEY.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],

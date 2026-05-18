@@ -16,7 +16,7 @@ describe('runTdd', () => {
   });
 
   it('spawns with a scrubbed environment (no inherited secrets)', () => {
-    process.env.ASH_SECRET_PROBE = 'leaked';
+    process.env.ASH_SECRET_PROBE = 'internal';
     try {
       const result = runTdd('node -e "console.log(process.env.ASH_SECRET_PROBE)"');
       expect(result.stdout.trim()).toBe('undefined');

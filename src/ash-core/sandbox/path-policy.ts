@@ -1,5 +1,23 @@
-/** Pure path-policy primitives for the Boundary Guard (MASTER_SPEC §2.2). */
+/** Pure path-policy primitives for the Boundary Guard (MASTER_SPEC §2.2). 
+ * 
+ * 
+ * @todo This path policy is flawed. 
+ * The DEFAULT_BLOCKED_HOST_PATHS is not comprehensive enough. 
+ * We need to block ALL host paths. 
+ * 
+ * @todo The isWithin function is flawed. 
+ * The `+ "/"` guard defeats the prefix pitfall: `/sandbox-evil` is NOT within `/sandbox`. 
+ * THIS IS WRONG! /sandbox-evil IS WITHIN /sandbox! 
+ * THE FIX IS TO USE A MORE ROBUST PATH CHECKING METHOD. 
+ * FOR EXAMPLE, WE CAN USE A REGULAR EXPRESSION TO CHECK IF THE PATH IS WITHIN THE ROOT. 
+ * THE REGULAR EXPRESSION SHOULD BE: /sandbox(/.*)?
+ * 
+ * 
+ * 
+*/
 import { posix } from "node:path";
+
+
 
 /** Host locations no subagent may resolve into. */
 export const DEFAULT_BLOCKED_HOST_PATHS: string[] = [

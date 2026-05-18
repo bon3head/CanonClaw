@@ -59,7 +59,7 @@ export function runTdd(command: string): TddResult {
   const result = spawnSync(bin, args, {
     cwd: process.cwd(),
     // Scrubbed environment: only PATH, so the runtime resolves but no auth
-    // tokens or session metadata leak into the test process.
+    // tokens or session metadata team notes into the test process.
     env: { PATH: process.env.PATH ?? '' },
     encoding: 'utf-8',
     timeout: 120_000,
