@@ -68,6 +68,11 @@ interface FactEntry {
 // ---------------------------------------------------------------------------
 
 function parseFactsEntries(raw: string): { entries: FactEntry[]; lines: string[] } {
+  // FIX 1: normalize CRLF → LF so Windows-authored .facts files are parsed
+  // correctly. Note: enforce() joins with "\n" and writes back, so CRLF files
+  // are silently normalized to LF on the first write that touches a revert.
+  // This is intentional and documented here: .facts is treated as LF-canonical.
+  raw = raw.replace(/\r\n/g, "\n");
   const lines = raw.split("\n");
   const entries: FactEntry[] = [];
 
@@ -163,7 +168,9 @@ function hasImplemented(tags: string[]): boolean {
  * Preserves order of all other tags.
  */
 function rewriteTagsLine(line: string): string {
-  return line.replace(/\bimplemented\b/, "spec");
+  // FIX 3: use global flag so that a tags line with 'implemented' appearing
+  // more than once (e.g. via a bug or duplicate tag) is fully cleared.
+  return line.replace(/\bimplemented\b/g, "spec");
 }
 
 // ---------------------------------------------------------------------------
@@ -210,6 +217,18 @@ export class Sentinel {
     let validatedFacts = 0;
 
     for (const entry of implementedEntries) {
+      // FIX 2: guard against path traversal via a fact id that contains a
+      // path separator or '..'. Fail-closed: an unsafe id is treated as
+      // invalid and the fact is reverted to spec without reading any file.
+      if (entry.id.includes("/") || entry.id.includes("\\") || entry.id.includes("..")) {
+        revertedFacts.push(entry.id);
+        errors.push({
+          factId: entry.id,
+          reason: `illegal factId: contains path separator or '..' — possible path traversal`,
+        });
+        continue;
+      }
+
       const vaultFile = join(this.vaultDir, `${entry.id}.md`);
       let isValid = false;
       let errorReason = "";

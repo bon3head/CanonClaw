@@ -296,3 +296,214 @@ describe("Sentinel.enforce()", () => {
     }
   });
 });
+
+// ===========================================================================
+// FIX 1: CRLF coercion test
+// ===========================================================================
+
+describe("Sentinel CRLF handling (FIX 1)", () => {
+  test("enforce() on a CRLF .facts file correctly reverts the invalid fact and parses the file cleanly", () => {
+    // Build a .facts fixture with CRLF line endings.
+    // One entry is valid (has a vault), one is invalid (no vault).
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-crlf-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    // Build CRLF version of .facts manually
+    const lfContent = [
+      "- label: fact crlf-keep",
+      "  id: crlf-keep",
+      "  command: bun test",
+      "  tags: [implemented]",
+      "- label: fact crlf-revert",
+      "  id: crlf-revert",
+      "  command: bun test",
+      "  tags: [implemented]",
+    ].join("\r\n") + "\r\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, lfContent, "utf-8");
+
+    // Write valid vault for crlf-keep only; crlf-revert has no vault
+    writeFileSync(
+      join(vaultDir, "crlf-keep.md"),
+      buildValidVaultContent("crlf-keep", "crlf keep fact"),
+      "utf-8",
+    );
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.enforce();
+
+    // The invalid fact should be reverted
+    expect(result.revertedFacts).toContain("crlf-revert");
+    expect(result.revertedFacts).not.toContain("crlf-keep");
+    expect(result.errors.length).toBe(1);
+    expect(result.errors[0].factId).toBe("crlf-revert");
+
+    // The file was written back. It should contain 'spec' for crlf-revert.
+    const written = readFileSync(factsPath, "utf-8");
+    expect(written).toContain("tags: [spec]");
+    // The reverted fact's line should now say spec, not implemented
+    expect(written).not.toMatch(/id: crlf-revert[\s\S]*?tags: \[implemented\]/);
+
+    // The kept fact (crlf-keep) must still say implemented
+    expect(written).toMatch(/id: crlf-keep[\s\S]*?tags: \[implemented\]/);
+  });
+});
+
+// ===========================================================================
+// FIX 2: Path traversal guard test
+// ===========================================================================
+
+describe("Sentinel path traversal guard (FIX 2)", () => {
+  test("a fact whose id contains '..' appears in errors and revertedFacts without reading outside vaultDir", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-traversal-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    // Write a .facts file with an id that contains '..'
+    const factsContent = [
+      "- label: evil fact",
+      "  id: ../outside-vault",
+      "  command: bun test",
+      "  tags: [implemented]",
+    ].join("\n") + "\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, factsContent, "utf-8");
+
+    // Write a file OUTSIDE the vault dir that could be read if path traversal is allowed
+    writeFileSync(join(dir, "outside-vault.md"), buildValidVaultContent("outside", "outside"), "utf-8");
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.enforce();
+
+    // The traversal fact should be in errors (illegal id)
+    expect(result.errors.length).toBe(1);
+    expect(result.errors[0].factId).toBe("../outside-vault");
+    expect(result.errors[0].reason).toMatch(/illegal factId|path separator/i);
+
+    // And it should appear in revertedFacts (fail-closed)
+    expect(result.revertedFacts).toContain("../outside-vault");
+  });
+
+  test("a fact whose id contains '/' appears in errors and revertedFacts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-traversal2-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    const factsContent = [
+      "- label: slash fact",
+      "  id: sub/dir/fact",
+      "  command: bun test",
+      "  tags: [implemented]",
+    ].join("\n") + "\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, factsContent, "utf-8");
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.enforce();
+
+    expect(result.errors.length).toBe(1);
+    expect(result.errors[0].factId).toBe("sub/dir/fact");
+    expect(result.errors[0].reason).toMatch(/illegal factId|path separator/i);
+    expect(result.revertedFacts).toContain("sub/dir/fact");
+  });
+
+  test("a fact whose id contains backslash appears in errors and revertedFacts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-traversal3-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    const factsContent = [
+      "- label: backslash fact",
+      "  id: sub\\dir\\fact",
+      "  command: bun test",
+      "  tags: [implemented]",
+    ].join("\n") + "\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, factsContent, "utf-8");
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.enforce();
+
+    expect(result.errors.length).toBe(1);
+    expect(result.errors[0].factId).toBe("sub\\dir\\fact");
+    expect(result.errors[0].reason).toMatch(/illegal factId|path separator/i);
+    expect(result.revertedFacts).toContain("sub\\dir\\fact");
+  });
+
+  test("scan() also guards against path traversal (read-only path)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-traversal-scan-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    const factsContent = [
+      "- label: evil scan fact",
+      "  id: ../outside",
+      "  command: bun test",
+      "  tags: [implemented]",
+    ].join("\n") + "\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, factsContent, "utf-8");
+    writeFileSync(join(dir, "outside.md"), buildValidVaultContent("outside", "outside"), "utf-8");
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.scan();
+
+    expect(result.errors.length).toBe(1);
+    expect(result.errors[0].reason).toMatch(/illegal factId|path separator/i);
+    // scan() must NOT write the file
+    const afterBytes = readFileSync(factsPath);
+    const originalBytes = Buffer.from(factsContent, "utf-8");
+    expect(Buffer.compare(afterBytes, originalBytes)).toBe(0);
+  });
+});
+
+// ===========================================================================
+// FIX 3: global replace regression test
+// ===========================================================================
+
+describe("Sentinel global implemented→spec replace (FIX 3)", () => {
+  test("rewriteTagsLine replaces ALL occurrences of 'implemented' in a tags line", () => {
+    // We test this by crafting a .facts fixture where the tags line has
+    // 'implemented' appearing twice (unusual but defensive).
+    const dir = mkdtempSync(join(tmpdir(), "sentinel-global-replace-"));
+    const vaultDir = join(dir, "vault");
+    mkdirSync(vaultDir);
+
+    // Manually craft a .facts entry where the tags line mentions 'implemented' twice
+    const factsContent = [
+      "- label: double impl fact",
+      "  id: double-impl",
+      "  command: bun test",
+      "  tags: [implemented, implemented-extra]",
+      // ^ 'implemented' appears once as a standalone tag; 'implemented-extra' also contains it as a prefix
+      // A more precise test: use a line where the word boundary would leave one behind
+    ].join("\n") + "\n";
+
+    // Actually test with TWO standalone 'implemented' tags — the non-global bug leaves one behind
+    const factsContent2 = [
+      "- label: double impl fact",
+      "  id: double-impl",
+      "  command: bun test",
+      "  tags: [implemented, implemented]",
+    ].join("\n") + "\n";
+
+    const factsPath = join(dir, ".facts");
+    writeFileSync(factsPath, factsContent2, "utf-8");
+
+    const sentinel = new Sentinel(factsPath, vaultDir);
+    const result = sentinel.enforce();
+
+    expect(result.revertedFacts).toContain("double-impl");
+
+    const written = readFileSync(factsPath, "utf-8");
+    // After global replace, neither occurrence of 'implemented' (as a word) remains
+    expect(written).toMatch(/tags: \[spec, spec\]/);
+    expect(written).not.toMatch(/\bimplemented\b/);
+  });
+});
