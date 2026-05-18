@@ -28,9 +28,11 @@ export function parseVaultFile(content: string): VaultFile {
   const adversarial_audit = requireSection(body, 'Pillar 2: Adversarial Audit');
   const verification_history = requireSection(body, 'Pillar 3: Verification History');
 
-  let tdd_proof = requireSection(body, 'Pillar 1: TDD Proof');
-  const fence = /^```text\n([\s\S]*?)\n```$/.exec(tdd_proof);
-  if (fence) tdd_proof = fence[1];
+  const tdd_proof_raw = requireSection(body, 'Pillar 1: TDD Proof');
+  // I3: mandatory ```text fence — the fence is structurally required; bare content is rejected.
+  assertMandatoryFence('Pillar 1: TDD Proof', tdd_proof_raw);
+  // Strip the opening ```text and closing ``` lines; return only the inner content.
+  const tdd_proof = tdd_proof_raw.trim().slice('```text'.length).trimStart().replace(/\n```$/, '');
 
   return {
     id,
@@ -80,14 +82,52 @@ function requireHeading(body: string): string {
   return m[1].trim();
 }
 
+/**
+ * C1 fix — fence-aware section extractor.
+ * A `## ` line only counts as a section boundary when it appears OUTSIDE a
+ * fenced code block. Interior `## ` lines (e.g. headings echoed inside a
+ * `\`\`\`text` TDD proof fence) are treated as plain content, not boundaries.
+ */
 function requireSection(body: string, title: string): string {
-  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const heading = new RegExp(`^##\\s+${escaped}\\s*$`, 'm');
-  const m = heading.exec(body);
-  if (!m) throw new VaultSchemaError(`missing section: ## ${title}`);
-  const rest = body.slice(m.index + m[0].length);
-  const next = rest.search(/^##\s+/m);
-  const section = (next === -1 ? rest : rest.slice(0, next)).trim();
+  const lines = body.split('\n');
+  let inFence = false;
+  let inSection = false;
+  const collected: string[] = [];
+  const headingRe = new RegExp(`^##\\s+${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+
+  for (const line of lines) {
+    // Toggle fence state BEFORE checking section boundaries.
+    if (line.trimStart().startsWith('```')) {
+      inFence = !inFence;
+    }
+    // Check for the target section heading (only outside a fence).
+    if (!inFence && headingRe.test(line)) {
+      inSection = true;
+      continue;
+    }
+    // A `## ` line outside a fence signals the start of the NEXT section.
+    if (!inFence && inSection && /^##\s+/.test(line)) {
+      break;
+    }
+    if (inSection) collected.push(line);
+  }
+
+  if (!inSection) throw new VaultSchemaError(`missing section: ## ${title}`);
+  const section = collected.join('\n').trim();
   if (section === '') throw new VaultSchemaError(`empty section: ## ${title}`);
   return section;
+}
+
+/**
+ * I3 fix — mandatory `\`\`\`text` fence guard.
+ * Pillar 1 (TDD Proof) must be structurally wrapped in a `\`\`\`text … \`\`\`` fence
+ * so the evidence is machine-verifiable. Bare or differently-fenced content is rejected.
+ */
+function assertMandatoryFence(sectionName: string, content: string): void {
+  const t = content.trim();
+  if (!t.startsWith('```text') || !t.endsWith('```')) {
+    throw new VaultSchemaError(
+      `section "${sectionName}" must be wrapped in a \`\`\`text ... \`\`\` fence; got bare/unfenced content`,
+    );
+  }
 }
