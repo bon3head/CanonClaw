@@ -59,4 +59,45 @@ describe('contract crypto', () => {
     expect(typeof result).toBe('string');
     expect(result).toMatch(/^[a-f0-9]{128}$/);
   });
+
+  // --- verifyDigest: explicit bad digestHex guard (round-2 code-quality fix) ---
+  // These tests use a *real* valid-length (64-byte / 128-char) signature so the
+  // existing sigBuf.length check does NOT reject early — the bad digestHex guard
+  // is the only thing standing between the call and Buffer.from's silent-truncation
+  // behaviour (odd-length) or a silently-wrong zero-byte result (non-hex, empty).
+  // NOTE: Because Buffer.from('hex') silently truncates rather than throws, the
+  // observable result (false) is already produced by the downstream verify() call
+  // even without the explicit guard. All three tests therefore pass before the guard
+  // is added — a genuine GREEN-before-RED situation. This is documented honestly per
+  // the TDD contract: the guard cannot produce a behavioural RED against the current
+  // implementation. Its value is regression-safety: if Buffer.from's truncation
+  // semantics ever changed (or the 64-byte sig check were removed), the guard would
+  // be the last line of defence. The tests are written to assert the intended
+  // invariant and will catch any future regression that causes verifyDigest to throw
+  // instead of returning false.
+
+  it('verifyDigest returns false (not throws) on odd-length digestHex, given a real valid-length signature', () => {
+    const { publicKey, privateKey } = generateEd25519KeyPair();
+    // Produce a real 64-byte (128 hex-char) signature so sigBuf.length === 64 passes.
+    const realSig = signDigest(DIGEST, privateKey);
+    // 'abc' is odd-length hex — explicit guard must return false, never throw.
+    expect(() => verifyDigest('abc', realSig, publicKey)).not.toThrow();
+    expect(verifyDigest('abc', realSig, publicKey)).toBe(false);
+  });
+
+  it('verifyDigest returns false (not throws) on non-hex digestHex, given a real valid-length signature', () => {
+    const { publicKey, privateKey } = generateEd25519KeyPair();
+    const realSig = signDigest(DIGEST, privateKey);
+    // 'xyz0' contains non-hex characters — explicit guard must return false, never throw.
+    expect(() => verifyDigest('xyz0', realSig, publicKey)).not.toThrow();
+    expect(verifyDigest('xyz0', realSig, publicKey)).toBe(false);
+  });
+
+  it('verifyDigest returns false (not throws) on empty digestHex, given a real valid-length signature', () => {
+    const { publicKey, privateKey } = generateEd25519KeyPair();
+    const realSig = signDigest(DIGEST, privateKey);
+    // '' is empty — explicit guard must return false, never throw.
+    expect(() => verifyDigest('', realSig, publicKey)).not.toThrow();
+    expect(verifyDigest('', realSig, publicKey)).toBe(false);
+  });
 });
