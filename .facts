@@ -776,3 +776,6 @@
 - label: a committed golden corpus of >=2000 tree-sitter-bash inputs exists as the parser-correctness oracle, with grammar version recorded and no runtime dependency
   command: bun test tests/ash/safety/bash-parser/corpus-integrity.test.ts
   tags: [implemented, safety, bash-parser]
+- label: the verbatim-ported bashParser produces tree-sitter-identical ASTs for every curated well-formed corpus input (excluding 3 documented grammar-version-drift entries, see corpus/known-drift.md), including correct UTF-8 byte offsets on multibyte input
+  command: bun test tests/ash/safety/bash-parser/corpus-conformance.test.ts
+  tags: [implemented, safety, bash-parser]
