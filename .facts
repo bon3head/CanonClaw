@@ -771,3 +771,8 @@
 - label: e2e: a runaway reasoning loop soft-lands at the terminal fallback node with no hard exception and a preserved, replayable state record
   command: bun test tests/ash/e2e/runaway_soft_landing.test.ts
   tags: [spec, e2e, gate]
+
+# ASH Phase 2 — Bash AST Parser
+- label: a committed golden corpus of >=2000 tree-sitter-bash inputs exists as the parser-correctness oracle, with grammar version recorded and no runtime dependency
+  command: bun test tests/ash/safety/bash-parser/corpus-integrity.test.ts
+  tags: [implemented, safety, bash-parser]

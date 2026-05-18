@@ -8,5 +8,9 @@
   "scripts": {
     "test": "bun test tests/ash tests/ui"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "tree-sitter-bash": "0.25.1",
+    "web-tree-sitter": "0.25.10"
+  }
 }
