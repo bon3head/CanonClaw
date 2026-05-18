@@ -782,3 +782,6 @@
 - label: the verbatim-ported bashParser is adversarially robust — it survives all ~2900 corpus inputs (incl. ~2800 malformed fuzz strings) fail-closed, returning a TsNode tree or null, never throwing and never running away on time
   command: bun test tests/ash/safety/bash-parser/fuzz-robustness.test.ts
   tags: [implemented, safety, bash-parser]
+- label: parseShellCommand wraps the bash parser in a discriminated ParseResult — every failure (syntax error, thrown error, 50ms timeout, node-budget abort) collapses to ok:false and the AST is unreachable without handling the failure branch
+  command: bun test tests/ash/safety/bash-parser/parse-result.test.ts
+  tags: [implemented, safety, bash-parser]
