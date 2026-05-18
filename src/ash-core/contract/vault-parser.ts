@@ -7,6 +7,10 @@ import { VaultFile, VaultSchemaError, FactStatus } from './types';
 const MIN_BYTES = 1024;
 
 export function parseVaultFile(content: string): VaultFile {
+  // FIX2: normalize CRLF → LF so Windows-authored files pass fence and
+  // section checks that rely on '\n' as the line separator.
+  content = content.replace(/\r\n/g, '\n');
+
   if (Buffer.byteLength(content, 'utf-8') < MIN_BYTES) {
     throw new VaultSchemaError(
       `SUBSTANTIALITY_INVARIANT_VIOLATION: vault file < ${MIN_BYTES} bytes`,
@@ -31,8 +35,17 @@ export function parseVaultFile(content: string): VaultFile {
   const tdd_proof_raw = requireSection(body, 'Pillar 1: TDD Proof');
   // I3: mandatory ```text fence — the fence is structurally required; bare content is rejected.
   assertMandatoryFence('Pillar 1: TDD Proof', tdd_proof_raw);
-  // Strip the opening ```text and closing ``` lines; return only the inner content.
-  const tdd_proof = tdd_proof_raw.trim().slice('```text'.length).trimStart().replace(/\n```$/, '');
+  // Strip the opening ```text\n and trailing \n``` lines; return only the inner content.
+  // assertMandatoryFence guarantees the trimmed form starts with "```text\n" and ends with "\n```".
+  const trimmedRaw = tdd_proof_raw.trim();
+  const tdd_proof = trimmedRaw.slice('```text\n'.length, trimmedRaw.length - '\n```'.length);
+  // FIX1: an empty fence body has no TDD evidence — fail closed rather than
+  // returning empty or corrupted content.
+  if (tdd_proof.trim() === '') {
+    throw new VaultSchemaError(
+      'section "Pillar 1: TDD Proof" fence body is empty — no TDD output recorded',
+    );
+  }
 
   return {
     id,
