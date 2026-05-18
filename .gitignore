@@ -6,3 +6,8 @@ papers/agentic-stack/generated/_logs/
 
 __pycache__/
 *.pyc
+
+# ASH Loom private key — must never be committed
+.ash/
+.contract/
+loom.key
