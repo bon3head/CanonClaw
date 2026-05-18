@@ -119,15 +119,20 @@ function requireSection(body: string, title: string): string {
 }
 
 /**
- * I3 fix — mandatory `\`\`\`text` fence guard.
+ * I3 fix (round 2) — mandatory `\`\`\`text` fence guard with strict boundary rules.
  * Pillar 1 (TDD Proof) must be structurally wrapped in a `\`\`\`text … \`\`\`` fence
- * so the evidence is machine-verifiable. Bare or differently-fenced content is rejected.
+ * where:
+ *   - the opening line is exactly `\`\`\`text` followed immediately by a newline
+ *     (no content on the same line as the language tag), and
+ *   - the closing `\`\`\`` appears on its own line (not inline at the end of a content line).
+ * Bare, differently-fenced, or malformed-fence content is rejected (fail-closed).
  */
 function assertMandatoryFence(sectionName: string, content: string): void {
   const t = content.trim();
-  if (!t.startsWith('```text') || !t.endsWith('```')) {
+  if (!t.startsWith('```text\n') || !/\n```$/.test(t)) {
     throw new VaultSchemaError(
-      `section "${sectionName}" must be wrapped in a \`\`\`text ... \`\`\` fence; got bare/unfenced content`,
+      `section "${sectionName}" must be wrapped in a \`\`\`text ... \`\`\` fence ` +
+      `with the closing fence on its own line; got malformed/unfenced content`,
     );
   }
 }

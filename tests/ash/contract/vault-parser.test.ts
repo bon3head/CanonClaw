@@ -130,4 +130,60 @@ describe('parseVaultFile', () => {
     // Fence is stripped; inner content is returned.
     expect(v.tdd_proof).toBe('42 pass, 0 fail\nAll green.');
   });
+
+  // ── Round-2 fixes: strict fence boundary rules ─────────────────────────────
+
+  it('R2-FIX1a: throws VaultSchemaError when tdd_proof closing ``` is inline (same line as content)', () => {
+    // Malformed: closing backticks appear on the same line as the last content line.
+    // e.g. ```text\n42 pass ``` — the ``` does NOT appear on its own line.
+    const tddBody = '```text\n42 pass ```';
+    expect(() => parseVaultFile(buildVaultWithTddProof(tddBody)))
+      .toThrow(VaultSchemaError);
+  });
+
+  it('R2-FIX1b: throws VaultSchemaError when tdd_proof has no newline after the ```text tag (content on opening line)', () => {
+    // Malformed: content appears on the same line as the opening fence tag.
+    // e.g. ```text42 pass\n``` — no newline immediately after "text".
+    const tddBody = '```text42 pass\n```';
+    expect(() => parseVaultFile(buildVaultWithTddProof(tddBody)))
+      .toThrow(VaultSchemaError);
+  });
+
+  it('R2-FIX2: throws VaultSchemaError when Mandate section contains an unbalanced ``` fence marker', () => {
+    // An odd number of ``` markers in Mandate leaves the fence-tracker stuck in
+    // inFence=true, so a later mandatory section heading becomes invisible to
+    // requireSection and it throws "missing section". This is fail-closed behavior.
+    const unbalancedMandate = `${PAD}\n\`\`\`\nsome code that never closes`;
+    const vault = `---
+id: t7
+status: implemented
+last_verified: 2026-05-17T00:00:00Z
+verification_token: ${'c'.repeat(128)}
+---
+
+# Fact t7: Unbalanced fence fail-closed test.
+
+## Mandate
+${unbalancedMandate}
+
+## Pillar 1: TDD Proof
+\`\`\`text
+99 pass, 0 fail
+\`\`\`
+
+## Pillar 2: Adversarial Audit
+No regressions detected.
+
+## Pillar 3: Verification History
+2026-05-17 — initial verification.
+`;
+    expect(() => parseVaultFile(vault)).toThrow(VaultSchemaError);
+  });
+
+  it('R2-regression: valid fence with closing ``` on its own line still parses without error', () => {
+    // Regression guard: the tightened fence check must not break well-formed vaults.
+    const tddBody = '```text\n203 pass, 0 fail\nAll green.\n```';
+    const v = parseVaultFile(buildVaultWithTddProof(tddBody));
+    expect(v.tdd_proof).toBe('203 pass, 0 fail\nAll green.');
+  });
 });
