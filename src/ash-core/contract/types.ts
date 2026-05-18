@@ -16,7 +16,7 @@ export interface VaultFile {
   status: FactStatus;
   /** ISO-8601 timestamp of the last verification. */
   last_verified: string;
-  /** Hex Ed25519 signature over the canonical evidence digest. */
+  /** base64url Ed25519 signature over the canonical evidence digest. */
   verification_token: string;
   /** Verbatim label copied from the .facts ledger. */
   label: string;

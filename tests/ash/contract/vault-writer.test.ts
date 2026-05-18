@@ -135,4 +135,50 @@ describe('writeVaultFile', () => {
     const mdFiles = files.filter(f => f.endsWith('.md'));
     expect(mdFiles.length).toBe(0);
   });
+
+  // ── FIX 1: path-traversal guard on factId ─────────────────────────────────
+
+  it('throws VaultSchemaError and writes NOTHING when factId contains "../" (path traversal)', () => {
+    const input = makeInput({ factId: '../escape' });
+    expect(() => writeVaultFile(input, vaultDir)).toThrow(VaultSchemaError);
+
+    // No files of any kind must exist in the vault dir.
+    const files = readdirSync(vaultDir);
+    expect(files.length).toBe(0);
+  });
+
+  it('throws VaultSchemaError and writes NOTHING when factId contains a forward slash', () => {
+    const input = makeInput({ factId: 'bad/slash' });
+    expect(() => writeVaultFile(input, vaultDir)).toThrow(VaultSchemaError);
+
+    const files = readdirSync(vaultDir);
+    expect(files.length).toBe(0);
+  });
+
+  // ── FIX 2: interior fence corruption guard on tddProof ────────────────────
+
+  it('throws VaultSchemaError and writes NOTHING when tddProof contains a line starting with ```', () => {
+    // A bare ``` inside the proof would corrupt the fence-toggle in parseVaultFile,
+    // escaping is forbidden (Pillar 1 must be verbatim), so rejection is required.
+    const input = makeInput({ tddProof: '42 pass\n```\nmore output' });
+    expect(() => writeVaultFile(input, vaultDir)).toThrow(VaultSchemaError);
+
+    const files = readdirSync(vaultDir);
+    expect(files.length).toBe(0);
+  });
+
+  // ── FIX 1+2 regression: valid factId + clean tddProof still succeeds ──────
+
+  it('succeeds and roundtrips when factId is alphanumeric-dash-underscore and tddProof has no fence lines', () => {
+    const input = makeInput({ factId: 'k0c-valid_id', tddProof: '10 pass, 0 fail\nAll green.' });
+    const outPath = writeVaultFile(input, vaultDir);
+
+    expect(existsSync(outPath)).toBe(true);
+    expect(outPath).toBe(join(vaultDir, 'k0c-valid_id.md'));
+
+    const content = readFileSync(outPath, 'utf-8');
+    const parsed = parseVaultFile(content);
+    expect(parsed.id).toBe('k0c-valid_id');
+    expect(parsed.tdd_proof).toBe('10 pass, 0 fail\nAll green.');
+  });
 });

@@ -8,6 +8,7 @@
 import { writeFileSync, renameSync, unlinkSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseVaultFile } from './vault-parser';
+import { VaultSchemaError } from './types';
 import type { FactStatus } from './types';
 
 export interface VaultWriteInput {
@@ -48,6 +49,28 @@ export function writeVaultFile(input: VaultWriteInput, vaultDir: string): string
     status,
     lastVerified,
   } = input;
+
+  // FIX 1: Strict allowlist guard — must be BEFORE any path construction.
+  // factId is used as a filename stem; any character outside [a-zA-Z0-9_-] can
+  // introduce path traversal (e.g. "../evil", "../../etc/cron.d/x"). Fail-closed.
+  if (!/^[a-zA-Z0-9_-]+$/.test(factId)) {
+    throw new VaultSchemaError(
+      `writeVaultFile: factId contains illegal characters (must match [a-zA-Z0-9_-]+): "${factId}"`,
+    );
+  }
+
+  // FIX 2: Interior fence-corruption guard — must be BEFORE composition.
+  // tddProof is wrapped verbatim in a ```text … ``` fence (Pillar 1 VERBATIM
+  // requirement). If tddProof itself contains a line beginning with ``` (even
+  // indented), parseVaultFile's fence-toggle logic mis-detects the fence
+  // boundary, corrupting the vault. ESCAPING would violate Pillar 1's verbatim
+  // requirement, so the correct fail-closed action is REJECTION, not escaping.
+  if (/^[ \t]*```/m.test(tddProof)) {
+    throw new VaultSchemaError(
+      `writeVaultFile: tddProof contains a line beginning with a code-fence marker (\`\`\`), ` +
+      `which would corrupt the mandatory text-fence. Pillar 1 evidence must not contain bare fence lines.`,
+    );
+  }
 
   // Compose the markdown exactly to the schema parseVaultFile expects.
   const content =
