@@ -1,75 +1,64 @@
 # ASH Primer — Contract Enforcement Engine, Phase 1 Execution
 
 ## MISSION
-Executing the **Agentic Contract Enforcement Engine — Phase 1** plan via the
+Executing the **Agentic Contract Enforcement Engine — Phase 1** via the
 superpowers:subagent-driven-development skill (fan-out implementers + paired
-spec & code-quality reviewers, per user mandate).
+code-quality reviewers in equal number, per standing user mandate).
 
-- **Plan:** `docs/superpowers/plans/2026-05-17-contract-enforcement-phase1.md` (10 tasks)
-- **Spec:** `docs/superpowers/specs/2026-05-17-agentic-contract-enforcement-engine-design.md`
-- **Manual (authoritative):** `docs/docs/AGENTIC_CONTRACT_MANUAL.md`
+- **Authoritative brief:** `docs/perplexity-research/OUTPUT/ASH_CLAUDE_IMPLEMENTER_PROMPT.md`
+- **Authority doc:** `docs/perplexity-research/OUTPUT/ASH_MASTER_COMPENDIUM_v2.0.md`
+- **Truth filter (overrides Perplexity on conflict):** `docs/GEMINI_CLI_SECONDARY_COMPENDIUM.MD`
+- **Manual:** `docs/docs/AGENTIC_CONTRACT_MANUAL.md`
+- **Plan:** `docs/superpowers/plans/2026-05-17-contract-enforcement-phase1.md`
 - **Branch:** `stage3-hub-manager`. Commit allowed; **push DENIED** (global settings).
-- `docs/` is gitignored (global `~/.gitignore_global`) — plan/spec live on disk, uncommitted.
+- `docs/` is gitignored — plan/spec live on disk, uncommitted.
 
-## THE 3 PILLARS (fact promotion gate — see memory feedback-three-pillars)
-1. TDD Proof — watched RED→GREEN, verbatim `bun test` stdout.
-2. Adversarial Audit — Claude line-level code review + NLM theoretical/SOTA.
-3. Verification Token — Ed25519 sig over evidenceDigest, verified vs `loom.pub`.
-Facts = process-control guardrails, NOT production logic. Zero external deps.
+## THE 3 PILLARS (fact promotion gate)
+1. TDD Proof — watched RED→GREEN, verbatim `bun test` stdout, ```text fenced.
+2. Adversarial Audit — Claude line-level review + SOTA analysis (min 400 words).
+3. Verification Token — base64url Ed25519 sig over SHA-256(uint32BE-len-prefixed
+   factId‖audit), verified vs `loom.pub`. Vault file ≥1024 bytes. CPQ ≥ 0.95.
 
 ## COMMITS THIS PHASE (on stage3-hub-manager)
-- b929746 fix(audit): DagNode freeze (pre-Phase-1)
-- b3cace9 T1 types  | d63332f T1 doc polish
-- 1a9a884 T2 evidence | c7e2da5 T3 crypto | c114df0 T5 tdd-runner | 3862360 T6 vault-parser
+- b929746 DagNode freeze (pre-Phase-1)
+- b3cace9/d63332f T1 types | 1a9a884 T2 evidence | c7e2da5 T3 crypto
+- c114df0 T5 tdd-runner | 3862360 T6 vault-parser
+- Wave 1 fixes: 54bba2c+770fd64 (T3) | f8183e1 (T5) | eb6756c+8a95f85+04282ec (T6)
 
-## WAVE 1 STATUS — Tasks 1,2,3,5,6 implemented + committed; reviews done
-Scoped tests GREEN: 17/17 contract tests pass (types1+evidence3+crypto5+tdd-runner3+vault-parser5).
+## WAVE 1 — COMPLETE ✅ (all reviewed clean)
+T1,T2,T3,T5,T6 implemented + committed + code-quality reviewed APPROVED through
+all fix rounds. 40/40 scoped contract tests GREEN (crypto/tdd-runner/vault-parser/
+evidence/types). sentinel.test.ts (old stub) errors as expected — T9 rewrites it.
 
-| Task | File | Spec review | Code-quality review | Outstanding fix |
-|---|---|---|---|---|
-| T1 types | contract/types.ts | OK | issues addressed (d63332f) | none — DONE |
-| T2 evidence | contract/evidence.ts | OK | APPROVED | optional: ambiguity-test comment, pinned-vector test |
-| T3 crypto | contract/crypto.ts | OK | APPROVED w/ fix | **signDigest must validate digestHex is even-length hex** (Important) |
-| T5 tdd-runner | contract/tdd-runner.ts | OK | CHANGES REQUESTED | **I-1 unclosed quote -> throw/report (silent malformed token); I-2 capture stderr into TddResult** |
-| T6 vault-parser | contract/vault-parser.ts | mostly | CHANGES REQUESTED | **C1 CRITICAL: a `## ` line inside the ```text TDD fence corrupts tdd_proof silently — make requireSection fence-aware OR throw VaultSchemaError if tdd_proof is a bare fence fragment; add a test. I3: enforce ```text fence is mandatory** |
+## WAVE 2 — IN PROGRESS (T4,T7,T9 disjoint files, parallel-safe)
+- **T4** `contract/loom-key.ts` + `scripts/contract-keygen.ts` + `.gitignore` —
+  Ed25519 Loom keypair. Priv `~/.ash/loom.key` (0600, AES-256-CBC, passphrase).
+  Pub `src/ash-core/contract/loom.pub` (PEM, committed). depends T3 ✓
+- **T7** `contract/vault-writer.ts` — atomic pre-validated vault writes. depends T6 ✓
+- **T9** `contract/sentinel.ts` + rewrite `tests/ash/contract/sentinel.test.ts` —
+  passive gate: revert @implemented→@spec when vault invalid. depends T6 ✓
 
-## IMMEDIATE NEXT ACTIONS (resume here)
-1. **Dispatch fix subagents** for T3, T5, T6 (reuse implementer agents via SendMessage):
-   - T3 implementer `a93f0dc7e040a1a63` — add digestHex hex-validation guard to signDigest + a test.
-   - T5 implementer `aa335aae14593c839` — fix I-1 (unclosed quote) + I-2 (stderr capture; add `stderr` to TddResult) + edge-case tests.
-   - T6 implementer `a45f3880a85e90e7b` — fix C1 (fence-aware section extraction / bare-fence guard) + I3 + add `## `-in-fence test.
-   Each fix: commit, then RE-REVIEW with the same code-quality reviewer.
-2. After T3/T5/T6 re-reviewed clean -> **Wave 2** (fan out, all deps now met):
-   - **T4** loom-key.ts + scripts/contract-keygen.ts + .gitignore (`.contract/`) — depends T3. Includes one-time real keygen: `ASH_LOOM_PASSPHRASE="$(openssl rand -hex 16)" bun scripts/contract-keygen.ts` -> commits `src/ash-core/contract/loom.pub`.
-   - **T7** vault-writer.ts — depends T6.
-   - **T9** sentinel.ts + rewrite tests/ash/contract/sentinel.test.ts — depends T6.
-   (T4, T7, T9 are disjoint files -> safe to parallelize.)
-3. **T8** supervisor.ts (signEvidence + authorizePromotion) — depends T2,3,4,6. After Wave 2.
-4. **T10** engine-roundtrip.test.ts + full `bun test tests/ash` must be GREEN (203 prior + new).
-5. Final code-review subagent over the whole Phase 1 implementation.
+## REMAINING
+- **T8** `contract/supervisor.ts` — Loom Supervisor: real signEvidence +
+  authorizePromotion (Ed25519 verify, CPQ≥0.95). depends T2,3,4,6. After Wave 2.
+- **T10** `engine-roundtrip.test.ts` + full `bun test tests/ash` GREEN (≥220 pass).
+- **8 vault files** in `docs/facts-vault/contract-*.md`, all parseVaultFile-valid:
+  contract-crypto-digest-validation, contract-tdd-runner-stderr-capture,
+  contract-vault-parser-fence-aware, contract-loom-key-generation,
+  contract-vault-writer-atomic, contract-sentinel-passive-gate,
+  contract-supervisor-authorise, contract-engine-roundtrip.
+- Final whole-implementation code review.
 
 ## EXECUTION RULES
-- Fan out implementers for disjoint-file tasks; parallel implementers DO NOT run git
-  (controller commits sequentially to avoid index-lock races). Reviewers are read-only -> fully parallel.
-- Every subagent prompt MUST include: the 3 Pillars, contract context, and skill invocation
-  (implementers invoke superpowers:test-driven-development; strict RED->GREEN).
-- Each implementer runs ONLY its scoped test, never the full suite (mid-wave the suite is
-  intentionally broken until T9 rewrites the old sentinel.test.ts).
-- Reviewer found issues -> same implementer fixes -> re-review until clean. No skipping.
+- Fan out implementers for disjoint-file tasks; they DO NOT run git (controller
+  commits sequentially). Reviewers read-only → fully parallel. Equal #reviewers.
+- Every subagent prompt MUST carry: 3 Pillars, contract context, skill invocation
+  (implementers invoke superpowers:test-driven-development; strict RED→GREEN).
+- Each implementer runs ONLY its scoped test mid-wave (full suite broken until T9).
+- Reviewer issues → same/fresh implementer fixes → re-review until clean.
+- Drill: implementers → equal code reviewers → adversarial self-review →
+  fact-checking → verification-before-completion before any completion claim.
 
-## SUBAGENT IDS (SendMessage to continue with context)
-Implementers: T1 a3d4bb1c4f8d3e4c0 | T2 af999f90d456d2619 | T3 a93f0dc7e040a1a63 |
-T5 aa335aae14593c839 | T6 a45f3880a85e90e7b
-Reviewers: T2spec ace3d50690bd793f9 / T2qual a2e42c0afadc570a9 |
-T3spec a1701159163fe9d2d / T3qual a365aff6a543438d6 |
-T5spec ae359b8348e9be787 / T5qual a9340eec955fe2a81 |
-T6spec ab9967640c2e83cfa / T6qual a2bddb546a681ff00
-
-## CONTRACT-CODE FACTS (verified earlier this session)
-- Contract enforcement was STUBBED before this work: old supervisor.ts checked a hex string,
-  never crypto-verified; vault empty (dummy.md only); 86 facts @implemented with NO vault evidence.
-- Phase 1 builds the real engine. Phase 2 = legacy 86-fact fail-closed audit (separate plan).
-  Phase 3 = Sentinel auto-revert teeth + CI promotion wiring.
-- cdm & afo were downgraded @spec correctly (committed); nls & zrs remain @spec stubs.
-- evidenceDigest uses length-prefixed encoding (uint32BE) — anti field-ambiguity.
-- Loom key: `~/.ash/loom.key` (outside repo, 0600, passphrase-encrypted); `loom.pub` committed.
+## PHASE 3 GAPS — log `// TODO(phase3): gap-N`, do NOT implement
+gap-1 zrs JIT dead-store; gap-2 nls bwrap; gap-3 BBS verifySelective stub;
+gap-4 A-JWT claims; gap-8 DWM POPCOUNT O(d); gap-14 A-MemGuard; gap-15 QUESTION decay.
