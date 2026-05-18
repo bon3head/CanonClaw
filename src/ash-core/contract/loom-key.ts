@@ -9,6 +9,8 @@
  *   src/ash-core/contract/loom.pub.
  *
  * Zero external dependencies — only node:* builtins.
+ * The default public-key path is resolved via `new URL(import.meta.url)`,
+ * which is portable across both Bun and Node runtimes (no Bun-specific APIs).
  */
 import {
   generateKeyPairSync,
@@ -92,17 +94,21 @@ export function loadLoomKey(passphrase: string, keyPath?: string): KeyObject {
  * @param pubPath  - Path to the SPKI PEM file.
  *                   Defaults to src/ash-core/contract/loom.pub,
  *                   resolved relative to this module so it works regardless
- *                   of the working directory.
+ *                   of the working directory.  The default resolution uses
+ *                   `new URL('./loom.pub', import.meta.url)`, which is
+ *                   portable under both Bun and Node (no Bun-specific APIs).
  */
 export function loadLoomPub(pubPath?: string): KeyObject {
-  // Default path is co-located with this module: src/ash-core/contract/loom.pub
-  const resolvedPath = pubPath ?? join(import.meta.dir, 'loom.pub');
+  // Default path is co-located with this module: src/ash-core/contract/loom.pub.
+  // new URL('./loom.pub', import.meta.url) is runtime-portable (Bun + Node).
+  const resolvedPath = pubPath ?? new URL('./loom.pub', import.meta.url);
   let pem: Buffer;
   try {
     pem = readFileSync(resolvedPath);
   } catch (cause) {
+    const displayPath = resolvedPath instanceof URL ? resolvedPath.pathname : resolvedPath;
     throw new Error(
-      `loadLoomPub: cannot read Loom public key at "${resolvedPath}": ${String(cause)}`,
+      `loadLoomPub: cannot read Loom public key at "${displayPath}": ${String(cause)}`,
       { cause },
     );
   }

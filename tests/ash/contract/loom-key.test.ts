@@ -114,3 +114,36 @@ describe('loadLoomPub', () => {
     expect(pubKey.type).toBe('public');
   });
 });
+
+// ---------------------------------------------------------------------------
+// FIX 1 behavioral lock — exclusive-create flag (wx) prevents clobber
+//
+// Documents the mechanism chosen for the TOCTOU fix in contract-keygen.ts:
+// writeFileSync(path, data, { flag: 'wx' }) maps to O_WRONLY|O_CREAT|O_EXCL,
+// which the kernel rejects atomically if the file already exists.
+// ---------------------------------------------------------------------------
+
+describe('exclusive-create flag (wx) behavioural lock', () => {
+  it('throws EEXIST when wx flag is used on a pre-existing file', () => {
+    const tmpDir = makeTempDir();
+    const existingPath = join(tmpDir, 'loom.key');
+
+    // Pre-create the file (simulates an already-bootstrapped Loom identity).
+    writeFileSync(existingPath, 'original-content', { mode: 0o600 });
+
+    // The kernel must atomically refuse to overwrite via O_EXCL.
+    expect(() =>
+      writeFileSync(existingPath, 'new-content', { flag: 'wx' }),
+    ).toThrow(/EEXIST/);
+  });
+
+  it('succeeds with wx flag when the file does not exist', () => {
+    const tmpDir = makeTempDir();
+    const newPath = join(tmpDir, 'loom-new.key');
+
+    // Must not throw — first creation is always allowed.
+    expect(() =>
+      writeFileSync(newPath, 'new-content', { flag: 'wx', mode: 0o600 }),
+    ).not.toThrow();
+  });
+});
