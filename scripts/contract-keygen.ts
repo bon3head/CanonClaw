@@ -13,10 +13,10 @@
  *
  * DO NOT run during tests — the controller invokes this exactly once.
  */
-import { mkdirSync, writeFileSync, chmodSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, chmodSync } from 'node:fs';
+import { createHash, createPublicKey } from 'node:crypto';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { createHash } from 'node:crypto';
 
 import { generateLoomKeyPair } from '../src/ash-core/contract/loom-key';
 
@@ -41,17 +41,6 @@ const privKeyPath = join(ashDir, 'loom.key');
 const pubKeyPath  = join(import.meta.dir, '..', 'src', 'ash-core', 'contract', 'loom.pub');
 
 // ---------------------------------------------------------------------------
-// Fail-closed: refuse to clobber an existing Loom identity
-// ---------------------------------------------------------------------------
-if (existsSync(privKeyPath)) {
-  throw new Error(
-    `contract-keygen: ${privKeyPath} already exists. ` +
-    'Refusing to overwrite an existing Loom identity (fail-closed). ' +
-    'Remove it manually if you intentionally want to rotate the Loom key.',
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Generate keypair
 // ---------------------------------------------------------------------------
 const { publicKeyPem, privateKeyPem } = generateLoomKeyPair(passphrase);
@@ -60,7 +49,22 @@ const { publicKeyPem, privateKeyPem } = generateLoomKeyPair(passphrase);
 // Write private key — outside repo, mode 0600
 // ---------------------------------------------------------------------------
 mkdirSync(ashDir, { recursive: true });
-writeFileSync(privKeyPath, privateKeyPem, { mode: 0o600 });
+// Fail-closed TOCTOU-safe write: flag 'wx' maps to O_WRONLY|O_CREAT|O_EXCL —
+// the kernel atomically refuses to clobber an existing file (EEXIST).
+// A separate existsSync pre-check would introduce a TOCTOU race; this
+// eliminates the window entirely.
+try {
+  writeFileSync(privKeyPath, privateKeyPem, { mode: 0o600, flag: 'wx' });
+} catch (err: unknown) {
+  const code = (err as NodeJS.ErrnoException).code;
+  if (code === 'EEXIST') {
+    throw new Error(
+      `contract-keygen: refusing to overwrite existing ${privKeyPath} — ` +
+      'a Loom identity already exists. Remove it manually to rotate the key.',
+    );
+  }
+  throw err;
+}
 // Belt-and-suspenders: set mode explicitly in case umask interfered.
 chmodSync(privKeyPath, 0o600);
 
@@ -72,8 +76,11 @@ writeFileSync(pubKeyPath, publicKeyPem);
 // ---------------------------------------------------------------------------
 // Summary log (no passphrase, no private key)
 // ---------------------------------------------------------------------------
+// Standard key fingerprint: hash the DER-encoded SPKI bytes, not the PEM
+// string (PEM includes headers and base64 framing, not the raw key material).
+const der = createPublicKey(publicKeyPem).export({ type: 'spki', format: 'der' });
 const fingerprint = createHash('sha256')
-  .update(publicKeyPem)
+  .update(der)
   .digest('hex')
   .slice(0, 16);
 
