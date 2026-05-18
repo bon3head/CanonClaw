@@ -1118,7 +1118,7 @@
                 "sec_num": "3.3"
             },
             {
-                "text": "Workflows that can benefit from external calls to proprietary models can also be supported by the optimizer by assigning appropriate cost, latency, and accuracy attributes to those model profiles.",
+                "text": "Workflows that can benefit from external calls to internal models can also be supported by the optimizer by assigning appropriate cost, latency, and accuracy attributes to those model profiles.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],

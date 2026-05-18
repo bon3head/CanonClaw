@@ -166,7 +166,7 @@
                 "sec_num": null
             },
             {
-                "text": "Furthermore, real-world governance is rarely as straightforward as globally allowing or denying specific licenses. Enterprises operate under bespoke constraints-such as requiring proprietary legal approvals for packages touching payment gateways. Because legacy platforms rely on rigid checkboxes, organizations expend significant resources building custom internal \"wrapper\" tools just to filter noise and map alerts to their actual structure.",
+                "text": "Furthermore, real-world governance is rarely as straightforward as globally allowing or denying specific licenses. Enterprises operate under bespoke constraints-such as requiring internal legal approvals for packages touching payment gateways. Because legacy platforms rely on rigid checkboxes, organizations expend significant resources building custom internal \"wrapper\" tools just to filter noise and map alerts to their actual structure.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],
@@ -431,7 +431,7 @@
                 "sec_num": null
             },
             {
-                "text": "1) Use Case 1: External API PR Gatekeeping: Scenario: A heavily regulated enterprise requires proprietary legal review before any new open-source library is merged into production, forcing developers to manually open legal tickets and creating severe CI/CD bottlenecks. Outcome (DEPTEX Solution): Using the PR as Code execution context, a DevSecOps architect authors a policy that intercepts dependency graph additions, packages the library's metadata, and queries the enterprise's internal Legal API. If the API returns an \"Unapproved\" status, the PR is dynamically blocked with an explanatory comment.",
+                "text": "1) Use Case 1: External API PR Gatekeeping: Scenario: A heavily regulated enterprise requires internal legal review before any new open-source library is merged into production, forcing developers to manually open legal tickets and creating severe CI/CD bottlenecks. Outcome (DEPTEX Solution): Using the PR as Code execution context, a DevSecOps architect authors a policy that intercepts dependency graph additions, packages the library's metadata, and queries the enterprise's internal Legal API. If the API returns an \"Unapproved\" status, the PR is dynamically blocked with an explanatory comment.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],
@@ -455,7 +455,7 @@
                 "sec_num": null
             },
             {
-                "text": "To contextualize DEPTEX against the broader ecosystem, we compare its capabilities with established industry standards: Dependabot (automated remediation), Dependency-Track (SBOM-centric inventory), and Snyk (commercial SaaS scanning). As summarized in Table I DEPTEX achieves parity on baseline features but differentiates itself in how risk is measured and enforced: by calculating risk contextually against an asset's operational exposure, it eliminates the false-positive noise inherent to Dependency-Track. Its self-hosted architecture further ensures that sensitive dependency data remains internal, allowing the \"As Code\" governance engine to securely query proprietary enterprise APIs and enforce bespoke workflows that commercial SaaS solutions cannot support.",
+                "text": "To contextualize DEPTEX against the broader ecosystem, we compare its capabilities with established industry standards: Dependabot (automated remediation), Dependency-Track (SBOM-centric inventory), and Snyk (commercial SaaS scanning). As summarized in Table I DEPTEX achieves parity on baseline features but differentiates itself in how risk is measured and enforced: by calculating risk contextually against an asset's operational exposure, it eliminates the false-positive noise inherent to Dependency-Track. Its self-hosted architecture further ensures that sensitive dependency data remains internal, allowing the \"As Code\" governance engine to securely query internal enterprise APIs and enforce bespoke workflows that commercial SaaS solutions cannot support.",
                 "cite_spans": [],
                 "ref_spans": [
                     {

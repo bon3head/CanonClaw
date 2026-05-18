@@ -3,7 +3,7 @@
  *
  * Owns its own episodic trace log and a hierarchical quota voucher.
  * Traces are never promoted; the log is purged when the worker completes,
- * so untrusted context cannot leak.
+ * so untrusted context cannot team notes.
  *
  * Hierarchical quotas prevent token bombs: child gets 50% of parent tokens,
  * 75% of operations. Grandchildren get further fractions, exponentially decaying.

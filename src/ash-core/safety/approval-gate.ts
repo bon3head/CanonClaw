@@ -1,6 +1,13 @@
 /**
  * HITL Approval Gate (MASTER_SPEC §2.4).
- *
+ * 
+ * @todo This approval gate is flawed because it does not prevent the agent from
+ * using other syscalls to perform the same actions that are being blocked.
+ * LINE 26: if (isShellAction(finalReq.actionClass) && containsHeredoc(finalReq.payload)) {
+ *  throw new SafetyError("heredoc expansion is forbidden in shell payloads");
+ * }
+ * This check is not sufficient to prevent the agent from using other syscalls to perform the same actions that are being blocked.
+ * Claims of full implementation of this functionality are false.
  * The operator approves an ActionRequest; the gate binds it with an HMAC
  * digest and a one-time ticket. At dispatch the final request is re-bound and
  * compared in constant time — any drift, replay, or heredoc is rejected.

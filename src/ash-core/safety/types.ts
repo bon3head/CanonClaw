@@ -1,4 +1,13 @@
-/** SHA-256 Payload Binding types (MASTER_SPEC §2.4). */
+/** SHA-256 Payload Binding types (MASTER_SPEC §2.4). 
+ * 
+ * @todo This is not the best way to do this.
+ * We should be using a more robust method of verifying the payload binding.
+ * For example, we could use real libraries, zero dependency, well tested cryptography libraries.
+ * Using RSA is a good candidate for this as it is a well tested and well documented cryptography algorithm.
+ * But there are others such as ECDSA.
+ * 
+ * 
+*/
 
 export interface ActionRequest {
   /** The action class, e.g. "shell.exec" or "file.write". */

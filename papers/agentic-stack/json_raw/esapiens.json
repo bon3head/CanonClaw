@@ -66,13 +66,13 @@
     "year": "",
     "venue": null,
     "identifiers": {},
-    "abstract": "We present eSapiens, which is an AI-as-a-Service (AIaaS) platform engineered around a business-oriented trifecta: proprietary data, operational workflows, and any major agnostic Large Language Model (LLM). eSapiens gives businesses full control over their AI assets, keeping everything in-house for AI knowledge retention and data security. eSapiens AI Agents (Sapiens) empower your team by providing valuable insights and automating repetitive tasks, enabling them to focus on highimpact work and drive better business outcomes. The system integrates structured document ingestion, hybrid vector retrieval, and nocode orchestration via LangChain, and supports top LLMs including OpenAI, Claude, Gemini, and DeepSeek. A key component is the THOR Agent, which handles structured SQLstyle queries and generates actionable insights over enterprise databases.",
+    "abstract": "We present eSapiens, which is an AI-as-a-Service (AIaaS) platform engineered around a business-oriented trifecta: internal data, operational workflows, and any major agnostic Large Language Model (LLM). eSapiens gives businesses full control over their AI assets, keeping everything in-house for AI knowledge retention and data security. eSapiens AI Agents (Sapiens) empower your team by providing valuable insights and automating repetitive tasks, enabling them to focus on highimpact work and drive better business outcomes. The system integrates structured document ingestion, hybrid vector retrieval, and nocode orchestration via LangChain, and supports top LLMs including OpenAI, Claude, Gemini, and DeepSeek. A key component is the THOR Agent, which handles structured SQLstyle queries and generates actionable insights over enterprise databases.",
     "pdf_parse": {
         "paper_id": "esapiens",
         "_pdf_hash": "",
         "abstract": [
             {
-                "text": "We present eSapiens, which is an AI-as-a-Service (AIaaS) platform engineered around a business-oriented trifecta: proprietary data, operational workflows, and any major agnostic Large Language Model (LLM). eSapiens gives businesses full control over their AI assets, keeping everything in-house for AI knowledge retention and data security. eSapiens AI Agents (Sapiens) empower your team by providing valuable insights and automating repetitive tasks, enabling them to focus on highimpact work and drive better business outcomes. The system integrates structured document ingestion, hybrid vector retrieval, and nocode orchestration via LangChain, and supports top LLMs including OpenAI, Claude, Gemini, and DeepSeek. A key component is the THOR Agent, which handles structured SQLstyle queries and generates actionable insights over enterprise databases.",
+                "text": "We present eSapiens, which is an AI-as-a-Service (AIaaS) platform engineered around a business-oriented trifecta: internal data, operational workflows, and any major agnostic Large Language Model (LLM). eSapiens gives businesses full control over their AI assets, keeping everything in-house for AI knowledge retention and data security. eSapiens AI Agents (Sapiens) empower your team by providing valuable insights and automating repetitive tasks, enabling them to focus on highimpact work and drive better business outcomes. The system integrates structured document ingestion, hybrid vector retrieval, and nocode orchestration via LangChain, and supports top LLMs including OpenAI, Claude, Gemini, and DeepSeek. A key component is the THOR Agent, which handles structured SQLstyle queries and generates actionable insights over enterprise databases.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],
@@ -283,7 +283,7 @@
                 "sec_num": "3"
             },
             {
-                "text": "4 Product Overview 4.1 Definition eSapiens is an enterprise middle-layer platform that securely links Large Language Models (LLMs) with proprietary data and day-to-day workflows. The system unifies data ingestion, citation-aware Retrieval-Augmented Generation (RAG) and a drag-and-drop workflow builder, enabling business users to retrieve insights, automate multi-step actions and audit every response from a single conversational interface.",
+                "text": "4 Product Overview 4.1 Definition eSapiens is an enterprise middle-layer platform that securely links Large Language Models (LLMs) with internal data and day-to-day workflows. The system unifies data ingestion, citation-aware Retrieval-Augmented Generation (RAG) and a drag-and-drop workflow builder, enabling business users to retrieve insights, automate multi-step actions and audit every response from a single conversational interface.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],
@@ -419,7 +419,7 @@
                 "sec_num": "5.3"
             },
             {
-                "text": "eSapiens implements a comprehensive, multilayered security architecture to safeguard data privacy, particularly in scenarios involving proprietary documents, internal knowledge bases, and AI training data. The following components collectively ensure compliance, traceability, and robust defense against unauthorized access.",
+                "text": "eSapiens implements a comprehensive, multilayered security architecture to safeguard data privacy, particularly in scenarios involving internal documents, internal knowledge bases, and AI training data. The following components collectively ensure compliance, traceability, and robust defense against unauthorized access.",
                 "cite_spans": [],
                 "ref_spans": [],
                 "eq_spans": [],

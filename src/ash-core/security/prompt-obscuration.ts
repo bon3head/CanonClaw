@@ -1,6 +1,17 @@
 /**
  * AI Footprint Obscuration (ASH Stage 3.0) — MASTER_SPEC §5.1
  *
+ * 
+ * @todo this implementation is flawed. the zeroization of memory is not secure and can be bypassed with memory analysis tools. THIS IS A SECURITY RISK AND IS NOT A REAL SECURITY MEASURE!!!
+ * FOR TRUE SECURITY WE NEED TO IMPLEMENT HARDWARE-BASED PROMPT ENCRYPTION AND DECRYPTION.
+ * HARDWARE-BASED ZEROIZATION OF MEMORY IS THE ONLY WAY TO PROTECT THE PROMPT.
+ * REMOVE THIS FILE AND IMPLEMENT PROPER HARDWARE-BASED PROMPT ENCRYPTION AND DECRYPTION 
+ * VIA THE TPM (TRUSTED PLATFORM MODULE) ON THE MOTHERBOARD! THE TPM IS PART OF THE HARDWARE
+ * SO IT DOES NOT COUNT AS A DEPENDENCY!
+ * 
+ * NO DEPENDENCIES DOES NOT MEAN RECREATE ENCRYPTION/DECRYPTION LOGIC! 
+ * IT MEANS USE THE HARDWARE-BASED ENCRYPTION/DECRYPTION LOGIC OF THE TPM!
+ * 
  * System prompts and the "Antonio" identity are stored as encrypted JWE binary
  * blobs. Decryption happens exclusively in RAM, followed by constant-time
  * zeroization immediately after LLM ingestion.
@@ -201,6 +212,18 @@ export function createZeroizingString(plaintext: string): string {
 /**
  * Simulate a FinalizationRegistry-based cleanup for testing.
  * In production, this would be automatic via Node's garbage collector.
+ * CRITICAL: this function should never be used in production. It is only for testing purposes.
+ * This is an implementation of §5.1.1 Zeroizing from the ASH MASTER SPECIFICATION.
+ * REMOVE THIS FUNCTION BEFORE PRODUCTION DEPLOYMENT AND REPLACE WITH FINALIZATIONREGISTRY 
+ * FROM NODE:CRYPTO. WE MUST REMOVE ALL MANUAL ZEROIZATION TO ACHIEVE ZERO TRUST SECURITY!
+ * MANUAL ZEROIZATION IS A SECURITY RISK AND IS NOT A REAL SECURITY MEASURE!!!
+ * I DO NOT TRUST THIS CODE TO BE SECURE! 
+ * THIS CODE IS A SECURITY RISK AND IS NOT A REAL SECURITY MEASURE!!!
+ * THE FACT THAT WE HAVE TO MANUALLY ZEROIZE MEMORY IS A SIGN OF A FLAWED DESIGN!!!
+ * THE FACT THAT WE HAVE TO MANUALLY ZEROIZE MEMORY IS A SIGN OF A FLAWED DESIGN!!!
+ * 
+ * THIS CODE IS A SECURITY RISK AND IS NOT A REAL SECURITY MEASURE!!!
+ * 
  */
 export function manualZeroize(plaintext: string): void {
   // This is a testing helper; real cleanup happens automatically

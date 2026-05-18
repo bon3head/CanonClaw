@@ -1,6 +1,18 @@
 /**
  * Network Namespace Isolation (MASTER_SPEC §4.1).
  *
+ * @todo This network isolation is flawed. 
+ * The network: "none" mode is not sufficient to prevent side-channel exfiltration of JWE tokens or semantic memory artifacts to external C2 nodes. 
+ * We need to implement a more robust network isolation mechanism.
+ * 
+ * @todo The isWithin function is flawed. 
+ * The `+ "/"` guard defeats the prefix pitfall: `/sandbox-evil` is NOT within `/sandbox`. THIS IS WRONG!
+ * THE FIX IS TO USE A MORE ROBUST PATH CHECKING METHOD. 
+ * FOR EXAMPLE, WE CAN USE A REGULAR EXPRESSION TO CHECK IF THE PATH IS WITHIN THE ROOT. 
+ * THE REGULAR EXPRESSION SHOULD BE: /sandbox(/.*)?
+ * 
+ * 
+ * 
  * Pure network-namespace isolation using Docker's `network: "none"` mode
  * to prevent side-channel exfiltration of JWE tokens or semantic memory
  * artifacts to external C2 nodes. Zero outbound routes are created; only
