@@ -6,10 +6,17 @@
  */
 import { spawnSync } from 'node:child_process';
 
+/** Thrown by tokenize() when a command string contains an unclosed quote. */
+export class TddParseError extends Error {
+  constructor(message: string) { super(message); this.name = 'TddParseError'; }
+}
+
 export interface TddResult {
   command: string;
   exitCode: number;
   stdout: string;
+  /** Full stderr from the test process; empty string '', never undefined, when none. */
+  stderr: string;
   passed: boolean;
 }
 
@@ -36,6 +43,11 @@ function tokenize(cmd: string): string[] {
     }
   }
   if (current.length > 0) tokens.push(current);
+  if (inDouble || inSingle) {
+    throw new TddParseError(
+      `unclosed ${inDouble ? 'double' : 'single'} quote in command: "${cmd.slice(0, 80)}"`
+    );
+  }
   return tokens;
 }
 
@@ -58,6 +70,7 @@ export function runTdd(command: string): TddResult {
     command,
     exitCode,
     stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
     passed: exitCode === 0,
   };
 }
