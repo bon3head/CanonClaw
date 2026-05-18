@@ -779,3 +779,6 @@
 - label: the verbatim-ported bashParser produces tree-sitter-identical ASTs for every curated well-formed corpus input (excluding 3 documented grammar-version-drift entries, see corpus/known-drift.md), including correct UTF-8 byte offsets on multibyte input
   command: bun test tests/ash/safety/bash-parser/corpus-conformance.test.ts
   tags: [implemented, safety, bash-parser]
+- label: the verbatim-ported bashParser is adversarially robust — it survives all ~2900 corpus inputs (incl. ~2800 malformed fuzz strings) fail-closed, returning a TsNode tree or null, never throwing and never running away on time
+  command: bun test tests/ash/safety/bash-parser/fuzz-robustness.test.ts
+  tags: [implemented, safety, bash-parser]
