@@ -35,4 +35,28 @@ describe('contract crypto', () => {
     expect(constantTimeEqual('abc123', 'abc124')).toBe(false);
     expect(constantTimeEqual('abc', 'abcdef')).toBe(false);
   });
+
+  // --- digestHex validation (T3 fix) ---
+
+  it('signDigest throws TypeError on odd-length hex string', () => {
+    const { privateKey } = generateEd25519KeyPair();
+    expect(() => signDigest('abc', privateKey)).toThrow(TypeError);
+  });
+
+  it('signDigest throws TypeError on non-hex characters', () => {
+    const { privateKey } = generateEd25519KeyPair();
+    expect(() => signDigest('xyz0', privateKey)).toThrow(TypeError);
+  });
+
+  it('signDigest throws TypeError on empty string', () => {
+    const { privateKey } = generateEd25519KeyPair();
+    expect(() => signDigest('', privateKey)).toThrow(TypeError);
+  });
+
+  it('signDigest returns a hex string for a valid 64-char lowercase hex digest', () => {
+    const { privateKey } = generateEd25519KeyPair();
+    const result = signDigest(DIGEST, privateKey);
+    expect(typeof result).toBe('string');
+    expect(result).toMatch(/^[a-f0-9]{128}$/);
+  });
 });

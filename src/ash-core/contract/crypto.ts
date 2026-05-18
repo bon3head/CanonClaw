@@ -6,6 +6,14 @@ import { sign, verify, timingSafeEqual, type KeyObject } from 'node:crypto';
 
 /** Sign a hex evidence digest with the Loom Ed25519 private key. Returns hex. */
 export function signDigest(digestHex: string, privateKey: KeyObject): string {
+  // Fail-closed: reject empty, odd-length, or non-hex input before Buffer.from
+  // silently truncates it and produces a wrong signature without error.
+  if (!/^[0-9a-f]+$/i.test(digestHex) || digestHex.length % 2 !== 0) {
+    throw new TypeError(
+      `signDigest: digestHex must be even-length hex string, ` +
+      `got length=${digestHex.length}, prefix="${digestHex.slice(0, 32)}"`,
+    );
+  }
   const sig = sign(null, Buffer.from(digestHex, 'hex'), privateKey);
   return sig.toString('hex');
 }
