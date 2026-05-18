@@ -186,4 +186,29 @@ No regressions detected.
     const v = parseVaultFile(buildVaultWithTddProof(tddBody));
     expect(v.tdd_proof).toBe('203 pass, 0 fail\nAll green.');
   });
+
+  // ── Round-3 fixes: empty fence rejection + CRLF normalization ─────────────
+
+  it('R3-FIX1: throws VaultSchemaError when tdd_proof fence body is empty', () => {
+    // An empty ```text\n``` fence has no TDD evidence and must be rejected.
+    // The bug: strip pipeline yields "```" (closing marker leaks) instead of throwing.
+    const tddBody = '```text\n```';
+    expect(() => parseVaultFile(buildVaultWithTddProof(tddBody)))
+      .toThrow(VaultSchemaError);
+  });
+
+  it('R3-FIX2: parses a structurally valid vault authored with CRLF line endings', () => {
+    // Windows-authored vault files use \r\n; the parser must normalize before
+    // validation so assertMandatoryFence and all other checks still pass.
+    const crlfVault = VALID.replace(/\n/g, '\r\n');
+    const v = parseVaultFile(crlfVault);
+    expect(v.tdd_proof).toBe('203 pass, 0 fail');
+  });
+
+  it('R3-regression: valid LF vault with non-empty fenced tdd_proof still parses without error', () => {
+    // Regression guard: R3 fixes must not break the existing LF happy path.
+    const tddBody = '```text\n99 pass, 0 fail\nSuite complete.\n```';
+    const v = parseVaultFile(buildVaultWithTddProof(tddBody));
+    expect(v.tdd_proof).toBe('99 pass, 0 fail\nSuite complete.');
+  });
 });
