@@ -6,9 +6,10 @@ import { sign, verify, timingSafeEqual, type KeyObject } from 'node:crypto';
 
 /** Sign a hex evidence digest with the Loom Ed25519 private key. Returns hex. */
 export function signDigest(digestHex: string, privateKey: KeyObject): string {
-  // Fail-closed: reject empty, odd-length, or non-hex input before Buffer.from
-  // silently truncates it and produces a wrong signature without error.
-  if (!/^[0-9a-f]+$/i.test(digestHex) || digestHex.length % 2 !== 0) {
+  // Fail-closed: explicitly reject empty, odd-length, or non-hex input before
+  // Buffer.from silently truncates it and produces a wrong signature without error.
+  // The empty-string check is explicit (not accidentally covered by regex `+`).
+  if (digestHex.length === 0 || !/^[0-9a-f]+$/i.test(digestHex) || digestHex.length % 2 !== 0) {
     throw new TypeError(
       `signDigest: digestHex must be even-length hex string, ` +
       `got length=${digestHex.length}, prefix="${digestHex.slice(0, 32)}"`,
@@ -18,12 +19,23 @@ export function signDigest(digestHex: string, privateKey: KeyObject): string {
   return sig.toString('hex');
 }
 
-/** Verify a hex signature over a hex digest against an Ed25519 public key. */
+/**
+ * Verify a hex signature over a hex digest against an Ed25519 public key.
+ *
+ * Asymmetry note: signDigest THROWS on bad digestHex (write-path, fail-closed).
+ * verifyDigest returns FALSE on bad digestHex (predicate, must never throw).
+ * Both paths reject invalid input explicitly — the difference is the error mode.
+ */
 export function verifyDigest(
   digestHex: string,
   signatureHex: string,
   publicKey: KeyObject,
 ): boolean {
+  // Explicitly reject empty, odd-length, or non-hex digestHex rather than letting
+  // Buffer.from silently truncate it into an accidentally-wrong byte sequence.
+  if (digestHex.length === 0 || !/^[0-9a-f]+$/i.test(digestHex) || digestHex.length % 2 !== 0) {
+    return false;
+  }
   let sigBuf: Buffer;
   let digestBuf: Buffer;
   try {
