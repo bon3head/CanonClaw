@@ -24,14 +24,14 @@ security-relevant structure.
 
 ---
 
-## Progress: 2.5 of 6 tasks complete
+## Progress: 3.5 of 6 tasks complete
 
 | Task | Description | State | Commit |
 |---|---|---|---|
 | 1 | Dev-only golden-corpus oracle (`gen-bash-corpus.ts` + `golden-corpus.json`) | ✅ DONE | `2f229bd` |
 | 2 | Verbatim port of `bashParser.ts` (4,436 lines, `cp` + 1 `export`) | ✅ DONE | `35fc796` |
-| 2b | Fuzz-robustness reframe (`fuzz-robustness.test.ts`) | ⏳ TESTED GREEN, **uncommitted** | — |
-| 3 | `parse-result.ts` — `ParseResult` discriminated type + `parseShellCommand` fail-closed wrapper | ⬜ NOT STARTED | — |
+| 2b | Fuzz-robustness reframe (`fuzz-robustness.test.ts`) | ✅ DONE | `987aacc` |
+| 3 | `parse-result.ts` — `ParseResult` discriminated type + `parseShellCommand` fail-closed wrapper | ✅ DONE | `d32b6ac` |
 | 4 | `security-extract.ts` — minimal `parseForSecurityFromAst` consumer | ⬜ NOT STARTED | — |
 | 5 | `performance.test.ts` — performance-shape suite | ⬜ NOT STARTED | — |
 | 6 | `index.ts` — public surface + integration | ⬜ NOT STARTED | — |
@@ -93,13 +93,10 @@ versions); 3 are genuine grammar-version drift on curated well-formed inputs (`<
 
 ## Immediate next steps
 
-1. Append the fuzz-robustness `.facts` entry under `# ASH Phase 2 — Bash AST Parser`
-   (block form, `tags: [implemented, safety, bash-parser]`,
-   `command: bun test tests/ash/safety/bash-parser/fuzz-robustness.test.ts`).
-2. Commit the robustness suite + fact (`Co-Authored-By: Claude Opus 4.7`).
-3. Dispatch the **Task 3** implementer subagent — `parse-result.ts` fail-closed wrapper.
-4. Continue subagent-driven TDD through Tasks 4-6.
-5. Final whole-phase code review.
+1. Read `ast.ts` and `parser.ts` to pin the exact transitive closure for Task 4.
+2. Implement **Task 4** — `security-extract.ts` minimal AST consumer.
+3. Continue subagent-driven TDD through Tasks 5-6.
+4. Final whole-phase code review.
 
 ---
 
