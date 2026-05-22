@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "typescript": {
+      "command": "npx",
+      "args": [
+        "typescript-mcp"
+      ]
+    },
+    "tree_sitter": {
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "mcp_server_tree_sitter"
+      ]
+    }
+  }
+}

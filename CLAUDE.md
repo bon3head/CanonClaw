@@ -1,0 +1,142 @@
+# Antonio Sovereign Harness (ASH) - Agent Development Guidelines
+
+This document provides instructions for agents developing and maintaining the ASH project. All development MUST prioritize local-first sovereignty and structural correctness.
+
+## MCP Servers & Grounding
+
+This project uses MCP (Model Context Protocol) servers to ground implementations and debugging. Use these tools before proposing changes or declaring success.
+
+### 1. TypeScript MCP (`typescript-mcp`)
+**Purpose:** Precise TypeScript-aware analysis and refactoring.
+- **Grounding Implementation:** Use `mcp__typescript__get_definitions` to resolve imported types/symbols. Do NOT guess file structures.
+- **Pre-flight Check:** ALWAYS run `mcp__typescript__get_diagnostics` before running tests to catch type errors early.
+- **Refactoring:** NEVER use manual Edit/Write for symbol renames; use `mcp__typescript__rename_symbol`.
+- **Porting:** Use `mcp__typescript__find_references` to identify the transitive closure of dependencies for any function being moved or ported.
+- **Type Safety:** Use `mcp__typescript__get_type_at_position` to verify complex return types.
+
+### 2. Tree-sitter MCP (`mcp-server-tree-sitter`)
+**Purpose:** Inspect real tree-sitter ASTs, especially for Bash.
+- **Bash AST Grounding:** When working on `src/ash-core/bash-parser/*` or `security-extract.ts`, use this MCP to parse example shell snippets and inspect the *actual* node shapes that `tree-sitter-bash` produces (commands, words, redirections, heredocs, etc.).
+- **Structural Discovery:** Use tree-sitter queries (S-expressions) when you need to match patterns across many code samples; this is more precise than grep for syntax-level patterns.
+
+## Invoking MCPs in Claude Code
+
+Both MCPs are configured in `.mcp.json` at the repo root and available as tools in Claude Code. All tools are **pre-approved** and run without permission prompts.
+
+Server entries (verbatim):
+- `typescript` → `npx typescript-mcp` (Node-based, no extra setup).
+- `tree_sitter` → `.venv/Scripts/python.exe -m mcp_server_tree_sitter` (Windows venv; tool names are `mcp__tree_sitter__*`).
+
+If the tree-sitter tools are missing from a session, the server was added without a CLI restart — restart Claude Code (or `/mcp` reload) to pick them up. Smoke-test: `printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}\n' | .venv/Scripts/python.exe -m mcp_server_tree_sitter` should return a `result` with `serverInfo.name == "tree_sitter"`.
+
+### TypeScript MCP Tools (12 total)
+
+**Analysis Tools:**
+- `mcp__typescript__get_diagnostics(root, filePath)` — Get TypeScript errors/warnings for a file. **Run before tests to catch type errors early.**
+- `mcp__typescript__get_definitions(root, filePath, line, symbolName)` — Find where a symbol is defined (imports, types, functions, classes).
+- `mcp__typescript__get_type_at_symbol(root, filePath, line, symbolName)` — Get the full type signature of a symbol.
+- `mcp__typescript__get_symbols_in_scope(root, filePath, line)` — List all symbols visible at a code location.
+- `mcp__typescript__get_module_symbols(root, moduleName)` — Get all exports from a module.
+- `mcp__typescript__get_type_in_module(root, moduleName, typeName)` — Get detailed type info for a specific exported type.
+
+**Refactoring Tools:**
+- `mcp__typescript__find_references(root, filePath, line, symbolName)` — Find all usages of a symbol. **Use before deleting or moving code.**
+- `mcp__typescript__rename_symbol(root, filePath, line, oldName, newName)` — Rename a symbol across all files. **Never manually rename; use this.**
+- `mcp__typescript__delete_symbol(root, filePath, line, symbolName)` — Delete a symbol and all its references.
+- `mcp__typescript__move_file(root, oldPath, newPath)` — Move a file and update all imports.
+- `mcp__typescript__move_directory(root, sourcePath, targetPath)` — Move a directory and update all imports.
+- `mcp__typescript__list_tools()` — List all available TypeScript MCP tools.
+
+### Tree-sitter MCP Tools (26 total)
+
+**Project & Language Management:**
+- `mcp__tree_sitter__configure(config_path, cache_enabled, max_file_size_mb, log_level)` — Configure the tree-sitter server.
+- `mcp__tree_sitter__register_project_tool(path, name, description)` — Register a project directory for analysis.
+- `mcp__tree_sitter__list_projects_tool()` — List all registered projects.
+- `mcp__tree_sitter__remove_project_tool(project_name)` — Unregister a project.
+- `mcp__tree_sitter__list_languages()` — List supported languages (bash, typescript, python, etc.).
+- `mcp__tree_sitter__check_language_available(language)` — Check if a language is available.
+
+**File & AST Inspection:**
+- `mcp__tree_sitter__list_files(project, pattern)` — List files in a project matching a pattern.
+- `mcp__tree_sitter__get_file(project, file_path)` — Read a file's contents.
+- `mcp__tree_sitter__get_file_metadata(project, file_path)` — Get file metadata (size, lines, etc.).
+- `mcp__tree_sitter__get_ast(project, file_path)` — Get the full parse tree for a file. **Use to inspect real Bash AST node shapes.**
+- `mcp__tree_sitter__get_node_at_position(project, file_path, line, column)` — Get the AST node at a specific position.
+- `mcp__tree_sitter__get_node_types(project, file_path)` — Get all node types in a file's AST.
+
+**Pattern Matching & Queries:**
+- `mcp__tree_sitter__run_query(project, file_path, query)` — Execute a tree-sitter S-expression query. **Use for structural pattern matching.**
+- `mcp__tree_sitter__build_query(language, description)` — Build a tree-sitter query from a description.
+- `mcp__tree_sitter__adapt_query(query, language)` — Adapt a query to work with a different language.
+- `mcp__tree_sitter__get_query_template_tool(language)` — Get query templates for a language.
+- `mcp__tree_sitter__list_query_templates_tool()` — List all available query templates.
+- `mcp__tree_sitter__find_text(project, pattern)` — Find text matching a regex across files.
+
+**Analysis & Complexity:**
+- `mcp__tree_sitter__get_symbols(project, file_path)` — Extract all symbols (functions, classes, vars) from a file.
+- `mcp__tree_sitter__analyze_project(project)` — Analyze an entire project structure.
+- `mcp__tree_sitter__get_dependencies(project, file_path)` — Extract dependencies/imports from a file.
+- `mcp__tree_sitter__analyze_complexity(project, file_path)` — Calculate complexity metrics.
+- `mcp__tree_sitter__find_similar_code(project, file_path, threshold)` — Find code duplication.
+- `mcp__tree_sitter__find_usage(project, symbol)` — Find where a symbol is used.
+
+**Maintenance:**
+- `mcp__tree_sitter__clear_cache()` — Clear the parse tree cache.
+- `mcp__tree_sitter__diagnose_config()` — Diagnose configuration issues.
+
+
+## Available MCP Tools — Perplexity
+
+You have access to the Perplexity MCP server. Use these tools when you need
+authoritative external information — do NOT use them for implementation decisions
+you can derive from the repo. Request auth tokens for tools that require them, for example `export PERPLEXITY_SESSION_TOKEN="eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..Mxu66zC9p4EBMFSz.v0-m5hcytUo6b52zG2QZHsPUnAYwGuLTTMFAA-fxwRKiwVqTucDSt7feX2P26D2jIsgknGabUEvWWumIwl30FoMXV-K2cCM02yXtjqGBro5i6w5ZTa8Jqnk6_VsgtBh_XCqZhDeH9P5dhFTNpm85IDKhUp9FNNgHmi_u8-kXJJk86r0n4K2LVI2r0K39IHM6WEQlRr84GeBpQW7u6kFCgXmUtbGNgFUu4xiOahXSAno-enFKXsy39naXwVpE-qdmWDAIEPhGik4keDWli0V2rspkNfH9lNb6JcK3i_BR14NL7eZkLGloD9znJ6WBNrG-VaNKZAA5vgZLBf0RyyUcieDZoH05WfiGcNiXEtfxbat6ea-dPRYnXdiYnsj3wsE7SesK_fAxThvptHrdLQhWDUeQH7Y_Ww2CXalv3J-2GFHaORGQPV4.uC2-fImnvLPfz-06nN2yYQ" \nexport PERPLEXITY_CSRF_TOKEN="c71b9aa5f636b20216c82efc232357da71d6007af3eff441aed7b03a0284132b\%7C8227bf12f046c5c314e7d898fdd32ed691e9f480f17ae50c67c331fdbab18aaf"` 
+
+Needed for deep research and analysis.
+
+- `perplexity_search` — quick URL/snippet lookup (no auth required)
+- `perplexity_ask` — question with sourced answer (use for API/dep version
+  clarification, security pattern lookup)
+- `perplexity_research` — deep multi-source research (use for CVE analysis,
+  threat modeling, E2E test pattern research — requires tokens)
+- `perplexity_reason` — step-by-step reasoning (use for architecture tradeoffs
+  when internal context is insufficient — requires tokens)
+
+Invoke only when external ground truth materially affects a decision.
+Do not use for questions answerable from repo files.
+
+### When to Use Which Tools
+
+| Task | Tool | Note |
+|------|------|------|
+| Verify no type errors before coding | `mcp__typescript__get_diagnostics` | Always run this first |
+| Find where a type/function is defined | `mcp__typescript__get_definitions` | Ground all imports |
+| See who uses a symbol | `mcp__typescript__find_references` | Before deleting or moving |
+| Rename a function/type | `mcp__typescript__rename_symbol` | Never use manual edit |
+| Inspect Bash AST structure | `mcp__tree_sitter__get_ast` | For bash-parser debugging |
+| Find Bash patterns | `mcp__tree_sitter__run_query` | S-expressions match syntax |
+| Check code duplication | `mcp__tree_sitter__find_similar_code` | Refactoring guidance |
+| Extract symbols from file | `mcp__tree_sitter__get_symbols` | Project analysis |
+
+## Development Workflow
+
+1.  **Grounding:** Use MCP tools to verify existing symbols, types, and structures.
+2.  **Diagnostics:** Run TypeScript diagnostics to ensure a clean baseline.
+3.  **Implementation:** Follow the patterns identified during grounding.
+4.  **Verification:** 
+    - Re-run TypeScript diagnostics.
+    - Execute tests using `bun test`.
+    - Cross-reference with `docs/agent-docs/mcp-setup-guide.md` if server issues occur.
+
+## Windows Compatibility Note
+The TypeScript MCP server is patched for Windows compatibility via `scripts/patch-typescript-mcp.js`. This patch is maintained automatically via a `postinstall` hook. If the server reports "TypeScript not detected," run `bun run postinstall` to re-apply the patch.
+
+## Environment & Runtime
+- **Runtime:** Bun (`bun`) is the primary runtime and package manager.
+- **Python:** Use the project-local `.venv` for Python-based tools (like the Tree-sitter MCP).
+- **Paths:** Always use absolute paths or verify working directory context when invoking MCP binaries.
+
+## Related Documents
+- `AGENTS.md` — Fact-driven development loop (facts add → implement → facts check).
+- `AGENTIC_CONTRACT.md` — Per-phase TDD + facts gate; defines when work is actually "done".
+- `docs/agent-docs/mcp-setup-guide.md` — Detailed MCP paths, Windows patch notes, troubleshooting.
