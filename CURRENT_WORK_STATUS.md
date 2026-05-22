@@ -51,8 +51,34 @@ Verification: bun test check-semantics → 32/32 pass. Full ASH suite → 365 pa
 
 New .facts entry: "checkSemantics ports Claude Code's post-argv semantic safety layer ... catches wrapper-strip bypasses, zsh/eval-like builtins, array-subscript $(cmd) injection, fragment argv[0], shell-keyword argv[0], newline-hash hide tricks, jq system()/--rawfile, and /proc/*/environ reads". `[implemented, safety, bash-parser]`.
 
+### Step 3 — Wire into approval-gate behind ASH_BASH_GATE flag ✅
+No existing `src/ash-core/config*` module — chose minimal env-var pattern. Added `ApprovalGateOptions { enableBashGate? }` to the constructor; default reads `process.env.ASH_BASH_GATE === 'on'` (case-insensitive). Anything else (off / true / 1 / yes / enabled / unset / empty) leaves the gate disabled — explicit opt-in for safe rollout.
+
+New `checkBashPayload(payload)` private method runs `parseShellCommand(payload, 50) → extractSimpleCommands → checkSemantics`. Every error path fail-closes via `SafetyError`:
+- parse failure → `bash-gate: parse failed — <reason>`
+- `too-complex` → `bash-gate: too complex — <reason>`
+- `parse-unavailable` → `bash-gate: parse-unavailable — fail-closed`
+- semantic failure → `bash-gate: <semantic reason>`
+
+Called at BOTH `approve()` AND `dispatch()` (defense-in-depth: if the flag flips between approve and dispatch, or an attacker forges an ApprovalRecord, dispatch still rejects).
+
+15 new tests in `tests/ash/safety/bash_gate.test.ts`:
+- Flag-off: eval, jq system(), still approved (existing behavior preserved); heredoc still rejected.
+- Flag-on: eval / jq system() / /proc/self/environ / zmodload all rejected with surfaced reason.
+- Flag-on: safe echo + safe pipeline approved.
+- Flag-on: dangerous pipeline rejected.
+- Defense-in-depth: dispatch re-runs the gate.
+- Default constructor reads env var: unset (off), "on" (on), other-values-leave-off cases tested explicitly.
+- Non-shell action class (`file.write`) skips gate entirely.
+
+Verification: bun test bash_gate → 15/15 pass. Full ASH suite → 380 pass / 1 fail (pre-existing memory-zero flake).
+
+New .facts entry: "ApprovalGate runs the full bash pipeline ... when ASH_BASH_GATE is on ... defense-in-depth at both approve and dispatch ... semantic rejection surfaces specific reason via SafetyError". `[implemented, safety, approval-gate]`.
+
 ### Up next
-Step 3 — Read `src/ash-core/safety/approval-gate.ts`, identify the existing config pattern in `src/ash-core/config*`, then wire `parseShellCommand → extractSimpleCommands → checkSemantics` behind an `ASH_BASH_GATE` feature flag (default off). Fail-closed on `too-complex` / `parse-unavailable` / semantic failure with surfaced reason. Tests cover both flag states.
+Step 4 — Lab fidelity stress-test. The lab is functional, the optimization toolkit is in place, the parser+checkSemantics+approval-gate pipeline is fully wired. Construct pathological scripts (50-deep nested if; 500x pipeline; large heredoc with substitution; the performance.test.ts adversarial inputs), feed them through the lab, assert overall verdict stays EXACT_CLONE. Step 4 is acceptance-only — no new code, just running the lab manually OR a programmatic smoke test that drives the parser with the same inputs and confirms backend behavior matches lab behavior.
+
+Step 5 (memory-zero GC flake) is documented as last and only if time remains.
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
