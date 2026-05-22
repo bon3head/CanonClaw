@@ -96,8 +96,32 @@ New .facts entry: "the bash-parser pipeline ... survives pathological inputs ...
 
 Verification: bun test stress-pathological → 11/11. Full ASH suite → 391 pass / 1 pre-existing memory-zero flake.
 
-### Step 5 — Memory-zeroization GC flake (final candidate)
-Investigating now if time allows; previously documented as lowest priority and explicitly non-blocking.
+### Step 5 — Memory-zeroization GC flake ✅
+Fixed. Root cause: the flaky test called `globalThis.gc()` (only available with Node's `--expose-gc`) then waited 10ms once. Bun's GC is exposed as `Bun.gc(force)`, and even with a synchronous full GC, FinalizationRegistry callbacks fire in a microtask AFTER the sweep — a single 10ms wait isn't enough.
+
+Fix: (a) move ZeroizingString allocation into a tightly-scoped block so the only reference dies on block exit (prevents V8/Bun keeping a local around past `z = null`); (b) call `Bun.gc(true)` (synchronous full GC) preferring that over `globalThis.gc`; (c) loop up to 20 attempts with 20ms yields between, bailing early as soon as the buffer reads zero.
+
+Verification: 5 consecutive runs of memory-zeroization.test.ts all 8/8 green. Full ASH suite (`bun test tests/ash`) now **392 pass / 0 fail** — the first fully-green suite. New .facts entry `[implemented, vault]`.
+
+---
+
+## Phase 3 — COMPLETE
+
+All five plan steps + the two emergent steps (1.5 verdict honesty, 1.6 optimization toolkit) executed and committed. Commits, chronological:
+- `34955ac` — feat(ash-lab): mirror enforcement + deterministic optimization toolkit (Steps 1 + 1.5 + 1.6)
+- `bf17db1` — feat(bash-parser): port checkSemantics post-argv safety layer (Step 2)
+- `89f401b` — feat(approval-gate): wire bash-parser pipeline behind ASH_BASH_GATE flag (Step 3)
+- `4e32505` — test(bash-parser): pathological-input stress-test for the full pipeline (Step 4)
+- `<this commit>` — fix(vault): de-flake the FinalizationRegistry memory-zeroization test (Step 5)
+
+Test totals: backend 392/0, frontend 44/44.
+
+.facts entries added this phase: 5 new `[implemented]` entries (mirror enforcement, checkSemantics, bash-gate wire-up, pathological stress, memory-zero flake fix).
+
+Outstanding deferred items (NOT done this phase, documented for future):
+- Visual lab verification on the same pathological inputs from Step 4 (requires user at keyboard).
+- Frontend `tokens.spec.js` hex-color cleanup was scope-creep'd into Step 1.6 to land green; full design-token audit across other components is still owed.
+- The CC source tree was re-checked-out into `docs/claw-research/Claude-Code/` per plan but NOT committed (~200MB; user pre-approved working-tree-only).
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
