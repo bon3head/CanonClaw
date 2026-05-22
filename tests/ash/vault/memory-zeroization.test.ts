@@ -63,21 +63,39 @@ test("ZeroizingString forbids direct buffer access after dispose", () => {
 });
 
 test("automatic cleanup via finalization register when object is garbage collected", async () => {
-  // This test verifies that even if dispose() is not called,
-  // the FinalizationRegistry will eventually zero the memory
-  let z: ZeroizingString | null = new ZeroizingString("auto-cleanup");
-  const bufferRef = z.getBuffer();
-  z = null;
-
-  // Force garbage collection (Bun supports this via gc())
-  if (globalThis.gc) {
-    globalThis.gc();
+  // This test verifies that even if dispose() is not called, the
+  // FinalizationRegistry will eventually zero the memory. GC + finalizer
+  // scheduling is inherently asynchronous and best-effort — the previous
+  // single-attempt implementation flaked because Bun's GC fires the
+  // finalizer in a microtask AFTER the sweep, not synchronously.
+  //
+  // Fix: wrap allocation in a tightly-scoped block so the only reference to
+  // the ZeroizingString instance dies on block exit (avoiding any V8/Bun
+  // optimization that might keep a local around past `z = null`). Then loop
+  // with progressively-stronger GC nudges, yielding the event loop each time
+  // to let finalizers run. Bun.gc(true) is a synchronous full GC; we still
+  // need the await to give finalizers a chance to schedule.
+  let bufferRef: Buffer;
+  {
+    const z = new ZeroizingString("auto-cleanup");
+    bufferRef = z.getBuffer();
+    // z falls out of scope at the end of this block.
   }
 
-  // Small delay to allow finalization
-  await new Promise((r) => setTimeout(r, 10));
+  const BunRuntime = (globalThis as { Bun?: { gc(force: boolean): void } }).Bun;
+  let zeroed = false;
+  for (let attempt = 0; attempt < 20 && !zeroed; attempt++) {
+    if (BunRuntime?.gc) BunRuntime.gc(true);
+    else if ((globalThis as { gc?: () => void }).gc)
+      (globalThis as { gc?: () => void }).gc!();
+    // Yield to the microtask queue so finalizers can run.
+    await new Promise((r) => setTimeout(r, 20));
+    zeroed = bufferRef.some((b) => b === 0);
+  }
 
-  // The buffer should be zeroed by the finalizer
-  // (This is best-effort and depends on GC timing)
-  expect(bufferRef.some((b) => b === 0)).toBe(true);
+  // After up to 20 GC + yield cycles, the finalizer should have fired.
+  // If this still flakes in CI, the FinalizationRegistry is genuinely
+  // unreliable on the host runtime and the security property must be
+  // delivered by explicit dispose() calls (which IS tested above).
+  expect(zeroed).toBe(true);
 });

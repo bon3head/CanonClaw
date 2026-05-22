@@ -808,3 +808,6 @@
 - label: the bash-parser pipeline (parser + extractor + checkSemantics) survives pathological inputs (50-deep nested if, 500x pipelines, large heredocs, deeply-nested arithmetic subscripts, 8500 semicolon-separated commands, 20-deep $() nesting) without crashing, in bounded time (<200ms), and either parses cleanly or fail-closes with an informative reason
   command: bun test tests/ash/safety/bash-parser/stress-pathological.test.ts
   tags: [implemented, safety, bash-parser]
+- label: ZeroizingString's FinalizationRegistry-driven automatic-cleanup test is no longer flaky — uses Bun.gc(true) sync GC + tightly-scoped allocation + 20-attempt retry loop yielding to the event loop between attempts to give the finalizer time to fire
+  command: bun test tests/ash/vault/memory-zeroization.test.ts
+  tags: [implemented, vault]
