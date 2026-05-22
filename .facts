@@ -802,3 +802,6 @@
 - label: checkSemantics ports Claude Code's post-argv semantic safety layer (verbatim port of ast.ts lines 2055–2679 plus supporting regex/placeholder constants) — catches wrapper-strip bypasses (timeout/nice/stdbuf/env), zsh/eval-like builtins, array-subscript $(cmd) injection in test/[[/printf/read/unset/wait, fragment argv[0], shell-keyword argv[0], newline-hash hide tricks, jq system()/--rawfile, and /proc/*/environ reads
   command: bun test tests/ash/safety/bash-parser/check-semantics.test.ts
   tags: [implemented, safety, bash-parser]
+- label: ApprovalGate runs the full bash pipeline (parseShellCommand → extractSimpleCommands → checkSemantics) on shell payloads when the ASH_BASH_GATE feature flag is on; flag-off path is byte-identical to pre-gate behavior; the gate runs at BOTH approve() and dispatch() for defense-in-depth; semantic rejection surfaces the specific reason via SafetyError
+  command: bun test tests/ash/safety/bash_gate.test.ts
+  tags: [implemented, safety, approval-gate]
