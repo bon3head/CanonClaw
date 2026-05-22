@@ -794,3 +794,8 @@
 - label: the bash-parser subsystem exposes a single fail-closed public surface (parseShellCommand, extractSimpleCommands, ParseResult, SimpleCommand, Redirect, ParseForSecurityResult, TsNode) and the full ASH suite passes with zero regressions
   command: bun test tests/ash
   tags: [implemented, safety, bash-parser]
+
+# ASH Phase 3 — AST Lab Ingestion + Mirror Enforcement
+- label: the frontend AST-lab worker (stack/ai-hub-manager/frontend/src/workers/bashParser.ts) is a byte-identical mirror of the canonical backend bashParser (src/ash-core/safety/bash-parser/bashParser.ts) — drift is detected via SHA256 equality and fails CI
+  command: bun test tests/ash/safety/bash-parser/mirror.test.ts
+  tags: [implemented, safety, bash-parser]
