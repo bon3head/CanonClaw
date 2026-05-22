@@ -15,3 +15,30 @@ node_modules/
 .ash/
 .contract/
 loom.key
+
+# Agent tool config (user-specific, not project state)
+.claude/
+.gemini/
+
+# Python venvs (the existing .venv/ is reserved for tree-sitter MCP;
+# stack/ai-hub-manager/.venv/ is the uv-managed backend venv)
+.venv/
+.venv-*/
+stack/ai-hub-manager/.venv/
+
+# Local service state
+.pi/
+.qdrant-initialized
+
+# Runtime / generated outputs
+outputs/
+storage/
+temp_fake_data/
+ash-tests-report.xml
+prompt_transcript_*.txt
+
+# Backup archives created out-of-band (not part of source)
+*.zip
+
+# Frontend build artifacts (regenerable via `vite build`)
+stack/ai-hub-manager/frontend/dist/
