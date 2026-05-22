@@ -44,8 +44,15 @@ Implemented all three approved tools without breaking the verbatim-port discipli
 - BYTE_READS is a LOWER BOUND. `src[i]` bracket access (~40 sites in bashParser.ts) cannot be intercepted on a primitive string at the prototype level. The metric still goes UP and DOWN deterministically with refactors; just don't read it as the absolute byte count.
 - All counters are computed from a SINGLE instrumented parse (not 100 iters). Determinism guaranteed: same input → identical counts every run. This is the point — these complement the noisy timing benchmark.
 
+### Step 2 — Port checkSemantics ✅
+Restored CC source via `git checkout 513cd18 -- docs/claw-research/Claude-Code/`. Wrote 32 failing tests first, then ported `checkSemantics` (~470 LOC) + supporting constants (ZSH/EVAL/SUBSCRIPT_EVAL_FLAGS/TEST_ARITH_CMP_OPS/BARE_SUBSCRIPT_NAME_BUILTINS/READ_DATA_FLAGS/PROC_ENVIRON_RE/NEWLINE_HASH_RE/STDBUF_*_RE/CMDSUB_PLACEHOLDER/VAR_PLACEHOLDER/BARE_VAR_UNSAFE_RE) verbatim into `src/ash-core/safety/bash-parser/check-semantics.ts` with CC source-line-range comments on every ported symbol. Exported from `index.ts`.
+
+Verification: bun test check-semantics → 32/32 pass. Full ASH suite → 365 pass / 1 fail (pre-existing memory-zero flake). TS diagnostics on check-semantics.ts → zero errors.
+
+New .facts entry: "checkSemantics ports Claude Code's post-argv semantic safety layer ... catches wrapper-strip bypasses, zsh/eval-like builtins, array-subscript $(cmd) injection, fragment argv[0], shell-keyword argv[0], newline-hash hide tricks, jq system()/--rawfile, and /proc/*/environ reads". `[implemented, safety, bash-parser]`.
+
 ### Up next
-Step 2 — `git checkout 513cd18 -- docs/claw-research/Claude-Code/` to recover CC source, then port `checkSemantics` from `ast.ts` lines 2060–end into `src/ash-core/safety/bash-parser/check-semantics.ts`. Tests first, port second, .facts advance after green.
+Step 3 — Read `src/ash-core/safety/approval-gate.ts`, identify the existing config pattern in `src/ash-core/config*`, then wire `parseShellCommand → extractSimpleCommands → checkSemantics` behind an `ASH_BASH_GATE` feature flag (default off). Fail-closed on `too-complex` / `parse-unavailable` / semantic failure with surfaced reason. Tests cover both flag states.
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
