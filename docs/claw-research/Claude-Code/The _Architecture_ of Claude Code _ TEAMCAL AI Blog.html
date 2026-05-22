@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<!-- saved from url=(0048)https://teamcal.ai/blog/claude-code-architecture -->
+<html lang="en" data-bs-theme="light" data-qb-installed="true"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Google Analytics -->
+<script async="" src="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/js"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-KEE06LHM4J');
+</script>
+
+<!-- SEO -->
+<title>The *Architecture* of Claude Code | TEAMCAL AI Blog</title>
+<meta name="description" content="TEAMCAL AI Blog — AI insights, scheduling best practices, and product updates.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The *Architecture* of Claude Code | TEAMCAL AI Blog">
+<meta property="og:description" content="TEAMCAL AI Blog — AI insights, scheduling best practices, and product updates.">
+<meta property="og:site_name" content="TEAMCAL AI">
+<meta property="og:image" content="https://teamcal.ai/images/blog/ClaudeCodeDetails.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@teamcalai">
+
+<!-- Favicon -->
+<link rel="shortcut icon" href="https://teamcal.ai/assets/logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://teamcal.ai/assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://teamcal.ai/assets/favicon-32x32.png">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/css2" rel="stylesheet">
+<link rel="stylesheet" href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+<!-- CSS -->
+<link href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/bootstrap.min.css" rel="stylesheet">
+<link href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/style.css" rel="stylesheet">
+<link href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/tcaistyle.css" rel="stylesheet">
+<link href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/custom.css" rel="stylesheet">
+
+<!-- Topbar styles -->
+<style>
+  .tc-topbar { border-bottom: 1px solid #E2E2EC; padding: 0 2rem; height: 52px; display: flex; align-items: center; justify-content: space-between; background: #fff; position: sticky; top: 0; z-index: 1000; }
+  .tc-topbar-logo { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 500; font-size: 14px; color: #1A3A6C; letter-spacing: .04em; text-decoration: none; }
+  .tc-topbar-logo:hover { text-decoration: none; color: #1A3A6C; }
+  .tc-topbar-logo span { color: #5A5A6E; font-weight: 300; }
+  .tc-topbar-link { font-family: 'DM Sans', system-ui, sans-serif; font-size: 13px; color: #5A5A6E !important; text-decoration: none !important; transition: color .15s; }
+  .tc-topbar-link:hover { color: #1A3A6C !important; text-decoration: none !important; }
+</style>
+<style>undefined</style><link rel="preconnect" href="https://fonts.googleapis.com/" crossorigin="use-credentials"><link rel="preconnect" href="https://fonts.gstatic.com/"><link rel="stylesheet" href="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/css2(1)"></head>
+<body>
+
+<nav class="tc-topbar">
+  <a href="https://teamcal.ai/" class="tc-topbar-logo">TEAMCAL AI <span>/ Blog</span></a>
+  <div style="display:flex;align-items:center;gap:24px;">
+    <a href="https://teamcal.ai/subscribe" class="tc-topbar-link">Subscribe</a>
+    <a href="https://teamcal.ai/research" class="tc-topbar-link">Research</a>
+    <a href="https://teamcal.ai/ai-edge-magazine" class="tc-topbar-link">Magazine</a>
+    <a href="https://teamcal.ai/blog" class="tc-topbar-link">Blog</a>
+    <a href="https://teamcal.ai/getzaraai" class="tc-topbar-link" style="font-weight:500;color:#1A3A6C;">Try Zara →</a>
+  </div>
+</nav>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,300;1,8..60,400&display=swap');
+
+  :root {
+    --color-text-primary: #000000;
+    --color-text-secondary: #555;
+    --color-text-tertiary: #999;
+    --color-border-secondary: #d1d5db;
+    --color-border-tertiary: #e5e7eb;
+    --color-background-secondary: #f9fafb;
+    --color-accent: #1e90ff;
+    --color-page-bg: rgb(227, 242, 254);
+  }
+
+
+  .bw-blog {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 100px 2.5rem 4rem;
+    background: #ffffff;
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: var(--color-text-primary);
+    box-shadow: 0 0 60px rgba(0,0,0,0.06);
+  }
+
+  .bw-blog .blog-kicker {
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    margin-bottom: 1.2rem;
+  }
+
+  .bw-blog h1.blog-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+    margin: 0 0 1.2rem;
+    color: var(--color-text-primary);
+  }
+  .bw-blog h1.blog-title em {
+    font-style: italic;
+  }
+
+  .bw-blog .blog-deck {
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    margin: 0 0 2rem;
+    border-left: 2px solid var(--color-border-secondary);
+    padding-left: 1rem;
+  }
+
+  .bw-blog .blog-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1.25rem 0;
+    border-top: .5px solid var(--color-border-tertiary);
+    border-bottom: .5px solid var(--color-border-tertiary);
+    margin-bottom: 2.5rem;
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+  .bw-blog .blog-meta .dot {
+    width: 3px; height: 3px; border-radius: 50%;
+    background: var(--color-border-secondary);
+    display: inline-block;
+  }
+  .bw-blog .blog-meta .author-img {
+    width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+  }
+  .bw-blog .blog-meta a { color: var(--color-text-primary); text-decoration: none; font-weight: 500; }
+
+  .bw-blog .blog-share a {
+    color: var(--color-text-tertiary);
+    margin-left: 8px;
+    transition: color 0.2s;
+  }
+  .bw-blog .blog-share a:hover { color: var(--color-accent); }
+
+  .bw-blog .blog-hero-img {
+    width: 100%;
+    border-radius: 8px;
+    margin-bottom: 2.5rem;
+  }
+
+  /* Body content */
+  .bw-blog .blog-body p {
+    font-size: 17px;
+    line-height: 1.78;
+    font-weight: 300;
+    margin: 0 0 1.6rem;
+    color: #000 !important;
+  }
+  .bw-blog .blog-body li,
+  .bw-blog .blog-body td,
+  .bw-blog .blog-body h2,
+  .bw-blog .blog-body h3,
+  .bw-blog .blog-body .pq,
+  .bw-blog .blog-body .gov-box p {
+    color: #000 !important;
+  }
+  .bw-blog .blog-body p:first-of-type::first-letter {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 64px;
+    font-weight: 400;
+    float: left;
+    line-height: .82;
+    margin: 6px 8px 0 0;
+    color: var(--color-text-primary);
+  }
+
+  .bw-blog .blog-body h2 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 24px;
+    font-weight: 400;
+    margin: 2.5rem 0 1rem;
+    line-height: 1.3;
+    color: var(--color-text-primary);
+  }
+  .bw-blog .blog-body h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 400;
+    margin: 2rem 0 0.8rem;
+    line-height: 1.35;
+    color: var(--color-text-primary);
+  }
+
+  .bw-blog .blog-body blockquote,
+  .bw-blog .blog-body .pq {
+    margin: 2.5rem 0;
+    padding: 1.5rem 1.75rem;
+    border-left: 3px solid var(--color-text-primary);
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 21px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.45;
+    background: none;
+  }
+
+  .bw-blog .blog-body ul, .bw-blog .blog-body ol {
+    font-size: 17px;
+    line-height: 1.78;
+    font-weight: 300;
+    margin: 0 0 1.6rem;
+    padding-left: 1.5rem;
+  }
+  .bw-blog .blog-body li { margin-bottom: 0.5rem; }
+
+  .bw-blog .blog-body a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(30,144,255,0.3);
+    text-underline-offset: 3px;
+  }
+  .bw-blog .blog-body a:hover { text-decoration-color: var(--color-accent); }
+
+  .bw-blog .blog-body img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 1rem 0;
+  }
+
+  .bw-blog .blog-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 14px;
+    font-family: 'Source Serif 4', Georgia, serif;
+  }
+  .bw-blog .blog-body table th {
+    text-align: left;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-bottom: .5px solid var(--color-border-secondary);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+  }
+  .bw-blog .blog-body table td {
+    padding: 8px 12px;
+    border-bottom: .5px solid var(--color-border-tertiary);
+    vertical-align: top;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+  .bw-blog .blog-body table tr:last-child td { border-bottom: none; }
+
+  .bw-blog .blog-body pre,
+  .bw-blog .blog-body code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 14px;
+    background: var(--color-background-secondary);
+    border-radius: 4px;
+  }
+  .bw-blog .blog-body pre {
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+  }
+  .bw-blog .blog-body code { padding: 2px 6px; }
+
+  /* Divider */
+  .bw-blog .blog-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 3rem 0;
+  }
+  .bw-blog .blog-divider-line { flex: 1; height: .5px; background: var(--color-border-tertiary); }
+  .bw-blog .blog-divider-dots { display: flex; gap: 6px; }
+  .bw-blog .blog-divider-dots span { width: 4px; height: 4px; border-radius: 50%; background: var(--color-border-secondary); }
+
+  /* Tags */
+  .bw-blog .blog-tags {
+    padding-top: 2rem;
+    border-top: .5px solid var(--color-border-tertiary);
+    margin-top: 3rem;
+  }
+  .bw-blog .blog-tags .tag {
+    display: inline-block;
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    background: var(--color-background-secondary);
+    color: var(--color-text-secondary);
+    border: .5px solid var(--color-border-tertiary);
+  }
+
+  /* Footer */
+  .bw-blog .blog-footer-note {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: .5px solid var(--color-border-tertiary);
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    font-style: italic;
+  }
+
+  /* Special blog content classes (editorial features) */
+  .bw-blog .blog-body .pq {
+    margin: 2.5rem 0;
+    padding: 1.5rem 1.75rem;
+    border-left: 3px solid var(--color-text-primary);
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 21px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .bw-blog .blog-body .wave-table,
+  .bw-blog .blog-body .jobs-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 14px;
+  }
+  .bw-blog .blog-body .wave-table th,
+  .bw-blog .blog-body .jobs-table th {
+    text-align: left;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-bottom: .5px solid var(--color-border-secondary);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+  }
+  .bw-blog .blog-body .wave-table td,
+  .bw-blog .blog-body .jobs-table td {
+    padding: 8px 12px;
+    border-bottom: .5px solid var(--color-border-tertiary);
+    vertical-align: top;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+  .bw-blog .blog-body .wave-table tr:last-child td,
+  .bw-blog .blog-body .jobs-table tr:last-child td { border-bottom: none; }
+  .bw-blog .blog-body .html-col { color: #185FA5; }
+  .bw-blog .blog-body .ai-col { color: #534AB7; }
+  .bw-blog .blog-body .era-col { color: var(--color-text-secondary); font-size: 13px; }
+  .bw-blog .blog-body .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 4px;
+    font-weight: 400;
+    font-family: 'Avenir', 'Montserrat', sans-serif;
+  }
+  .bw-blog .blog-body .tag-html { background: #E6F1FB; color: #185FA5; }
+  .bw-blog .blog-body .tag-ai { background: #EEEDFE; color: #3C3489; }
+  .bw-blog .blog-body .gov-box {
+    margin: 2rem 0;
+    padding: 1.25rem 1.5rem;
+    border: .5px solid var(--color-border-secondary);
+    border-radius: 8px;
+  }
+  .bw-blog .blog-body .gov-box p { font-size: 15px; margin: 0; font-weight: 300; line-height: 1.6; }
+  .bw-blog .blog-body .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 3rem 0;
+  }
+  .bw-blog .blog-body .divider-line { flex: 1; height: .5px; background: var(--color-border-tertiary); }
+  .bw-blog .blog-body .divider-dots { display: flex; gap: 6px; }
+  .bw-blog .blog-body .divider-dots span { width: 4px; height: 4px; border-radius: 50%; background: var(--color-border-secondary); }
+  /* SVG nodes in embedded diagrams */
+  .bw-blog .blog-body .node-html rect { fill: #E6F1FB; stroke: #378ADD; stroke-width: .5px; }
+  .bw-blog .blog-body .node-html text { fill: #0C447C; font-size: 12px; }
+  .bw-blog .blog-body .node-ai rect { fill: #EEEDFE; stroke: #7F77DD; stroke-width: .5px; }
+  .bw-blog .blog-body .node-ai text { fill: #3C3489; font-size: 12px; }
+  .bw-blog .blog-body .era-lbl { font-size: 11px; letter-spacing: .1em; font-weight: 500; }
+
+  /* SVG diagrams in blog content */
+  .bw-blog .blog-body .diagram-wrap {
+    margin: 2.5rem -1rem;
+    padding: 1.5rem 1rem;
+    background: var(--color-background-secondary);
+    border-radius: 12px;
+  }
+  .bw-blog .blog-body .diagram-caption {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    text-align: center;
+    margin-top: .75rem;
+    font-style: italic;
+    letter-spacing: .02em;
+  }
+
+  @media (max-width: 768px) {
+    .bw-blog { padding: 90px 1rem 3rem; }
+    .bw-blog h1.blog-title { font-size: 28px; }
+    .bw-blog .blog-meta { flex-wrap: wrap; gap: 8px; }
+  }
+
+  .blog-star-wrap { display:flex; align-items:center; gap:2px; }
+  .blog-star { font-size:15px; color:#d1d5db; cursor:pointer; transition:color 0.1s, transform 0.1s; line-height:1; user-select:none; }
+  .blog-star.filled { color:#f59e0b; }
+  .blog-star:hover, .blog-star.hover { color:#f59e0b; transform:scale(1.15); }
+  .blog-rating-count { font-size:11px; color:var(--color-text-tertiary); margin-left:3px; }
+  .blog-star-done .blog-star { cursor:default; }
+  .blog-star-done .blog-star:hover { transform:none; }
+</style>
+
+<div class="bw-blog">
+
+  <a href="https://teamcal.ai/blog" style="display:inline-flex; align-items:center; gap:6px; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--color-text-tertiary); text-decoration:none; margin-bottom:1.8rem;" onmouseover="this.style.color=&#39;var(--color-accent)&#39;" onmouseout="this.style.color=&#39;var(--color-text-tertiary)&#39;">← All Posts</a>
+
+  <!-- Kicker -->
+  <div class="blog-kicker">
+    AI  ·  Claude Code  </div>
+
+  <!-- Title: use || for line break and *text* for italics in DB title -->
+  <h1 class="blog-title">The <em>Architecture</em> of Claude Code</h1>
+
+  <!-- Deck / Description -->
+      <p class="blog-deck">AsyncGenerator pipelines, the ReAct core loop, the dependency-injected permission system, write-ahead transcript persistence, and the six patterns composing the whole system.</p>
+  
+  <!-- Meta bar -->
+  <div class="blog-meta">
+          <img class="author-img" src="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/RajLal.jpg" alt="Raj Lal">
+        <a href="https://teamcal.ai/blog/claude-code-architecture#">Raj Lal</a>
+    <span class="dot"></span>
+    <span>April 28</span>
+    <span class="dot"></span>
+    <span>14 min read</span>
+
+    <span style="margin-left:auto; display:flex; align-items:center; gap:16px;">
+      <!-- Views -->
+      <span style="display:flex; align-items:center; gap:4px; color:var(--color-text-tertiary);" title="Views">
+        <i class="far fa-eye" style="font-size:13px;"></i>
+        <span id="blog-views" style="font-size:12px;">1,102</span>
+      </span>
+      <!-- Hearts -->
+      <span id="heart-btn" style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--color-text-tertiary); transition:color 0.2s, transform 0.15s;" title="Like this article">
+        <i class="far fa-heart" id="heart-icon" style="font-size:14px; transition:transform 0.2s ease;"></i>
+        <span id="blog-hearts" style="font-size:12px;">22</span>
+      </span>
+      <!-- Star Rating -->
+      <span id="blog-rating-wrap" class="blog-star-wrap" title="Rate this article">
+        <span class="blog-star" data-star="1">★</span>
+        <span class="blog-star" data-star="2">★</span>
+        <span class="blog-star" data-star="3">★</span>
+        <span class="blog-star" data-star="4">★</span>
+        <span class="blog-star" data-star="5">★</span>
+        <span id="blog-rating-count" class="blog-rating-count"></span>
+      </span>
+      <!-- Comments -->
+      <span id="chat-btn" style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--color-text-tertiary); transition:color 0.2s;" title="Comments">
+        <i class="far fa-comment" style="font-size:14px;"></i>
+        <span id="blog-comments-count" style="font-size:12px;">1</span>
+      </span>
+      <!-- Subscribe -->
+      <span id="subscribe-btn" style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--color-accent); transition:color 0.2s;" title="Subscribe to newsletter">
+        <i class="far fa-envelope" style="font-size:14px;"></i>
+      </span>
+      <!-- Share -->
+      <span class="blog-share">
+        <a href="http://twitter.com/share?text=The+%2AArchitecture%2A+of+Claude+Code&amp;url=https://teamcal.ai/blog/claude-code-architecture&amp;hashtags=TEAMCALAI" target="_blank" rel="noopener" title="Share on Twitter">
+          <i class="fab fa-twitter"></i>
+        </a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=https://teamcal.ai/blog/claude-code-architecture" target="_blank" rel="noopener" title="Share on Facebook">
+          <i class="fab fa-facebook-f"></i>
+        </a>
+        <a href="http://www.linkedin.com/shareArticle?mini=true&amp;url=https://teamcal.ai/blog/claude-code-architecture" target="_blank" rel="noopener" title="Share on LinkedIn">
+          <i class="fab fa-linkedin-in"></i>
+        </a>
+      </span>
+    </span>
+  </div>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var slug = 'claude-code-architecture';
+    var heartBtn = document.getElementById('heart-btn');
+    var heartIcon = document.getElementById('heart-icon');
+    var heartCount = document.getElementById('blog-hearts');
+    var hearted = localStorage.getItem('hearted_' + slug);
+    var heartBusy = false;
+
+    if (hearted) {
+      heartIcon.className = 'fas fa-heart';
+      heartBtn.style.color = '#e74c3c';
+    }
+
+    heartBtn.addEventListener('click', function() {
+      if (heartBusy) return;
+      heartBusy = true;
+
+      // Pop animation
+      heartIcon.style.transform = 'scale(1.4)';
+      setTimeout(function() { heartIcon.style.transform = 'scale(1)'; }, 200);
+
+      fetch('/blog/heart/' + slug, { method: 'POST' })
+        .then(function(r) {
+          if (!r.ok) throw new Error('Server error ' + r.status);
+          return r.json();
+        })
+        .then(function(data) {
+          heartCount.textContent = data.hearts;
+          heartIcon.className = 'fas fa-heart';
+          heartBtn.style.color = '#e74c3c';
+          localStorage.setItem('hearted_' + slug, '1');
+          if (!hearted) {
+            hearted = true;
+            setTimeout(showSignupPopup, 500);
+          }
+        })
+        .catch(function(err) { console.warn('Heart failed:', err); })
+        .finally(function() { setTimeout(function() { heartBusy = false; }, 300); });
+    });
+
+    // Star rating
+    var ratingSlug = 'blog-' + slug;
+    var ratingWrap = document.getElementById('blog-rating-wrap');
+    var ratingStars = ratingWrap.querySelectorAll('.blog-star');
+    var ratingCountEl = document.getElementById('blog-rating-count');
+    var ratedKey = 'rated_' + ratingSlug;
+    var currentRating = 0;
+
+    function setStarFill(n) {
+      ratingStars.forEach(function(s, i){ s.classList.toggle('filled', i < n); });
+    }
+    function setStarHover(n) {
+      ratingStars.forEach(function(s, i){ s.classList.toggle('hover', i < n); });
+    }
+
+    fetch('/pagestats/stats/' + ratingSlug)
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d) return;
+        currentRating = d.rating_avg || 0;
+        setStarFill(Math.round(currentRating));
+        if (d.rating_count > 0) ratingCountEl.textContent = d.rating_avg + ' (' + d.rating_count + ')';
+      })
+      .catch(function(){});
+
+    if (localStorage.getItem(ratedKey)) {
+      ratingWrap.classList.add('blog-star-done');
+      setStarFill(parseInt(localStorage.getItem(ratedKey)));
+    } else {
+      ratingStars.forEach(function(star, i){
+        star.addEventListener('mouseenter', function(){ setStarHover(i + 1); setStarFill(0); });
+        star.addEventListener('mouseleave', function(){ setStarHover(0); setStarFill(Math.round(currentRating)); });
+        star.addEventListener('click', function(){
+          var chosen = i + 1;
+          var fd = new FormData();
+          fd.append('stars', chosen);
+          fetch('/pagestats/rate/' + ratingSlug, { method: 'POST', body: fd })
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(d){
+              if (!d) return;
+              currentRating = d.rating_avg;
+              setStarFill(Math.round(currentRating));
+              setStarHover(0);
+              ratingCountEl.textContent = d.rating_avg + ' (' + d.rating_count + ')';
+              localStorage.setItem(ratedKey, chosen);
+              ratingWrap.classList.add('blog-star-done');
+              ratingStars.forEach(function(s){
+                var ns = s.cloneNode(true); s.parentNode.replaceChild(ns, s);
+              });
+            })
+            .catch(function(){});
+        });
+      });
+    }
+
+    // Signup popup logic
+    var popupEl = document.getElementById('signup-popup');
+    var subscribeBtn = document.getElementById('subscribe-btn');
+    var signupClose = document.getElementById('signup-close');
+    var signupDismiss = document.getElementById('signup-dismiss');
+    var signupSubmit = document.getElementById('signup-submit');
+    var signupStatus = document.getElementById('signup-status');
+
+    function showSignupPopup() {
+      if (localStorage.getItem('newsletter_subscribed') || localStorage.getItem('newsletter_dismissed')) return;
+      popupEl.style.display = 'flex';
+    }
+    signupClose.addEventListener('click', function(){ popupEl.style.display = 'none'; localStorage.setItem('newsletter_dismissed', '1'); });
+    signupDismiss.addEventListener('click', function(){ popupEl.style.display = 'none'; localStorage.setItem('newsletter_dismissed', '1'); });
+    popupEl.addEventListener('click', function(e){ if(e.target === popupEl){ popupEl.style.display = 'none'; } });
+    subscribeBtn.addEventListener('click', function(){ popupEl.style.display = 'flex'; });
+
+    signupSubmit.addEventListener('click', function(){
+      var email = document.getElementById('signup-email').value.trim();
+      var hp = document.getElementById('signup-hp').value;
+      if (!email) { signupStatus.textContent = 'Please enter your email.'; return; }
+      signupStatus.textContent = 'Subscribing...';
+      var fd = new FormData();
+      fd.append('email', email);
+      fd.append('source', 'blog-popup');
+      fd.append('body', hp);
+      fetch('/newsletter/subscribe', { method:'POST', body: fd })
+        .then(function(r){ return r.ok ? r.text() : null; })
+        .then(function(){
+          signupStatus.style.color = '#2dd6b7';
+          signupStatus.textContent = 'Check your email to confirm!';
+          localStorage.setItem('newsletter_subscribed', '1');
+          setTimeout(function(){ popupEl.style.display = 'none'; }, 2500);
+        })
+        .catch(function(){ signupStatus.textContent = 'Something went wrong. Please try again.'; });
+    });
+  });
+  </script>
+
+  <!-- Signup Popup -->
+  <div id="signup-popup" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:16px; padding:36px 32px; max-width:380px; width:90%; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.2); position:relative; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;">
+      <span id="signup-close" style="position:absolute; top:14px; right:18px; cursor:pointer; font-size:20px; color:#999; line-height:1;">×</span>
+      <div style="font-size:28px; margin-bottom:12px;">✉</div>
+      <h3 style="font-size:18px; font-weight:700; color:#1a1a2e; margin:0 0 8px;">Stay in the loop</h3>
+      <p style="font-size:13px; color:#555; line-height:1.6; margin:0 0 20px;">Get AI scheduling insights, product news, and Bay Area community updates delivered to your inbox.</p>
+      <input id="signup-email" type="email" placeholder="Your work email" style="width:100%; height:42px; padding:0 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; outline:none; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; margin-bottom:10px; box-sizing:border-box;">
+      <div style="position:absolute;left:-9999px;"><input id="signup-hp" type="text" value=""></div>
+      <button id="signup-submit" style="width:100%; height:42px; background:var(--color-accent); color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;">Subscribe</button>
+      <div id="signup-status" style="font-size:12px; color:#888; margin-top:10px;"></div>
+      <p id="signup-dismiss" style="font-size:12px; color:#999; margin-top:12px; cursor:pointer; margin-bottom:0;">No thanks</p>
+    </div>
+  </div>
+
+  <!-- Hero Image -->
+      <img class="blog-hero-img" src="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/ClaudeCodeDetails.png" alt="The *Architecture* of Claude Code">
+  
+  <!-- Body -->
+  <div class="blog-body">
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+.cc-doc{
+  --cc-ink:#1a202c;--cc-ink-soft:#2d3748;--cc-ink-muted:#718096;--cc-ink-faint:#a0aec0;
+  --cc-paper:#ffffff;--cc-paper-soft:#fafafa;
+  --cc-rule:#e2e8f0;--cc-rule-soft:#edf2f7;
+  --cc-teal:#14b8a6;--cc-teal-deep:#0f766e;--cc-navy:#1e3a5f;--cc-amber:#d97706;--cc-amber-soft:#fef3c7;
+  font-family:'Source Serif 4',Georgia,serif;color:var(--cc-ink);
+}
+
+.cc-doc *{box-sizing:border-box;}
+.cc-doc a{color:var(--cc-teal-deep) !important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;}
+.cc-doc a:hover{color:var(--cc-ink) !important;}
+
+.cc-doc p{margin:0 0 24px 0 !important;font-size:18px !important;line-height:1.75 !important;color:var(--cc-ink) !important;font-weight:400 !important;font-family:'Source Serif 4',Georgia,serif !important;}
+.cc-doc p strong{font-weight:700;}
+.cc-doc p em{font-style:italic;}
+.cc-doc p:first-of-type::first-letter{font-family:inherit !important;font-size:inherit !important;float:none !important;line-height:inherit !important;margin:0 !important;color:inherit !important;}
+
+.cc-doc .lede{font-size:21px !important;line-height:1.55 !important;color:var(--cc-ink) !important;margin:0 0 32px 0 !important;font-weight:400 !important;}
+
+.cc-doc .section-eyebrow{font-family:'Inter',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.8px;color:var(--cc-ink-muted);text-transform:uppercase;margin:64px 0 12px 0;}
+.cc-doc h2.section-title,.cc-doc h2{font-family:'Source Serif 4',Georgia,serif !important;font-size:clamp(26px,3.5vw,34px) !important;font-weight:700 !important;line-height:1.2 !important;letter-spacing:-0.01em !important;margin:0 0 24px 0 !important;color:var(--cc-ink) !important;}
+.cc-doc h2 em{font-style:italic;}
+.cc-doc h3{font-family:'Source Serif 4',Georgia,serif !important;font-size:22px !important;font-weight:700 !important;line-height:1.3 !important;margin:36px 0 14px 0 !important;letter-spacing:-0.005em !important;color:var(--cc-ink) !important;}
+.cc-doc h4{font-family:'Inter',sans-serif !important;font-size:13px !important;letter-spacing:1.5px !important;text-transform:uppercase !important;font-weight:700 !important;color:var(--cc-ink-soft) !important;margin:28px 0 10px 0 !important;}
+
+.cc-doc .pullquote{margin:40px auto;padding:8px 0;max-width:600px;text-align:center;font-family:'Source Serif 4',Georgia,serif;font-size:22px;line-height:1.45;font-style:italic;color:var(--cc-ink-soft);font-weight:400;}
+.cc-doc .pullquote::before,.cc-doc .pullquote::after{content:'';display:block;width:40px;height:2px;background:var(--cc-ink);margin:0 auto;}
+.cc-doc .pullquote::before{margin-bottom:24px;}
+.cc-doc .pullquote::after{margin-top:24px;}
+
+.cc-doc .figure{margin:48px 0;clear:both;}
+.cc-doc .figure-label{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cc-ink-muted);font-weight:600;margin-bottom:6px;}
+.cc-doc .figure-title{font-family:'Source Serif 4',serif;font-size:18px;font-weight:600;color:var(--cc-ink);margin-bottom:18px;line-height:1.4;}
+.cc-doc .figure-image{width:100%;max-width:100%;background:var(--cc-paper-soft);padding:24px 20px;border:1px solid var(--cc-rule);border-radius:4px;box-sizing:border-box;overflow:hidden;}
+.cc-doc .figure-image svg{width:100%;max-width:100%;height:auto;display:block;}
+.cc-doc .figure-caption{font-family:'Source Serif 4',serif;font-size:14px;line-height:1.55;color:var(--cc-ink-muted) !important;font-style:italic;margin-top:14px;}
+@media(max-width:768px){.cc-doc .figure{margin:36px 0;} .cc-doc .figure-image{padding:16px 12px;}}
+
+.cc-doc .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:40px 0;padding:26px 0;border-top:1px solid var(--cc-rule);border-bottom:1px solid var(--cc-rule);}
+.cc-doc .stat-block{text-align:left;}
+.cc-doc .stat-number{font-family:'Source Serif 4',serif;font-size:42px;font-weight:700;color:var(--cc-ink);line-height:1;letter-spacing:-0.02em;margin-bottom:8px;}
+.cc-doc .stat-label{font-family:'Source Serif 4',serif;font-size:14px;line-height:1.4;color:var(--cc-ink-soft) !important;margin-bottom:4px;}
+.cc-doc .stat-source{font-family:'Inter',sans-serif;font-size:11px;color:var(--cc-ink-faint);font-style:italic;}
+@media(max-width:720px){.cc-doc .stat-row{grid-template-columns:1fr;gap:20px;}}
+
+.cc-doc .insight{margin:32px 0;padding:22px 0;border-top:2px solid var(--cc-ink);border-bottom:1px solid var(--cc-rule);}
+.cc-doc .insight-label{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cc-ink-muted);font-weight:600;margin-bottom:8px;}
+.cc-doc .insight-body{font-family:'Source Serif 4',serif;font-size:18px;line-height:1.55;color:var(--cc-ink) !important;font-weight:500;}
+
+.cc-doc .data-table{width:100%;border-collapse:collapse;margin:30px 0;font-family:'Inter',sans-serif;font-size:14px;}
+.cc-doc .data-table th{text-align:left;background:var(--cc-paper-soft);color:var(--cc-ink) !important;padding:13px 14px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;border-bottom:2px solid var(--cc-ink);}
+.cc-doc .data-table td{padding:13px 14px;border-bottom:1px solid var(--cc-rule);vertical-align:top;color:var(--cc-ink) !important;font-weight:400;}
+.cc-doc .data-table code{background:var(--cc-paper-soft);padding:2px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:13px;}
+
+.cc-doc pre{background-color:#0f172a !important;color:#f1f5f9 !important;padding:20px 22px !important;overflow-x:auto;font-family:'JetBrains Mono',monospace !important;font-size:13.5px !important;line-height:1.7 !important;margin:24px 0 !important;border-radius:4px;white-space:pre;}
+.cc-doc pre code,.cc-doc pre code *{background-color:transparent !important;color:#f1f5f9 !important;padding:0 !important;font-size:inherit !important;border-radius:0 !important;font-family:'JetBrains Mono',monospace !important;}
+.cc-doc pre .comment,.cc-doc pre code .comment{color:#94a3b8 !important;font-style:italic;}
+.cc-doc :not(pre)>code{font-family:'JetBrains Mono',monospace !important;font-size:0.88em !important;background-color:#f1f5f9 !important;color:#1a202c !important;padding:1px 6px !important;border-radius:3px !important;}
+
+.cc-doc mark{background:#fef3c7;color:var(--cc-ink);padding:1px 4px;border-radius:2px;}
+
+.cc-doc .related{margin:60px 0 32px;padding:30px 0;border-top:2px solid var(--cc-ink);border-bottom:1px solid var(--cc-rule);}
+.cc-doc .related-label{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cc-ink-muted);font-weight:600;margin-bottom:18px;}
+.cc-doc .related-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.cc-doc .related-card{display:block !important;padding:18px !important;border:1px solid var(--cc-rule) !important;background:var(--cc-paper-soft) !important;text-decoration:none !important;color:var(--cc-ink) !important;transition:border-color .15s,background .15s;}
+.cc-doc .related-card:hover{border-color:var(--cc-ink) !important;background:var(--cc-paper) !important;}
+.cc-doc .related-card-tag{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cc-teal-deep);font-weight:600;margin-bottom:8px;}
+.cc-doc .related-card-title{font-family:'Source Serif 4',serif;font-size:16px;font-weight:600;line-height:1.3;color:var(--cc-ink);}
+@media(max-width:720px){.cc-doc .related-grid{grid-template-columns:1fr;}}
+
+.cc-doc .references{margin:50px 0 28px;padding:26px 0;border-top:2px solid var(--cc-ink);}
+.cc-doc .references-label{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cc-ink-muted);font-weight:600;margin-bottom:14px;}
+.cc-doc .references h3{font-family:'Source Serif 4',serif !important;font-size:21px !important;font-weight:700 !important;margin:0 0 16px 0 !important;}
+.cc-doc .references ol{padding-left:20px;font-family:'Source Serif 4',serif !important;font-size:15px !important;line-height:1.6 !important;color:var(--cc-ink-soft) !important;}
+.cc-doc .references ol li{margin-bottom:12px;color:var(--cc-ink-soft) !important;}
+.cc-doc .references em{font-style:italic;color:var(--cc-ink-muted);}
+
+.cc-doc ul,.cc-doc ol{font-family:'Source Serif 4',Georgia,serif !important;font-size:18px !important;line-height:1.75 !important;font-weight:400 !important;}
+.cc-doc ul li,.cc-doc ol li{color:var(--cc-ink) !important;margin-bottom:8px;}
+</style>
+
+<div class="cc-doc">
+
+  <p class="lede">Claude Code's architecture is, on first read, a series of unremarkable choices. <strong>That is the interesting part.</strong> Each individual pattern — the ReAct loop, the AsyncGenerator pipeline, the dependency-injected permission system, the write-ahead transcript — is well-understood in isolation. The system feels different because of how they compose, and because of four specific architectural shifts that I think are worth stealing for your own agentic systems.</p>
+
+  <p>This article walks through the architecture layer by layer, calling out the design decisions that matter and the ones that are merely conventional. I am writing it from the perspective of someone evaluating the system for adoption, or building something similar. If you want the marketing version, go read the executive article.</p>
+
+  <div class="section-eyebrow">Foundation</div>
+  <h2 class="section-title">Runtime &amp; <em>Build</em></h2>
+
+  <p><strong>Bun is the runtime.</strong> The build system uses <code>feature('FLAG')</code> from <code>bun:bundle</code> to enable build-time dead code elimination. Conditional <code>require()</code> calls are tree-shaken at bundle time, not guarded at runtime. TypeScript end-to-end with Zod schemas for runtime validation at I/O boundaries.</p>
+
+  <p>The notable thing here is the bundler is being used as a <em>security primitive</em>, not just a packaging tool. Code paths that should not exist in a given build literally do not exist in the artifact, rather than being feature-flagged at runtime. That is a different threat model than most TypeScript projects assume. It also means a misconfigured runtime cannot accidentally enable a code path that was supposed to be off — the path is gone.</p>
+
+  <p>Practical implication: if you are building your own agentic system and you want to mirror this property, you cannot do it with conditional logic. You have to push it into the build pipeline.</p>
+
+  <h3>Entry Points</h3>
+  <pre><code><span class="comment">// Entry hierarchy</span>
+src/main.tsx            <span class="comment">→ Commander.js CLI setup, bootstraps everything</span>
+src/entrypoints/        <span class="comment">→ Variant entrypoints (CLI, SDK, headless)</span>
+src/query.ts            <span class="comment">→ Raw streaming loop against the Anthropic API</span>
+src/QueryEngine.ts      <span class="comment">→ Stateful conversation wrapper around query.ts</span>
+
+<span class="comment">// ask() is a one-shot convenience wrapper around QueryEngine</span>
+<span class="comment">// QueryEngine is the class for multi-turn sessions</span></code></pre>
+
+  <p>Two distinct query primitives matter here: <code>query.ts</code> is the raw streaming loop, <code>QueryEngine.ts</code> is the stateful wrapper. If you are building <em>on top of</em> Claude Code, you almost always want <code>QueryEngine</code>. If you are reading the code <em>to understand it</em>, start at <code>query.ts</code>. The mental separation between them is one of the cleaner aspects of the codebase.</p>
+
+  <div class="section-eyebrow">The Core Loop</div>
+  <h2 class="section-title">QueryEngine — Where the <em>Agent</em> Actually Lives</h2>
+
+  <p><code>submitMessage()</code> is an <code>AsyncGenerator&lt;SDKMessage&gt;</code>. The call chain:</p>
+
+  <pre><code>submitMessage(prompt)
+  → processUserInput()           <span class="comment">// slash command handling, normalization</span>
+  → fetchSystemPromptParts()     <span class="comment">// build system prompt from tools/context/memory</span>
+  → query()                      <span class="comment">// streams messages from Anthropic API</span>
+    → for await (message of query(...))
+      → switch(message.type)     <span class="comment">// route each message type</span>
+      → recordTranscript()       <span class="comment">// persist to disk (WAL pattern)</span>
+      → yield SDKMessage         <span class="comment">// stream to caller</span>
+  → yield result                 <span class="comment">// terminal: cost, usage, stop_reason</span></code></pre>
+
+  <p>The use of <code>AsyncGenerator</code> as the universal interface is one of the more interesting choices in the codebase. <strong>Every layer — user input, model output, tool calls, sub-agents — is exposed as an async iterable</strong>, which means composition is trivial. A sub-agent is just another async iterable that you can plug into the same <code>for await</code> loop. Streaming back-pressure is handled by the language, not the framework.</p>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 01, The ReAct Loop</div>
+    <div class="figure-title">Model decides. Tool runs. Result feeds back. Repeat.</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The ReAct loop">
+        <defs>
+          <marker id="rl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </marker>
+        </defs>
+        <text x="340" y="40" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">The agentic core</text>
+        <text x="340" y="62" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">Each cycle: model decides, tool runs, result feeds back, loop continues</text>
+        <rect x="80" y="100" width="200" height="72" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="1.5"></rect>
+        <text x="180" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="2.5">REASON</text>
+        <text x="180" y="148" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">Model reads</text>
+        <text x="180" y="166" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">the request</text>
+        <rect x="400" y="100" width="200" height="72" rx="8" fill="#fafafa" stroke="#1e3a5f" stroke-width="1.5"></rect>
+        <text x="500" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1e3a5f" letter-spacing="2.5">ACT</text>
+        <text x="500" y="148" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">Tool runs,</text>
+        <text x="500" y="166" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">side-effect happens</text>
+        <rect x="400" y="270" width="200" height="72" rx="8" fill="#fafafa" stroke="#14b8a6" stroke-width="1.5"></rect>
+        <text x="500" y="295" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#14b8a6" letter-spacing="2.5">OBSERVE</text>
+        <text x="500" y="318" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">Tool result</text>
+        <text x="500" y="336" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">becomes input</text>
+        <rect x="80" y="270" width="200" height="72" rx="8" fill="#fafafa" stroke="#d97706" stroke-width="1.5"></rect>
+        <text x="180" y="295" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#d97706" letter-spacing="2.5">REPEAT OR FINISH</text>
+        <text x="180" y="318" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">Model decides</text>
+        <text x="180" y="336" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-weight="600" fill="#1a202c">if done</text>
+        <line x1="285" y1="136" x2="395" y2="136" stroke="#1a202c" stroke-width="1.5" marker-end="url(#rl-arrow)"></line>
+        <line x1="500" y1="177" x2="500" y2="265" stroke="#1a202c" stroke-width="1.5" marker-end="url(#rl-arrow)"></line>
+        <line x1="395" y1="306" x2="285" y2="306" stroke="#1a202c" stroke-width="1.5" marker-end="url(#rl-arrow)"></line>
+        <line x1="180" y1="265" x2="180" y2="177" stroke="#1a202c" stroke-width="1.5" marker-end="url(#rl-arrow)"></line>
+        <text x="340" y="402" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" font-style="italic" fill="#718096">Loop terminates when the model emits a stop signal or budget guard fires</text>
+      </svg>
+    </div>
+    <div class="figure-caption">The agentic core. The model is the orchestrator — not a hand-coded state machine. Loop terminates when the model emits a stop signal or a budget guard fires.</div>
+  </div>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 02, The AsyncGenerator Pipeline</div>
+    <div class="figure-title">Every layer is an async iterable</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AsyncGenerator pipeline">
+        <defs>
+          <marker id="ag-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </marker>
+        </defs>
+        <text x="340" y="36" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">Every layer is an async iterable</text>
+        <text x="340" y="58" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">Streaming back-pressure handled by the language, not the framework</text>
+        <rect x="40" y="120" width="130" height="72" rx="8" fill="#fafafa" stroke="#1e3a5f" stroke-width="1.5"></rect>
+        <text x="105" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#1e3a5f" letter-spacing="2">USER INPUT</text>
+        <text x="105" y="168" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">submitMessage()</text>
+        <rect x="190" y="120" width="130" height="72" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="1.5"></rect>
+        <text x="255" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#0f766e" letter-spacing="2">MODEL OUTPUT</text>
+        <text x="255" y="168" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">query()</text>
+        <rect x="340" y="120" width="130" height="72" rx="8" fill="#fafafa" stroke="#14b8a6" stroke-width="1.5"></rect>
+        <text x="405" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#14b8a6" letter-spacing="2">TOOL CALLS</text>
+        <text x="405" y="168" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">tool dispatch</text>
+        <rect x="490" y="120" width="130" height="72" rx="8" fill="#fafafa" stroke="#d97706" stroke-width="1.5"></rect>
+        <text x="555" y="145" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#d97706" letter-spacing="2">SUB-AGENTS</text>
+        <text x="555" y="168" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">nested iterables</text>
+        <line x1="170" y1="156" x2="185" y2="156" stroke="#a0aec0" stroke-width="1.5" marker-end="url(#ag-arrow)"></line>
+        <line x1="320" y1="156" x2="335" y2="156" stroke="#a0aec0" stroke-width="1.5" marker-end="url(#ag-arrow)"></line>
+        <line x1="470" y1="156" x2="485" y2="156" stroke="#a0aec0" stroke-width="1.5" marker-end="url(#ag-arrow)"></line>
+        <text x="340" y="225" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#1a202c">All four expose the same shape: AsyncGenerator&lt;SDKMessage&gt;</text>
+        <rect x="120" y="248" width="440" height="62" rx="6" fill="#0f172a"></rect>
+        <text x="340" y="275" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#f1f5f9">for await (const msg of source) { ... }</text>
+        <text x="340" y="296" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#94a3b8">one loop, four sources, identical interface</text>
+      </svg>
+    </div>
+    <div class="figure-caption">A sub-agent is just another async iterable plugged into the same <code>for await</code> loop. Composition is trivial because the shape is uniform.</div>
+  </div>
+
+  <h3>Message Types — Discriminated Union</h3>
+
+  <p>Every message yielded by <code>query()</code> is one of these types, dispatched by a switch on <code>message.type</code>:</p>
+
+  <table class="data-table">
+    <thead><tr><th>Type</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>assistant</code></td><td>Claude text or tool_use content block</td></tr>
+      <tr><td><code>user</code></td><td>Tool results or user input fed back</td></tr>
+      <tr><td><code>progress</code></td><td>In-flight tool execution update</td></tr>
+      <tr><td><code>stream_event</code></td><td>Raw Anthropic SSE events (opt-in via <code>includePartialMessages</code>)</td></tr>
+      <tr><td><code>attachment</code></td><td>Structured output, max_turns signal, queued commands</td></tr>
+      <tr><td><code>system/compact_boundary</code></td><td>Context window compaction checkpoint</td></tr>
+      <tr><td><code>system/api_error</code></td><td>Retryable API error with backoff metadata</td></tr>
+      <tr><td><code>result</code></td><td>Terminal — success, error_max_turns, error_max_budget, error_during_execution</td></tr>
+    </tbody>
+  </table>
+
+  <p>This pattern is common enough in TypeScript codebases that it does not need defending. The interesting part is the <em>uniformity</em> — system events, errors, progress updates, and final results all flow through the same channel. <strong>Errors are not exceptions; they are messages.</strong> That makes them composable in the same way successful results are composable, which is the entire point of the AsyncGenerator architecture.</p>
+
+  <div class="section-eyebrow">The Safety Layer</div>
+  <h2 class="section-title">Permission as a <em>Streaming Concern</em></h2>
+
+  <p><code>canUseTool</code> is injected as a dependency. <code>submitMessage</code> wraps it to track denials — a wrapper pattern that adds cross-cutting concerns without modifying the underlying interface:</p>
+
+  <pre><code><span class="comment">// QueryEngine.ts:244 — denial tracking wrapper</span>
+const wrappedCanUseTool: CanUseToolFn = async (...) =&gt; {
+  const result = await canUseTool(...)
+  if (result.behavior !== 'allow') {
+    this.permissionDenials.push({ tool_name, tool_use_id, tool_input })
+  }
+  return result
+}</code></pre>
+
+  <p>The architectural decision worth noting: <strong>permission is not a static decorator on tool definitions</strong>, it is a runtime decision evaluated against streaming context. This is what allows the three-tier system (org-level, project-level, session-level) to be configured independently and still resolved correctly per-call.</p>
+
+  <p>If you are building your own agentic system, this is one of the patterns I would steal. The temptation is to attach permission metadata to tool definitions at registration time. That approach falls apart the moment you need to express "this tool is allowed for user A but not user B in project context C." Streaming-time permission resolution makes that trivial.</p>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 03, The Three-Tier Permission System</div>
+    <div class="figure-title">Permission classified at the streaming layer, not at registration</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three-tier permission system">
+        <defs>
+          <marker id="pm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </marker>
+        </defs>
+        <text x="340" y="36" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">Permission as a streaming concern</text>
+        <text x="340" y="58" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">Every tool call passes through canUseTool before execution</text>
+        <rect x="240" y="90" width="200" height="58" rx="8" fill="#fafafa" stroke="#1e3a5f" stroke-width="1.5"></rect>
+        <text x="340" y="113" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1e3a5f" letter-spacing="2">MODEL PROPOSES</text>
+        <text x="340" y="135" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">tool_use block</text>
+        <line x1="340" y1="148" x2="340" y2="184" stroke="#1a202c" stroke-width="1.5" marker-end="url(#pm-arrow)"></line>
+        <rect x="220" y="188" width="240" height="50" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1"></rect>
+        <text x="340" y="213" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#f1f5f9">canUseTool() classifies</text>
+        <line x1="290" y1="238" x2="170" y2="278" stroke="#0f766e" stroke-width="1.5" marker-end="url(#pm-arrow)"></line>
+        <line x1="340" y1="238" x2="340" y2="278" stroke="#d97706" stroke-width="1.5" marker-end="url(#pm-arrow)"></line>
+        <line x1="390" y1="238" x2="510" y2="278" stroke="#9f1239" stroke-width="1.5" marker-end="url(#pm-arrow)"></line>
+        <rect x="40" y="282" width="240" height="80" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="2"></rect>
+        <rect x="40" y="282" width="240" height="6" fill="#0f766e"></rect>
+        <text x="160" y="312" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="2.5">GREEN</text>
+        <text x="160" y="333" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Read-only, reversible</text>
+        <text x="160" y="350" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#0f766e">Runs automatically</text>
+        <rect x="290" y="282" width="100" height="80" rx="8" fill="#fafafa" stroke="#d97706" stroke-width="2"></rect>
+        <rect x="290" y="282" width="100" height="6" fill="#d97706"></rect>
+        <text x="340" y="312" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#d97706" letter-spacing="2.5">AMBER</text>
+        <text x="340" y="333" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Configurable</text>
+        <text x="340" y="350" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#d97706">Asks human</text>
+        <rect x="400" y="282" width="240" height="80" rx="8" fill="#fafafa" stroke="#9f1239" stroke-width="2"></rect>
+        <rect x="400" y="282" width="240" height="6" fill="#9f1239"></rect>
+        <text x="520" y="312" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#9f1239" letter-spacing="2.5">RED</text>
+        <text x="520" y="333" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Irreversible, external</text>
+        <text x="520" y="350" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#9f1239">Always requires approval</text>
+      </svg>
+    </div>
+    <div class="figure-caption">The model proposes; the tier system disposes. Configurable per organization, project, and session — but the red tier is non-overridable.</div>
+  </div>
+
+  <div class="section-eyebrow">State Management</div>
+  <h2 class="section-title">Functional Updates, External Storage</h2>
+
+  <p><code>AppState</code> is passed via <code>getAppState</code> / <code>setAppState</code> callbacks — an immutable functional update pattern (Redux-style reducers, no store library). The engine never holds <code>AppState</code> directly:</p>
+
+  <pre><code>setAppState(prev =&gt; ({
+  ...prev,
+  toolPermissionContext: {
+    ...prev.toolPermissionContext,
+    alwaysAllowRules: { command: allowedTools }
+  }
+}))
+
+<span class="comment">// Key state slices: toolPermissionContext, fileHistory, attribution, fastMode</span></code></pre>
+
+  <p>The reason this matters: by keeping state external to the engine, <strong>the engine itself remains a pure stream transformer.</strong> You can run two <code>QueryEngine</code> instances against the same <code>AppState</code> in parallel without thread-safety concerns, because the engine never mutates state directly — it only emits state-update functions for the caller to apply.</p>
+
+  <h3>System Prompt Assembly</h3>
+  <p><code>fetchSystemPromptParts()</code> builds three composable parts:</p>
+  <pre><code>defaultSystemPrompt   <span class="comment">→ tool definitions, Claude's identity, capabilities</span>
+userContext           <span class="comment">→ { cwd, os, date, memory, coordinator context... }</span>
+systemContext         <span class="comment">→ internal context injected as &lt;system&gt; blocks</span>
+
+<span class="comment">// Memory injected only when customSystemPrompt +
+// CLAUDE_COWORK_MEMORY_PATH_OVERRIDE are both set</span></code></pre>
+
+  <p>The separation between <em>what Claude is</em> (defaultSystemPrompt), <em>where Claude is</em> (userContext), and <em>what the operator wants Claude to know</em> (systemContext) is a clean conceptual split that pays off when you start composing with sub-agents — each sub-agent gets a different blend.</p>
+
+  <div class="section-eyebrow">Persistence</div>
+  <h2 class="section-title">The Transcript Is a <em>Write-Ahead Log</em>, Not a Chat History</h2>
+
+  <p>This is one of the more carefully designed parts of the codebase.</p>
+
+  <pre><code><span class="comment">// Assistant messages → fire-and-forget (non-blocking between content blocks)</span>
+void recordTranscript(messages)
+
+<span class="comment">// User / tool_result messages → await (must be durable before next API call)</span>
+await recordTranscript(messages)
+
+<span class="comment">// User message written BEFORE entering query loop (WAL pattern)</span>
+<span class="comment">// If process killed between send and response → session still resumable</span></code></pre>
+
+  <p>The mental model here is borrowed from database systems: a write-ahead log. <strong>You commit the user's intent to disk <em>before</em> attempting the action.</strong> If the system crashes mid-action, the intent is still recorded, and the session can be resumed cleanly.</p>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 04, Transcript as Write-Ahead Log</div>
+    <div class="figure-title">User intent is durable before the action runs</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Transcript as write-ahead log">
+        <defs>
+          <marker id="wal-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </marker>
+        </defs>
+        <text x="340" y="36" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">The transcript is a write-ahead log</text>
+        <text x="340" y="58" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">User intent is durable before the action runs</text>
+        <line x1="60" y1="140" x2="620" y2="140" stroke="#cbd5e0" stroke-width="0.5" stroke-dasharray="4 4"></line>
+        <rect x="60" y="100" width="120" height="80" rx="8" fill="#fafafa" stroke="#1e3a5f" stroke-width="1.5"></rect>
+        <text x="120" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#1e3a5f" letter-spacing="1.5">USER TYPES</text>
+        <text x="120" y="146" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c" font-style="italic">"fix the bug"</text>
+        <text x="120" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#718096">t = 0ms</text>
+        <rect x="200" y="100" width="120" height="80" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"></rect>
+        <text x="260" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#d97706" letter-spacing="1.5">PERSIST INTENT</text>
+        <text x="260" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">await write</text>
+        <text x="260" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#718096">t = 5ms</text>
+        <rect x="340" y="100" width="120" height="80" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="1.5"></rect>
+        <text x="400" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#0f766e" letter-spacing="1.5">RUN QUERY</text>
+        <text x="400" y="146" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">model + tools</text>
+        <text x="400" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#718096">t = 6ms+</text>
+        <rect x="480" y="100" width="120" height="80" rx="8" fill="#fafafa" stroke="#14b8a6" stroke-width="1.5"></rect>
+        <text x="540" y="125" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#14b8a6" letter-spacing="1.5">PERSIST RESULT</text>
+        <text x="540" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">await write</text>
+        <text x="540" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#718096">t = ...</text>
+        <line x1="180" y1="140" x2="195" y2="140" stroke="#1a202c" stroke-width="1.5" marker-end="url(#wal-arrow)"></line>
+        <line x1="320" y1="140" x2="335" y2="140" stroke="#1a202c" stroke-width="1.5" marker-end="url(#wal-arrow)"></line>
+        <line x1="460" y1="140" x2="475" y2="140" stroke="#1a202c" stroke-width="1.5" marker-end="url(#wal-arrow)"></line>
+        <line x1="400" y1="180" x2="400" y2="218" stroke="#9f1239" stroke-width="1.5" stroke-dasharray="3 3"></line>
+        <rect x="335" y="220" width="130" height="42" rx="6" fill="#fee2e2" stroke="#9f1239" stroke-width="1.5"></rect>
+        <text x="400" y="246" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#9f1239" letter-spacing="2">CRASH HERE</text>
+        <text x="340" y="295" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" fill="#1a202c">If the process dies after step 2 but before step 4,</text>
+        <text x="340" y="315" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#1a202c">the session resumes from the persisted intent — nothing is lost</text>
+      </svg>
+    </div>
+    <div class="figure-caption">User messages are awaited; assistant messages are fire-and-forget. The asymmetry is what gives crash-resumability.</div>
+  </div>
+
+  <div class="pullquote">
+    The conversation is a durable log, not a chat history. That is a meaningful semantic distinction.
+  </div>
+
+  <p>If you have ever debugged an LLM-powered application that lost user input because the API call failed mid-stream, you understand why this matters. WAL semantics fix it cleanly.</p>
+
+  <h3>Context Compaction</h3>
+  <p>Two strategies for keeping the context window from blowing out:</p>
+  <p><strong><code>compact_boundary</code></strong> is a summarization checkpoint. Pre-boundary messages are spliced from <code>mutableMessages</code> for garbage collection. The boundary itself stays in place as a resume anchor.</p>
+  <p><strong><code>HISTORY_SNIP</code></strong> (feature-gated) is a finer-grained snip compaction strategy. It is injected via a <code>snipReplay</code> callback, which means excluded strings stay out of <code>QueryEngine.ts</code> entirely — a clean separation between what the engine knows about and what the operator chooses to expose.</p>
+
+  <h3>Budget Guards</h3>
+  <p>Two inline checks inside the <code>for await</code> loop yield terminal result messages:</p>
+  <ul>
+    <li><strong>USD budget</strong> — if <code>getTotalCost() &gt;= maxBudgetUsd</code>, yields <code>error_max_budget_usd</code></li>
+    <li><strong>Max turns</strong> — signaled via <code>attachment.type === 'max_turns_reached'</code> from <code>query.ts</code></li>
+    <li><strong>Structured output retries</strong> — counts <code>SYNTHETIC_OUTPUT_TOOL_NAME</code> tool calls; if <code>&gt;= MAX_STRUCTURED_OUTPUT_RETRIES</code>, yields error</li>
+  </ul>
+  <p>Notable design choice: budget guards yield messages rather than throw exceptions. This keeps the budget-exceeded path indistinguishable in shape from the success path. Callers iterate the same <code>for await</code> loop and switch on <code>message.type</code>. Errors compose. Exceptions do not.</p>
+
+  <div class="section-eyebrow">The Tool Layer</div>
+  <h2 class="section-title">MCP and Built-In Tools, <em>Indistinguishable</em></h2>
+
+  <p>Tools implement a common interface from <code>src/Tool.ts</code>. At query time, the list is serialized into Anthropic's tool schema. When Claude returns a <code>tool_use</code> block, <code>query.ts</code> dispatches to the matching tool, runs permission checks, executes, and feeds <code>tool_result</code> back as the next user message. <strong>MCP tools are dynamically discovered and registered identically to built-in tools.</strong></p>
+
+  <p>That last sentence is the design point. MCP is not a special case in the codebase. The tool interface treats internal tools and external MCP tools identically. Which means the surface area for adding capabilities is the size of the MCP ecosystem, not just what Anthropic ships.</p>
+
+  <p>For anyone integrating Claude Code, this is the lever that matters most. Custom tools deployed via MCP get full access to the same permission system, the same streaming pipeline, the same transcript log. There is no second-class API for extensions.</p>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 05, The Tool Layer</div>
+    <div class="figure-title">One interface, two tool sources</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tool layer architecture">
+        <defs>
+          <marker id="tl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </marker>
+        </defs>
+        <text x="340" y="36" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">One interface, two tool sources</text>
+        <text x="340" y="58" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">The engine cannot tell built-in tools from MCP tools</text>
+        <rect x="240" y="90" width="200" height="64" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1"></rect>
+        <text x="340" y="115" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#94a3b8" letter-spacing="2">QUERYENGINE</text>
+        <text x="340" y="138" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#f1f5f9" font-style="italic">dispatches tool_use blocks</text>
+        <line x1="340" y1="154" x2="340" y2="188" stroke="#1a202c" stroke-width="1.5" marker-end="url(#tl-arrow)"></line>
+        <rect x="180" y="192" width="320" height="60" rx="8" fill="#fafafa" stroke="#1a202c" stroke-width="2"></rect>
+        <text x="340" y="216" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1a202c" letter-spacing="2">TOOL INTERFACE (src/Tool.ts)</text>
+        <text x="340" y="237" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#718096">name, schema, run(), permission</text>
+        <line x1="290" y1="252" x2="180" y2="298" stroke="#1a202c" stroke-width="1.5" marker-end="url(#tl-arrow)"></line>
+        <line x1="390" y1="252" x2="500" y2="298" stroke="#1a202c" stroke-width="1.5" marker-end="url(#tl-arrow)"></line>
+        <rect x="40" y="302" width="280" height="80" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="1.5"></rect>
+        <text x="180" y="328" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="2">BUILT-IN TOOLS</text>
+        <text x="180" y="349" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#1a202c">read_file, edit, bash, search</text>
+        <text x="180" y="368" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#718096">ship inside Claude Code</text>
+        <rect x="360" y="302" width="280" height="80" rx="8" fill="#fafafa" stroke="#d97706" stroke-width="1.5"></rect>
+        <text x="500" y="328" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#d97706" letter-spacing="2">MCP TOOLS</text>
+        <text x="500" y="349" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">discovered at runtime</text>
+        <text x="500" y="368" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#718096">from external servers</text>
+      </svg>
+    </div>
+    <div class="figure-caption">No second-class API for extensions. Custom MCP tools share the same permission, streaming, and transcript pipeline as built-ins.</div>
+  </div>
+
+  <div class="section-eyebrow">Synthesis</div>
+  <h2 class="section-title">The Six Patterns, and the Four <em>Worth Stealing</em></h2>
+
+  <p>Six patterns are doing most of the work in this architecture:</p>
+
+  <table class="data-table">
+    <thead><tr><th>Pattern</th><th>Where it lives</th><th>What it buys you</th></tr></thead>
+    <tbody>
+      <tr><td>ReAct loop</td><td><code>query.ts</code></td><td>The agentic core — model decides, tool runs, result feeds back</td></tr>
+      <tr><td>Tool interface</td><td><code>src/Tool.ts</code></td><td>Open/closed extensibility — new tools without engine changes</td></tr>
+      <tr><td>AsyncGenerator pipeline</td><td>Throughout</td><td>Universal streaming glue — every layer is an async iterable</td></tr>
+      <tr><td>Dependency injection</td><td><code>QueryEngine.ts</code> constructor</td><td>The seam pattern — testability, configurability, composition</td></tr>
+      <tr><td>Discriminated union dispatch</td><td>Message handling</td><td>Type-safe message bus — events, errors, progress all on one channel</td></tr>
+      <tr><td>Build-time feature flags</td><td>Bun bundler</td><td>Bundler as macro system — eliminates code paths, not just behavior</td></tr>
+    </tbody>
+  </table>
+
+  <p>None of these patterns is novel in isolation. The composition is what makes the system feel different from typical agent frameworks. <mark>The model is the orchestrator, not a hand-coded state machine.</mark> The bundler is a security primitive, not just a packaging tool. The transcript is a write-ahead log, not a chat history. The tool layer treats internal and external capabilities identically.</p>
+
+  <p>If you are building your own agentic system, those four shifts — <strong>model-as-orchestrator, bundler-as-primitive, transcript-as-WAL, tool-as-interface</strong> — are the ones worth stealing.</p>
+
+  <div class="figure">
+    <div class="figure-label">Fig. 06, The Six Patterns</div>
+    <div class="figure-title">The composition is the win</div>
+    <div class="figure-image">
+      <svg viewBox="0 0 680 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Six patterns of Claude Code">
+        <text x="340" y="36" text-anchor="middle" font-family="Source Serif 4, serif" font-size="20" font-weight="700" fill="#1a202c">Six patterns. <tspan font-style="italic">Four worth stealing.</tspan></text>
+        <text x="340" y="58" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" fill="#718096">None is novel alone. The composition is what's different.</text>
+        <rect x="40" y="90" width="200" height="84" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="2"></rect>
+        <text x="140" y="116" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="1.5">REACT LOOP</text>
+        <text x="140" y="138" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Model is the orchestrator</text>
+        <text x="140" y="158" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-weight="700" fill="#d97706">★ worth stealing</text>
+        <rect x="240" y="90" width="200" height="84" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="2"></rect>
+        <text x="340" y="116" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="1.5">TOOL INTERFACE</text>
+        <text x="340" y="138" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">MCP and built-in identical</text>
+        <text x="340" y="158" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-weight="700" fill="#d97706">★ worth stealing</text>
+        <rect x="440" y="90" width="200" height="84" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="2"></rect>
+        <text x="540" y="116" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="1.5">TRANSCRIPT AS WAL</text>
+        <text x="540" y="138" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Crash-safe by design</text>
+        <text x="540" y="158" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-weight="700" fill="#d97706">★ worth stealing</text>
+        <rect x="40" y="194" width="200" height="84" rx="8" fill="#fafafa" stroke="#0f766e" stroke-width="2"></rect>
+        <text x="140" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="1.5">BUILD-TIME FLAGS</text>
+        <text x="140" y="242" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Bundler as security primitive</text>
+        <text x="140" y="262" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-weight="700" fill="#d97706">★ worth stealing</text>
+        <rect x="240" y="194" width="200" height="84" rx="8" fill="#fafafa" stroke="#a0aec0" stroke-width="1"></rect>
+        <text x="340" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#718096" letter-spacing="1.5">ASYNCGENERATOR</text>
+        <text x="340" y="242" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Universal streaming glue</text>
+        <text x="340" y="262" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#a0aec0">well-known pattern</text>
+        <rect x="440" y="194" width="200" height="84" rx="8" fill="#fafafa" stroke="#a0aec0" stroke-width="1"></rect>
+        <text x="540" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#718096" letter-spacing="1.5">DISCRIMINATED UNIONS</text>
+        <text x="540" y="242" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#1a202c">Type-safe message bus</text>
+        <text x="540" y="262" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" font-style="italic" fill="#a0aec0">well-known pattern</text>
+        <rect x="40" y="316" width="600" height="104" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1"></rect>
+        <text x="340" y="346" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#94a3b8" letter-spacing="2.5">THE COMPOSITION IS THE WIN</text>
+        <text x="340" y="372" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" fill="#f1f5f9">Model-as-orchestrator + bundler-as-primitive +</text>
+        <text x="340" y="392" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" fill="#f1f5f9">transcript-as-WAL + tool-as-interface =</text>
+        <text x="340" y="412" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" font-style="italic" font-weight="700" fill="#14b8a6">an agentic system that's both extensible and safe</text>
+      </svg>
+    </div>
+    <div class="figure-caption">Four stars. The other two patterns (AsyncGenerator, discriminated unions) are well-known TypeScript ergonomics — useful but not the differentiator.</div>
+  </div>
+
+  <div class="section-eyebrow">A Note on Provenance</div>
+  <h2 class="section-title">What This Architecture <em>Means for the Field</em></h2>
+
+  <p>The reason this architecture matters beyond Claude Code itself: <strong>it is a working reference implementation of how to build agentic AI systems that are both extensible and safe.</strong> Most attempts at agentic systems fail one of those two tests. They are extensible but unsafe (the demo crowd), or safe but inflexible (the enterprise crowd). Claude Code's architecture shows there is a way to get both, and the way is the patterns above.</p>
+
+  <p>At <a href="https://teamcal.ai/">TEAMCAL AI</a>, the architecture behind <a href="https://teamcal.ai/getzaraai?theme=light">Zara, our AI scheduling agent</a>, leans on similar principles. Streaming-time permission resolution. Tool layer that treats integrations uniformly. Persistent context that survives session boundaries. The shape of a well-built agentic system in 2026 is converging, and Claude Code is one of the cleaner published examples.</p>
+
+  <p>If you are building in this space, read the source. The patterns are clearer in code than they are in any architecture diagram, including the ones in this article.</p>
+
+  <div class="related">
+    <div class="related-label">Continue Reading</div>
+    <div class="related-grid">
+      <a href="https://teamcal.ai/blog/how-claude-code-works" class="related-card">
+        <div class="related-card-tag">The Field Guide</div>
+        <div class="related-card-title">How Claude Code Works: A Field Guide at Three Altitudes</div>
+      </a>
+      <a href="https://teamcal.ai/blog/claude-code-explained-plain-english" class="related-card">
+        <div class="related-card-tag">Plain English</div>
+        <div class="related-card-title">How Claude Code Works in Plain English</div>
+      </a>
+      <a href="https://teamcal.ai/blog/claude-code-for-executives" class="related-card">
+        <div class="related-card-tag">For Executives</div>
+        <div class="related-card-title">Claude Code Explained to a Business Executive</div>
+      </a>
+    </div>
+  </div>
+
+</div>
+  </div>
+
+  <!-- Tags -->
+      <div class="blog-tags">
+              <span class="tag">AI</span>
+              <span class="tag">Claude Code</span>
+              <span class="tag">Architecture</span>
+              <span class="tag">Anthropic</span>
+              <span class="tag">Engineering</span>
+              <span class="tag">Agentic AI</span>
+              <span class="tag">TypeScript</span>
+          </div>
+  
+  <!-- Social / Community / Newsletter -->
+  <div style="margin-top:3rem; padding-top:2rem; border-top:.5px solid var(--color-border-tertiary);">
+    <div style="display:flex; gap:24px; margin-bottom:1.5rem; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:13px;">
+      <a href="https://twitter.com/teamcalai" target="_blank" rel="noopener" style="color:var(--color-text-secondary); text-decoration:none;"><i class="fab fa-twitter" style="color:var(--color-accent); margin-right:6px;"></i>Twitter</a>
+      <a href="https://www.linkedin.com/company/teamcalai" target="_blank" rel="noopener" style="color:var(--color-text-secondary); text-decoration:none;"><i class="fab fa-linkedin-in" style="color:var(--color-accent); margin-right:6px;"></i>LinkedIn</a>
+      <a href="https://facebook.com/teamcalai" target="_blank" rel="noopener" style="color:var(--color-text-secondary); text-decoration:none;"><i class="fab fa-facebook-f" style="color:var(--color-accent); margin-right:6px;"></i>Facebook</a>
+    </div>
+
+    <p style="font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:14px; color:var(--color-text-secondary); margin-bottom:12px;">Get AI scheduling insights, product news, and Bay Area community updates delivered to your inbox.</p>
+
+    <form action="https://teamcal.ai/newsletter/subscribe" method="post" style="display:flex; align-items:stretch; gap:8px; max-width:420px;">
+      <input type="email" name="email" placeholder="Your work email" required="" style="flex:1; height:40px; padding:0 14px; border:1px solid var(--color-border-secondary); border-radius:6px; font-family:&#39;Source Serif 4&#39;,Georgia,serif; font-size:14px; outline:none;">
+      <input type="hidden" name="source" value="blog-post">
+      <div style="position:absolute;left:-9999px;"><input type="text" name="body" value=""></div>
+      <button type="submit" style="height:40px; padding:0 20px; background:var(--color-accent); color:#fff; border:none; border-radius:6px; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;">Subscribe</button>
+    </form>
+    <p style="font-size:11px; color:var(--color-text-tertiary); margin-top:8px;">No spam. Unsubscribe anytime.</p>
+  </div>
+
+  <!-- Comment Panel -->
+  <div id="blog-comment-panel" style="display:none; position:fixed; top:0; right:0; width:380px; max-width:90vw; height:100vh; background:#fff; box-shadow:-4px 0 24px rgba(0,0,0,0.15); z-index:9999; flex-direction:column; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eee;">
+      <span style="font-size:15px; font-weight:600; color:#333;">Comments</span>
+      <span id="chat-close" style="cursor:pointer; font-size:22px; color:#999; line-height:1;">×</span>
+    </div>
+    <div id="blog-comments-list" style="flex:1; overflow-y:auto; padding:16px 20px;"><div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid rgb(240, 240, 240);"><div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><div style="width:28px; height:28px; border-radius:50%; background:var(--color-accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">G</div><span style="font-size:13px; font-weight:600; color:#333;">great read</span><span style="font-size:11px; color:#999; margin-left:auto;">Apr 28, 2026</span></div><p style="font-size:13px; color:#555; line-height:1.6; margin:0;">thanks for the share</p></div></div>
+    <div style="border-top:1px solid #eee; padding:16px 20px;">
+      <input id="bc-name" type="text" placeholder="Your name" style="width:100%; height:38px; padding:0 12px; border:1px solid var(--color-border-secondary); border-radius:6px; font-size:13px; margin-bottom:8px; outline:none; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;">
+      <input id="bc-email" type="email" placeholder="Email (optional)" style="width:100%; height:38px; padding:0 12px; border:1px solid var(--color-border-secondary); border-radius:6px; font-size:13px; margin-bottom:8px; outline:none; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;">
+      <textarea id="bc-text" placeholder="Share your thoughts..." rows="3" style="width:100%; padding:10px 12px; border:1px solid var(--color-border-secondary); border-radius:6px; font-size:13px; resize:none; outline:none; font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif;"></textarea>
+      <div style="position:absolute;left:-9999px;"><input id="bc-hp" type="text" value=""></div>
+      <button id="bc-submit" style="margin-top:8px; width:100%; height:40px; background:var(--color-accent); color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">Post Comment</button>
+      <div id="bc-status" style="font-size:11px; color:#888; margin-top:6px; text-align:center;"></div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    var slug = 'blog-claude-code-architecture';
+    var chatBtn = document.getElementById('chat-btn');
+    var panel = document.getElementById('blog-comment-panel');
+    var closeBtn = document.getElementById('chat-close');
+    var list = document.getElementById('blog-comments-list');
+    var countEl = document.getElementById('blog-comments-count');
+    var submitBtn = document.getElementById('bc-submit');
+    var statusEl = document.getElementById('bc-status');
+
+    function loadComments() {
+      fetch('/pagestats/comments/' + slug)
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if (!d || !d.comments) return;
+          countEl.textContent = d.comments.length;
+          list.innerHTML = '';
+          if (d.comments.length === 0) {
+            list.innerHTML = '<p style="color:#999; font-size:13px; text-align:center; padding:32px 0;">No comments yet. Be the first!</p>';
+            return;
+          }
+          d.comments.forEach(function(c){
+            var dt = new Date(c.created_at);
+            var timeAgo = dt.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+            var div = document.createElement('div');
+            div.style.cssText = 'margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid #f0f0f0;';
+            div.innerHTML = '<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">'
+              + '<div style="width:28px; height:28px; border-radius:50%; background:var(--color-accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">' + c.name.charAt(0).toUpperCase() + '</div>'
+              + '<span style="font-size:13px; font-weight:600; color:#333;">' + c.name.replace(/</g,'&lt;') + '</span>'
+              + '<span style="font-size:11px; color:#999; margin-left:auto;">' + timeAgo + '</span>'
+              + '</div>'
+              + '<p style="font-size:13px; color:#555; line-height:1.6; margin:0;">' + c.comment.replace(/</g,'&lt;').replace(/\n/g,'<br>') + '</p>';
+            list.appendChild(div);
+          });
+        }).catch(function(){});
+    }
+
+    chatBtn.addEventListener('click', function(){ panel.style.display = 'flex'; loadComments(); });
+    closeBtn.addEventListener('click', function(){ panel.style.display = 'none'; });
+
+    submitBtn.addEventListener('click', function(){
+      var name = document.getElementById('bc-name').value.trim();
+      var email = document.getElementById('bc-email').value.trim();
+      var comment = document.getElementById('bc-text').value.trim();
+      var hp = document.getElementById('bc-hp').value;
+      if (!name || !comment) { statusEl.textContent = 'Please enter your name and comment.'; return; }
+      statusEl.textContent = 'Posting...';
+      var fd = new FormData();
+      fd.append('name', name); fd.append('email', email); fd.append('comment', comment); fd.append('body', hp);
+      fetch('/pagestats/comment/' + slug, { method:'POST', body: fd })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if (d && d.success) {
+            statusEl.textContent = 'Comment posted!';
+            document.getElementById('bc-name').value = '';
+            document.getElementById('bc-email').value = '';
+            document.getElementById('bc-text').value = '';
+            loadComments();
+          } else { statusEl.textContent = 'Failed. Please try again.'; }
+        }).catch(function(){ statusEl.textContent = 'Error. Please try again.'; });
+    });
+
+    loadComments();
+  })();
+  </script>
+
+  <!-- Prev / Next navigation -->
+    <div style="display:flex; justify-content:space-between; align-items:stretch; gap:16px; margin:3rem 0 2rem; border-top:.5px solid var(--color-border-tertiary); padding-top:2rem;">
+    <div style="flex:1;">
+            <a href="https://teamcal.ai/blog/how-claude-code-works" style="display:block; text-decoration:none; color:inherit;">
+        <div style="font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--color-text-tertiary); margin-bottom:6px;">← Previous</div>
+        <div style="font-family:&#39;Playfair Display&#39;,Georgia,serif; font-size:16px; line-height:1.35; color:var(--color-text-primary);">How Claude Code *Works*: A Field Guide at Three Altitudes</div>
+      </a>
+          </div>
+    <div style="flex:1; text-align:right;">
+            <a href="https://teamcal.ai/blog/personalized-learning-through-ai-tutors" style="display:block; text-decoration:none; color:inherit;">
+        <div style="font-family:&#39;Avenir&#39;,&#39;Montserrat&#39;,sans-serif; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--color-text-tertiary); margin-bottom:6px;">Next →</div>
+        <div style="font-family:&#39;Playfair Display&#39;,Georgia,serif; font-size:16px; line-height:1.35; color:var(--color-text-primary);">Personalized Learning Through AI Tutors</div>
+      </a>
+          </div>
+  </div>
+  
+  <!-- Footer -->
+  <div class="blog-footer-note">
+    Published by TEAMCAL AI · <a href="https://teamcal.ai/blog" style="color:var(--color-accent);">More articles</a>
+  </div>
+
+</div>
+<style>
+  .tc-minimal-footer { border-top: 1px solid #E2E2EC; padding: 32px 2rem; max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .tc-minimal-footer-left { font-size: 13px; color: #5A5A6E; font-family: system-ui, sans-serif; }
+  .tc-minimal-footer-left strong { color: #2C2C38; }
+  .tc-minimal-footer-right { font-size: 12px; color: #9090A4; font-family: system-ui, sans-serif; }
+</style>
+<footer class="tc-minimal-footer">
+  <div class="tc-minimal-footer-left"><strong>TEAMCAL AI</strong> &nbsp;·&nbsp; Palo Alto, California</div>
+  <div class="tc-minimal-footer-right">© 2026 TEAMCAL AI. All rights reserved.</div>
+</footer>
+
+<script src="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/jquery-3.6.0.min.js"></script>
+<script src="./The _Architecture_ of Claude Code _ TEAMCAL AI Blog_files/bootstrap.bundle.min.js"></script>
+
+
+</body></html>
