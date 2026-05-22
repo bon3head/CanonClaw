@@ -788,3 +788,6 @@
 - label: extractSimpleCommands (parseForSecurityFromAst closure) turns a parsed bash AST into a structured SimpleCommand[] (argv, env assignments, redirects), running tree-sitter/bash differential pre-checks (control chars, Unicode whitespace, backslash-escaped whitespace, zsh expansions, brace+quote obfuscation) and fail-closed classifying every un-allowlisted node type as too-complex — verbatim port of Claude Code src/utils/bash/ast.ts lines 25–2041 with parseForSecurity / checkSemantics excluded
   command: bun test tests/ash/safety/bash-parser/security-extract.test.ts
   tags: [implemented, safety, bash-parser]
+- label: the bash parser's performance shape is confirmed — linear-time tokenization on growing pipelines, the 50ms wall-clock budget honored on large well-formed input, and pathological input (deeply-nested arithmetic subscripts) aborts fail-closed within a bounded time via the 128-node bucket check
+  command: bun test tests/ash/safety/bash-parser/performance.test.ts
+  tags: [implemented, safety, bash-parser]
