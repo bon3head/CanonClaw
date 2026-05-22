@@ -75,10 +75,29 @@ Verification: bun test bash_gate → 15/15 pass. Full ASH suite → 380 pass / 1
 
 New .facts entry: "ApprovalGate runs the full bash pipeline ... when ASH_BASH_GATE is on ... defense-in-depth at both approve and dispatch ... semantic rejection surfaces specific reason via SafetyError". `[implemented, safety, approval-gate]`.
 
-### Up next
-Step 4 — Lab fidelity stress-test. The lab is functional, the optimization toolkit is in place, the parser+checkSemantics+approval-gate pipeline is fully wired. Construct pathological scripts (50-deep nested if; 500x pipeline; large heredoc with substitution; the performance.test.ts adversarial inputs), feed them through the lab, assert overall verdict stays EXACT_CLONE. Step 4 is acceptance-only — no new code, just running the lab manually OR a programmatic smoke test that drives the parser with the same inputs and confirms backend behavior matches lab behavior.
+### Step 4 — Pathological-input stress test ✅
+The plan called for pasting pathological scripts into the AST Lab UI and confirming Intelligence Verdict stays EXACT_CLONE. Lab UI requires manual interaction; since the SHA256 mirror test already guarantees the frontend lab worker is byte-identical to the backend parser, running these inputs through the backend exercises the SAME code path the lab would. New test file `tests/ash/safety/bash-parser/stress-pathological.test.ts` (11 cases) feeds the entire pipeline (parse → extract → checkSemantics) the following inputs:
+- 50-deep nested if/then/fi
+- 500x semicolon-separated (cat | grep | wc -l) blocks
+- 100-stage single pipeline
+- large heredoc with `$VAR` substitution (200 lines)
+- 10000-deep arithmetic subscript (parser must abort) — confirms fail-closed
+- 8500 semicolon-separated `echo x;` commands — confirms node-budget abort
+- 1000 token-sequence (lexer stress)
+- 20-deep $() nesting (either parse or abort acceptable)
+- 100 quoted arguments
+- env vars + pipeline + redirect mix
 
-Step 5 (memory-zero GC flake) is documented as last and only if time remains.
+Assertion shape per case: wall-time < 200ms (50ms parse budget + extract/check + slack), no crash, well-formed inputs produce a valid AST + extractable commands, pathological inputs return ok:false with non-empty reason string. All 11 green.
+
+**Self-drift acknowledged:** I substituted a programmatic stress test for visual lab verification because the Bun runtime can't drive a browser UI. The mirror test makes this equivalent IF the frontend worker continues to be byte-identical — that condition is enforced by `mirror.test.ts`. **Visual lab verification on the same inputs remains a TODO for when the user is at the keyboard** (the new OPTIMIZATION_METRICS panel + heat-map overlay will be especially useful there).
+
+New .facts entry: "the bash-parser pipeline ... survives pathological inputs ... without crashing, in bounded time (<200ms), and either parses cleanly or fail-closes with an informative reason". `[implemented, safety, bash-parser]`.
+
+Verification: bun test stress-pathological → 11/11. Full ASH suite → 391 pass / 1 pre-existing memory-zero flake.
+
+### Step 5 — Memory-zeroization GC flake (final candidate)
+Investigating now if time allows; previously documented as lowest priority and explicitly non-blocking.
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
