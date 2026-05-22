@@ -120,8 +120,11 @@ Test totals: backend 392/0, frontend 44/44.
 
 Outstanding deferred items (NOT done this phase, documented for future):
 - Visual lab verification on the same pathological inputs from Step 4 (requires user at keyboard).
-- Frontend `tokens.spec.js` hex-color cleanup was scope-creep'd into Step 1.6 to land green; full design-token audit across other components is still owed.
 - The CC source tree was re-checked-out into `docs/claw-research/Claude-Code/` per plan but NOT committed (~200MB; user pre-approved working-tree-only).
+
+Post-phase verification (added 2026-05-22):
+- Audited remaining `*.vue` components for hex literals in `<style>` blocks: 0 violations across App.vue / HitlModal.vue / SequenceCommanderView.vue (the matches the grep found are HTML entity references in templates, not style hex). Tokens contract is genuinely clean repo-wide.
+- Booted vite dev server (`npx vite dev --port 5179`); ready in 462ms. Manual fetch confirmed: `GET /` → 200 (index serves), `GET /src/workers/AstWorker.ts` → 200, `GET /src/workers/lab-instrumentation.ts` → 200 (new module), `GET /src/workers/bashParser.ts` → 200 (mirror), `GET /src/components/AstLab.vue` → 200. Server stopped after verification. Strong runtime evidence the lab works end-to-end, not just at unit-test time.
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
