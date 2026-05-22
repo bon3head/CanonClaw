@@ -459,38 +459,40 @@ onUnmounted(() => {
         <div class="section-title">
           <span>[05] OPTIMIZATION_METRICS (deterministic)</span>
         </div>
-        <div class="metrics-grid">
-          <div class="metric-cell">
-            <div class="metric-label">PORT_NODES</div>
-            <div class="metric-value">{{ labMetrics.totalNodes.toLocaleString() }}</div>
-          </div>
-          <div class="metric-cell">
-            <div class="metric-label">MAX_DEPTH</div>
-            <div class="metric-value">{{ labMetrics.maxDepth }}</div>
-          </div>
-          <div class="metric-cell">
-            <div class="metric-label">AVG_FANOUT</div>
-            <div class="metric-value">{{ labMetrics.avgFanout }}</div>
-          </div>
-          <div class="metric-cell">
-            <div class="metric-label">REGEX_EXEC</div>
-            <div class="metric-value">{{ labMetrics.regexExecCount.toLocaleString() }}</div>
-          </div>
-          <div class="metric-cell metric-cell-wide">
-            <div class="metric-label">
-              BYTE_READS
-              <span class="metric-caveat">(lower bound — bracket reads not counted)</span>
+        <div class="metrics-body">
+          <div class="metrics-grid">
+            <div class="metric-cell">
+              <div class="metric-label">PORT_NODES</div>
+              <div class="metric-value">{{ labMetrics.totalNodes.toLocaleString() }}</div>
             </div>
-            <div class="metric-value">{{ labMetrics.byteReadCount.toLocaleString() }}</div>
+            <div class="metric-cell">
+              <div class="metric-label">MAX_DEPTH</div>
+              <div class="metric-value">{{ labMetrics.maxDepth }}</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">AVG_FANOUT</div>
+              <div class="metric-value">{{ labMetrics.avgFanout }}</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">REGEX_EXEC</div>
+              <div class="metric-value">{{ labMetrics.regexExecCount.toLocaleString() }}</div>
+            </div>
+            <div class="metric-cell metric-cell-wide">
+              <div class="metric-label">
+                BYTE_READS
+                <span class="metric-caveat">(lower bound — bracket reads not counted)</span>
+              </div>
+              <div class="metric-value">{{ labMetrics.byteReadCount.toLocaleString() }}</div>
+            </div>
           </div>
-        </div>
-        <div class="histogram">
-          <div class="histogram-title">NODE_TYPE_HISTOGRAM (top 8)</div>
-          <div class="histogram-rows">
-            <div v-for="[type, count] in topNodeTypes" :key="type" class="histogram-row">
-              <span class="hg-type">{{ type }}</span>
-              <span class="hg-bar" :style="{ width: (count / topNodeTypes[0][1] * 100) + '%' }"></span>
-              <span class="hg-count">{{ count.toLocaleString() }}</span>
+          <div class="histogram">
+            <div class="histogram-title">NODE_TYPE_HISTOGRAM (top 8)</div>
+            <div class="histogram-rows">
+              <div v-for="[type, count] in topNodeTypes" :key="type" class="histogram-row">
+                <span class="hg-type">{{ type }}</span>
+                <span class="hg-bar" :style="{ width: (count / topNodeTypes[0][1] * 100) + '%' }"></span>
+                <span class="hg-count">{{ count.toLocaleString() }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -847,15 +849,19 @@ onUnmounted(() => {
 
 .bottom-panels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  height: 180px;
+  /* Three panels: verdict | metrics | logs. Metrics gets a bit more width
+     because the histogram bars need room. */
+  grid-template-columns: 1fr 1.2fr 1fr;
+  height: 280px;
   border-top: 2px solid var(--color-border);
+  min-height: 0;
 }
 
-.verdict-section, .log-section {
+.verdict-section, .log-section, .metrics-section {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-height: 0;
 }
 
 .verdict-section { border-right: 1px solid var(--color-border); background: rgba(255, 255, 255, 0.03); }
@@ -1029,6 +1035,14 @@ onUnmounted(() => {
 .metrics-section {
   border-right: 1px solid var(--color-border);
   background: rgba(255, 255, 255, 0.025);
+  /* Layout is governed by .bottom-panels (display: flex, min-height: 0,
+     overflow: hidden). Section-title stays pinned at the top; the body
+     scrolls so the histogram cannot push the footer off the page. */
+}
+.metrics-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 8px 12px;
   display: flex;
   flex-direction: column;
