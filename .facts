@@ -785,3 +785,6 @@
 - label: parseShellCommand wraps the bash parser in a discriminated ParseResult — every failure (syntax error, thrown error, 50ms timeout, node-budget abort) collapses to ok:false and the AST is unreachable without handling the failure branch
   command: bun test tests/ash/safety/bash-parser/parse-result.test.ts
   tags: [implemented, safety, bash-parser]
+- label: extractSimpleCommands (parseForSecurityFromAst closure) turns a parsed bash AST into a structured SimpleCommand[] (argv, env assignments, redirects), running tree-sitter/bash differential pre-checks (control chars, Unicode whitespace, backslash-escaped whitespace, zsh expansions, brace+quote obfuscation) and fail-closed classifying every un-allowlisted node type as too-complex — verbatim port of Claude Code src/utils/bash/ast.ts lines 25–2041 with parseForSecurity / checkSemantics excluded
+  command: bun test tests/ash/safety/bash-parser/security-extract.test.ts
+  tags: [implemented, safety, bash-parser]
