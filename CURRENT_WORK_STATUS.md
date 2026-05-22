@@ -125,6 +125,26 @@ Outstanding deferred items (NOT done this phase, documented for future):
 Post-phase verification (added 2026-05-22):
 - Audited remaining `*.vue` components for hex literals in `<style>` blocks: 0 violations across App.vue / HitlModal.vue / SequenceCommanderView.vue (the matches the grep found are HTML entity references in templates, not style hex). Tokens contract is genuinely clean repo-wide.
 - Booted vite dev server (`npx vite dev --port 5179`); ready in 462ms. Manual fetch confirmed: `GET /` → 200 (index serves), `GET /src/workers/AstWorker.ts` → 200, `GET /src/workers/lab-instrumentation.ts` → 200 (new module), `GET /src/workers/bashParser.ts` → 200 (mirror), `GET /src/components/AstLab.vue` → 200. Server stopped after verification. Strong runtime evidence the lab works end-to-end, not just at unit-test time.
+
+Layout hotfix (commit `751f54e`, 2026-05-22):
+- User screenshot showed the BUDGET/TIMER footer overlapping the verdict panel and the OPTIMIZATION_METRICS histogram overflowing past the bottom.
+- Root cause: I added a third panel (metrics) into `.bottom-panels` which was a 2-column grid fixed at 180px height. Three panels squeezed into two columns, and the histogram pushed past the 180px floor into the footer.
+- Fix: `.bottom-panels` is now `grid-template-columns: 1fr 1.2fr 1fr` (metrics gets a touch more width for the histogram bars) at 280px height with `min-height: 0`. `.metrics-section` is split into a pinned `.section-title` + scrollable `.metrics-body` (flex: 1; min-height: 0; overflow-y: auto), so the histogram now scrolls inside the panel and can never push past the panel boundary again.
+- vitest 44/44 still green after the fix.
+
+---
+
+## End-of-session commit list (chronological, this session only)
+
+1. `34955ac` — feat(ash-lab): mirror enforcement + deterministic optimization toolkit (Steps 1 + 1.5 + 1.6)
+2. `bf17db1` — feat(bash-parser): port checkSemantics post-argv safety layer (Step 2)
+3. `89f401b` — feat(approval-gate): wire bash-parser pipeline behind ASH_BASH_GATE flag (Step 3)
+4. `4e32505` — test(bash-parser): pathological-input stress-test for the full pipeline (Step 4)
+5. `ebd5c1a` — fix(vault): de-flake FinalizationRegistry memory-zeroization test (Step 5)
+6. `1c826ce` — docs: log post-phase verification (tokens audit + dev-server boot)
+7. `751f54e` — fix(ast-lab): bottom panels overflow + footer overlap (UI hotfix from screenshot)
+
+Branch `stage3-hub-manager` is **NOT pushed** — that requires explicit user instruction.
 User-approved scope (multi-select): counters bundle (alloc proxy + regex + node-type histogram) + source-byte heat map. Constraint: backend `bashParser.ts` is byte-identical to CC source per Phase 2 verbatim-port discipline, so all instrumentation must be done from outside the parser. Plan:
 - **Tree-walk metrics** (no patching): total nodes, max depth, fanout, node-type histogram. Walk port tree after parse.
 - **Regex .exec counter** via `RegExp.prototype.exec` patch for duration of parse, restored in `finally`. Worker-scoped so no main-thread contamination.
