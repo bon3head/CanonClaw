@@ -791,3 +791,6 @@
 - label: the bash parser's performance shape is confirmed — linear-time tokenization on growing pipelines, the 50ms wall-clock budget honored on large well-formed input, and pathological input (deeply-nested arithmetic subscripts) aborts fail-closed within a bounded time via the 128-node bucket check
   command: bun test tests/ash/safety/bash-parser/performance.test.ts
   tags: [implemented, safety, bash-parser]
+- label: the bash-parser subsystem exposes a single fail-closed public surface (parseShellCommand, extractSimpleCommands, ParseResult, SimpleCommand, Redirect, ParseForSecurityResult, TsNode) and the full ASH suite passes with zero regressions
+  command: bun test tests/ash
+  tags: [implemented, safety, bash-parser]
