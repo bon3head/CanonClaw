@@ -799,3 +799,6 @@
 - label: the frontend AST-lab worker (stack/ai-hub-manager/frontend/src/workers/bashParser.ts) is a byte-identical mirror of the canonical backend bashParser (src/ash-core/safety/bash-parser/bashParser.ts) — drift is detected via SHA256 equality and fails CI
   command: bun test tests/ash/safety/bash-parser/mirror.test.ts
   tags: [implemented, safety, bash-parser]
+- label: checkSemantics ports Claude Code's post-argv semantic safety layer (verbatim port of ast.ts lines 2055–2679 plus supporting regex/placeholder constants) — catches wrapper-strip bypasses (timeout/nice/stdbuf/env), zsh/eval-like builtins, array-subscript $(cmd) injection in test/[[/printf/read/unset/wait, fragment argv[0], shell-keyword argv[0], newline-hash hide tricks, jq system()/--rawfile, and /proc/*/environ reads
+  command: bun test tests/ash/safety/bash-parser/check-semantics.test.ts
+  tags: [implemented, safety, bash-parser]
