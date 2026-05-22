@@ -6,6 +6,12 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   base: './',
+  worker: {
+    format: 'es',
+  },
+  optimizeDeps: {
+    exclude: ['web-tree-sitter'],
+  },
   build: {
     outDir: 'dist',
   },

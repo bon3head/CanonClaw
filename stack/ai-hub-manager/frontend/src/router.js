@@ -7,6 +7,7 @@ import RouterGatewayView from './views/RouterGatewayView.vue'
 import SequenceCommanderView from './views/SequenceCommanderView.vue'
 import MemoryVaultView from './views/MemoryVaultView.vue'
 import SystemHealthView from './views/SystemHealthView.vue'
+import LabView from './views/LabView.vue'
 
 export const routes = [
   { path: '/', name: 'workspace', component: WorkspaceView },
@@ -18,6 +19,7 @@ export const routes = [
   },
   { path: '/memory', name: 'memory-vault', component: MemoryVaultView },
   { path: '/health', name: 'system-health', component: SystemHealthView },
+  { path: '/lab', name: 'ast-lab', component: LabView },
 ]
 
 export const router = createRouter({
