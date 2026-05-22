@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  ash-core:
+    name: ash-core (bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install bun deps
+        run: bun install
+
+      - name: Run ASH core + UI test suite
+        run: bun test tests/ash tests/ui
+
+  hub-manager-backend:
+    name: hub-manager backend (python 3.12 / uv)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stack/ai-hub-manager
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 via uv
+        run: uv python install 3.12
+
+      - name: Sync deps from uv.lock (frozen — fails if lockfile is stale)
+        run: uv sync --frozen --extra dev
+
+      - name: Run backend tests
+        run: uv run pytest tests/backend -q --tb=short
