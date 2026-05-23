@@ -28,6 +28,13 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+strict_markers = true
+markers = [
+  "deferred: test stub for an attack class explicitly deferred to v2 (always paired with @pytest.mark.skip — payload is NEVER executed in CI)",
+  "openclaw: test maps to a known OpenClaw failure class (CVE-2026-44118 et al.)",
+  "obfuscation: test proves AST-based gate catches a payload that defeats regex baselines",
+  "e2e: cross-process end-to-end test (boots the Bun sidecar)",
+]
 
 [build-system]
 requires = ["setuptools", "wheel"]
