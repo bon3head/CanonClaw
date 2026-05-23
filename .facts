@@ -815,13 +815,13 @@
 # ASH Phase 4 — TS↔Python Integration Bridge (v1: POST /v1/approve)
 - label: the Bun sidecar (src/ash-core/bridge/sidecar.ts) exposes POST /v1/approve over loopback HTTP (127.0.0.1 only, port from ASH_SIDECAR_PORT env var or 4242 default), validates request schema (action_class/target/payload required, JSON only), runs ApprovalGate.approve with the bash-gate enabled, returns 200 {ok,ticket|reason} for decisions and 400 for malformed/missing-field requests; GET /v1/health exposes liveness + gate_enabled status
   command: bun test tests/ash/bridge/sidecar.test.ts
-  tags: [spec, safety, bridge]
+  tags: [implemented, safety, bridge]
 - label: the Python AshBridgeClient (stack/ai-hub-manager/backend/services/ash_bridge.py) calls the Bun sidecar via httpx.AsyncClient, parses 200 responses into ApproveResponse(ok,ticket,reason), and fail-closes by raising AshBridgeError on connection-refused, timeout, non-2xx, or malformed JSON
-  command: uv run pytest stack/ai-hub-manager/tests/test_ash_bridge.py -q
-  tags: [spec, safety, bridge]
-- label: the cross-process bridge integration test spawns the Bun sidecar via subprocess, polls /v1/health until ready, then asserts safe payloads approve and dangerous payloads (eval, heredoc) are rejected with surfaced reasons — proving the two subsystems can actually communicate
-  command: uv run pytest tests/integration/test_bridge_e2e.py -q
-  tags: [spec, safety, bridge]
+  command: cd stack/ai-hub-manager && uv run pytest tests/backend/test_ash_bridge.py -q
+  tags: [implemented, safety, bridge]
+- label: the cross-process bridge integration test spawns the Bun sidecar via subprocess on a free port (ASH_BASH_GATE=on), polls /v1/health until ready, then asserts safe payloads approve and dangerous payloads (eval, heredoc) are rejected with surfaced reasons — proving the two subsystems can actually communicate end-to-end
+  command: cd stack/ai-hub-manager && uv run pytest ../../tests/integration -q
+  tags: [implemented, safety, bridge]
 - label: the FastAPI orchestrator will route every shell-action dispatch through AshBridgeClient.approve before execution, fail-closed on any AshBridgeError (deferred to next session — wires the bridge into the categorical-superiority E2E proof)
   command: '(deferred — wired alongside the next session''s e2e gate work)'
   tags: [spec, safety, bridge, deferred]
