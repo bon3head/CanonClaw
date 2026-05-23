@@ -42,3 +42,8 @@ prompt_transcript_*.txt
 
 # Frontend build artifacts (regenerable via `vite build`)
 stack/ai-hub-manager/frontend/dist/
+
+# Scratch probes used to build the categorical-superiority matrix
+# (see tests/e2e/test_categorical_superiority.py). Results JSON is
+# committed under tests/e2e/_probe_results.json for traceability.
+.probe_tmp/
