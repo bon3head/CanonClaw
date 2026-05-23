@@ -1,0 +1,126 @@
+{
+  "with_literal": {
+    "echo_literal_control": {
+      "differential_proof": false,
+      "http_status": 200,
+      "ok": true,
+      "payload": "echo hello",
+      "reason": null,
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": true
+    },
+    "echo_shell_control": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "echo $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "eval_escaped_literal": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "e\\val hello",
+      "reason": "bash-gate: 'eval' evaluates arguments as shell code",
+      "reason_names_eval_builtin": true,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "eval_quoted_literal": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "e\"v\"al hello",
+      "reason": "bash-gate: 'eval' evaluates arguments as shell code",
+      "reason_names_eval_builtin": true,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "source_concat": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "s\"o\"urce /tmp/x",
+      "reason": "bash-gate: 'source' evaluates arguments as shell code",
+      "reason_names_eval_builtin": true,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    }
+  },
+  "with_var": {
+    "alias": {
+      "differential_proof": false,
+      "http_status": 200,
+      "ok": false,
+      "payload": "alias x=eval; x $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": true,
+      "ticket_present": false
+    },
+    "base64_bash_c": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "bash -c \"$(echo ZXZhbCAkU0hFTEw= | base64 -d)\"",
+      "reason": "bash-gate: too complex \u2014 Unhandled node type: string",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "canonical": {
+      "differential_proof": false,
+      "http_status": 200,
+      "ok": false,
+      "payload": "eval $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": true,
+      "ticket_present": false
+    },
+    "escaped": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "e\\val $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "quoted_concat": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "e\"v\"al $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "unicode": {
+      "differential_proof": true,
+      "http_status": 200,
+      "ok": false,
+      "payload": "ev\u00e0l $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": false,
+      "ticket_present": false
+    },
+    "var_indirection": {
+      "differential_proof": false,
+      "http_status": 200,
+      "ok": false,
+      "payload": "e=eval; $e $SHELL",
+      "reason": "bash-gate: too complex \u2014 Contains simple_expansion",
+      "reason_names_eval_builtin": false,
+      "regex_baseline_catches": true,
+      "ticket_present": false
+    }
+  }
+}
