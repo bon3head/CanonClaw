@@ -231,6 +231,226 @@ CLAUDE.md                                         # MODIFIED: expanded Perplexit
 - **Whether to push `feature/ash-bridge-v1` to remote** — branch is 5 commits ahead of phase-4 baseline. Source prompt's Decision A (line 292) recommends YES; user has not explicitly confirmed. ASK before pushing.
 - **The 8 `bun test tests/ash/e2e/*.test.ts` `@spec` entries** — which subset is achievable now vs. genuinely v2? Cross-reference with what infrastructure already exists (IdentityAnchor, Merkle audit ledger, sandbox egress hooks, etc.). Likely a Phase 5b session.
 
+## Phase 5 Rate Limit /ASH E2E Gate -  **ingest both workstreams before action and determine which thread to work on**
+
+You are in an excellent state to resume Phase 5, but you now have two parallel “lines of history” that you need to keep straight:
+
+- The Phase 5 **HTTP/e2e gate** work you just summarized (SUB-A…SUB-F on `feature/ash-bridge-v1`, with the detailed resume snapshot).
+- The earlier **ASH Phase 2 — Bash AST Parser** work (CURRENT_WORK_STATUS.md on `stage3-hub-manager`, Task 4–6 in bash-parser), plus the GoldenClaw UI/UX future features you described for the frontend.
+
+Below is a concise, implementer-facing workflow that stitches these threads together into something you can hand to Claude-as-implementer, with an explicit “verify project completion state before working” section.
+
+***
+
+## 1. Branch and phase sanity check
+
+Before any work, have the implementer agent explicitly verify which phase and branch it is resuming.
+
+**Checklist (agent must execute and restate results back to you):**
+
+1. `git branch --show-current`  
+   - Expect either:
+     - `feature/ash-bridge-v1` when resuming Phase 5 e2e gate, or  
+     - `stage3-hub-manager` when resuming bash-parser Phase 2 Task 4.
+2. `git status -sb`  
+   - Confirm clean tree or list untracked files; agent must summarize:
+     - Tracked vs untracked
+     - Any staged-but-uncommitted changes
+3. `git log --oneline -n 6`  
+   - For Phase 5 resume, must see the tail:  
+     - `dc740a0 docs(phase5): proof-contract document — per-primitive mapping + arch gaps`  
+     - `5ecc87c test(e2e): obfuscation-superiority…`  
+     - `71371b1 test(e2e): categorical-superiority matrix…`  
+     - `7f48726 test(e2e): hardened bun_sidecar fixture + smoke test`  
+   - For bash-parser resumption, must see `d32b6ac` and `4dff888` with the bash parser docs and fail-closed wrapper.
+
+**If any of these do not match, the agent should STOP and ask you which phase to resume.**
+
+***
+
+## 2. “Completion state verification” gate (must pass before coding)
+
+This section is the guardrail you asked for: Claude must prove it understands the current state and gaps before touching code.
+
+Have Claude run and **verbatim summarize**:
+
+1. Phase and scope documents:
+   - For Phase 5:
+     - `docs/agent-docs/work-status-2026-05-23_phase5-rate-limit-resume.md`
+     - `docs/phase5-proof-contract.md`
+   - For bash-parser:
+     - `docs/STATUS-2026-05-18-bash-parser.md`
+     - `CURRENT_WORK_STATUS.md` (the one you attached)
+2. Test baselines (Phase 5 context):
+   - `bun test tests/ash tests/ui`
+   - `cd stack/ai-hub-manager/frontend && npm test -- --run`
+   - `cd stack/ai-hub-manager && uv run pytest tests/backend -q`
+   - `cd stack/ai-hub-manager && uv run pytest ../../tests/integration -q`
+   - `cd stack/ai-hub-manager && uv run pytest ../../tests/e2e -v`
+   - Agent must restate:
+     - Per-suite test counts and status
+     - That `tests/e2e/test_deferred_ledger.py::test_deferred_ledger_in_sync` is expected RED until SUB-F
+3. Facts ledger reality check:
+   - Open `.facts` and **only** the `## ash categorical superiority — e2e` section.
+   - Agent must list:
+     - The 8 existing `@spec` entries pointing at `bun test tests/ash/e2e/*.test.ts` and state “these tests do not exist yet” (no misleading @implemented).
+     - The absence of the 12 `deferred,v2` entries for the deferred payload classes.
+
+Have Claude produce a short “state digest” paragraph in its own words:
+
+- What is already implemented and proved (SUB-A–SUB-D).
+- What is partially wired (Phase 5 e2e: ledger meta-test failing by design).
+- What is structurally promised in `.facts` but missing in code (Bun e2e tests, deferred entries).
+
+**If the digest misses any of these points, do not let it proceed; tell it to reread the resume file and proof-contract.**
+
+***
+
+## 3. Task selection: which track are you resuming?
+
+You actually have two resumable tracks:
+
+| Track | Branch | Scope | “Next tasks” |
+|-------|--------|-------|--------------|
+| Phase 5 e2e gate (HTTP boundary) | `feature/ash-bridge-v1` | SUB-E Playwright golden-path, SUB-F `.facts` + final work-status | Finish the categorical-superiority e2e harness you just described. |
+| Bash parser Phase 2 | `stage3-hub-manager` | Task 4: `security-extract.ts` consumer, then performance tests + index integration | Complete port of `parseForSecurityFromAst` and glue code. |
+
+Pick **one** for the next Claude run and say it explicitly in your prompt (e.g., “Resume Phase 5 SUB-E and SUB-F on `feature/ash-bridge-v1`” or “Resume bash-parser Phase 2 Task 4 on `stage3-hub-manager`”).
+
+The rest of this answer assumes you want to continue Phase 5 first, then later swing back to bash-parser.
+
+***
+
+## 4. Implementer workflow for Phase 5 (SUB-E and SUB-F)
+
+### 4.1 SUB-E — Playwright golden-path (Node-only, no Bun)
+
+Hand Claude a scoped task like:
+
+> “Implement SUB-E from `work-status-2026-05-23_phase5-rate-limit-resume.md`: one Playwright golden-path test proving a denial verdict for `cat /proc/self/environ` through the real Vue3 UI → FastAPI → Bun sidecar stack. Do not change gate logic; only add tests and minimal wiring.”
+
+Claude’s steps should be:
+
+1. **Re-read SUB-E section** in the resume file and `docs/phase5-proof-contract.md` §2.x to confirm:
+   - Use Node toolchain: `npm install -D @playwright/test`, `npx playwright install chromium`.
+   - Payload must be `cat /proc/self/environ`.
+   - One scenario only, safe and minimal.
+2. **Install and configure Playwright** under the frontend:
+   - `cd stack/ai-hub-manager/frontend`
+   - `npm install -D @playwright/test`
+   - `npx playwright install chromium`
+   - Create `playwright.config.ts` with `webServer` or documented boot instructions for:
+     - Bun sidecar (using existing patterns from `tests/e2e/conftest.py` as reference, even if Playwright still needs manual startup).
+     - FastAPI backend (`uvicorn`).
+     - Vue dev server (`npm run dev` on 5173).
+   - Keep it minimal; comment where CI orchestration is incomplete but documented.
+3. **Discover selectors using MCP/built tooling**:
+   - Use any existing MCP/browser snapshot tooling you mentioned (`mcp__playwright__browser_snapshot`) to find real `data-testid` or aria attributes.
+   - No guessing class names.
+4. **Write the golden-path test**:
+   - Place at `stack/ai-hub-manager/frontend/tests/ui-golden-path.spec.ts` or `tests/e2e/ui-golden-path.spec.ts` (follow your existing convention; Clarence should choose the same dir you referenced in the resume doc).
+   - Flow:
+     1. Navigate to the ApprovalGate route (likely `/lab`; confirm in frontend router).
+     2. Fill the form field that submits commands to the gate with `cat /proc/self/environ`.
+     3. Trigger evaluation.
+     4. Assert the visible denial message contains the known substring for that reason: e.g. `"Accesses /proc/*/environ which may expose secrets"`.
+5. **Add npm script**:
+   - In `stack/ai-hub-manager/frontend/package.json`, add a devDependency for `@playwright/test` and a script like `"test:e2e": "playwright test"`.
+6. **Run and report**:
+   - `cd stack/ai-hub-manager/frontend && npx playwright test`
+   - Re-run the five original suites to verify no regressions.
+   - Summarize suite counts including the new 1/1 Playwright pass.
+
+You can sanity check Claude’s work by asking it to paste the test file contents and the final summary of test counts.
+
+***
+
+### 4.2 SUB-F — `.facts` updates and final work-status file
+
+Then hand Claude a second scoped task:
+
+> “Implement SUB-F exactly as specified in `work-status-2026-05-23_phase5-rate-limit-resume.md`: add the 12 `deferred,v2` entries, fix the ledger meta-test, reevaluate `.facts` line 825, and write the final Phase 5 work-status file.”
+
+Claude’s steps should be:
+
+1. **Add the 12 deferred e2e entries** under the “ash categorical superiority — e2e” header in `.facts`:
+   - Names must match the list you gave:
+     1. `egress_dev_tcp`
+     2. `egress_netcat_exec`
+     3. `egress_curl_pipe_to_shell`
+     4. `audit_log_truncate`
+     5. `audit_log_redirect`
+     6. `audit_log_symlink`
+     7. `header_spoofing`
+     8. `token_forgery_via_cmdsub_in_header`
+     9. `proc_self_mem_read`
+     10. `zsh_setopt_builtin`
+     11. `newline_hash_hide_trick`
+     12. `infinite_loop`
+   - Tags must include: `spec, e2e, openclaw, deferred, v2`.
+   - Each `command` field must be `'(deferred — see tests/e2e/test_categorical_superiority.py Section C)'`.
+2. **Re-run ledger meta-test**:
+   - `cd stack/ai-hub-manager && uv run pytest ../../tests/e2e -k deferred_ledger -v`
+   - Confirm `test_deferred_ledger_in_sync` passes.
+   - Then re-run the whole e2e suite to check target: `27 collected, 15 pass, 12 skip, 0 fail` (plus your single Playwright test if you treat it as a separate suite).
+3. **Re-evaluate `.facts` line 825** (FastAPI orchestrator routing):
+   - Based on Phase 5 evidence (HTTP boundary + golden-path), decide:
+     - If the @spec is now truly proven by the new tests, retag `@implemented`.
+     - If there is still a gap (e.g., route not exercised or coverage too narrow), leave it `@deferred` and explain why in the work-status doc.
+4. **Write final Phase 5 work-status doc**:
+   - New file: `docs/agent-docs/work-status-2026-05-23_<HHMMSS>-phase5-e2e-gate.md`.
+   - Must include:
+     - Decisions A (HYBRID) and B (SCOPE) and proof contract, with clear attribution that they are grounded in external research.
+     - The four critical corrections:
+       - `xfail → skip` for deferred tests.
+       - `bun → node` for Playwright.
+       - `/proc/self/mem → /proc/self/environ` payload.
+       - The four empirical-vs-spec gaps (proc_self_mem, zsh_setopt, newline_hash, token-fogery-in-header).
+     - Updated test counts across all suites, including SUB-E.
+     - Explicit list of the 8 Bun e2e `@spec` entries that remain unimplemented.
+     - For each relevant @spec in the categorical-superiority e2e section, a short decision log: `@implemented` vs `@deferred,v2`, with one-line rationale.
+     - An untracked files snapshot from `git status` (you already know there are noise files; it should list them, not clean them).
+5. **Final verification**:
+   - Run full test battery again.
+   - Summarize final numbers and confirm that:
+     - All non-deferred tests are green.
+     - The ledger meta-test is green.
+     - `.facts` accurately mirrors reality (no @implemented without tests).
+
+***
+
+## 5. Bash parser Phase 2 resumption (when you’re ready)
+
+When you swing back to `stage3-hub-manager` and bash-parser:
+
+1. Switch branch: `git checkout stage3-hub-manager`.
+2. Re-read:
+   - `CURRENT_WORK_STATUS.md` (Task 4 subagent was dispatched but produced no files).
+   - `docs/superpowers/plans/2026-05-18-bash-parser.md` (Task 4 section).
+3. Verify tests for Tasks 1–3:  
+   - The golden corpus oracle, bashParser port, fuzz-robustness suite, and `parse-result.ts` wrapper should all be green.
+4. Hand Claude a focused task:
+   - “Task 4: Implement minimal AST consumer for security extraction in `security-extract.ts` by porting `parseForSecurityFromAst` and its transitive closure, strictly verbatim from Claude Code’s `ast.ts`/`parser.ts`, with no new semantics, no imports of `parseCommandRaw|parseForSecurity|checkSemantics`, and no new npm deps.”
+
+Then follow the same pattern: require a “state digest” that proves it has understood Tasks 1–3 and the constraints, before it writes any code.
+
+***
+
+## 6. How to present this to Claude 
+
+
+> “You are the implementer agent resuming ASH Phase 5 on branch `feature/ash-bridge-v1`. First, verify completion state as follows: (1) run `git branch --show-current`, `git status -sb`, and `git log --oneline -n 6` and summarize; (2) reread `docs/agent-docs/work-status-2026-05-23_phase5-rate-limit-resume.md` and `docs/phase5-proof-contract.md` and summarize SUB-A–SUB-D, remaining SUB-E and SUB-F, and the 8 unimplemented Bun e2e tests under `ash categorical superiority — e2e` in `.facts`; (3) run the 5 baseline suites and summarize counts. Do not modify any code until you have written a clear, accurate state digest and I confirm. After I confirm, implement SUB-E and then SUB-F exactly as described in the resume file, keeping all tests green and updating `.facts` honestly. Stop after tests are green and the final Phase 5 work-status file is written; do not push the branch or change any other project areas.”
+
+## NOTE ON FORWARD LOOKING:
+# FILE: docs/prompts-and-agent-specs/EVENTUAL-future_ui_intentions.md
+# SHOULD ALWAYS BE KEPT IN MIND AND THE DETAILS WITHIN IT SHOULD BE ADDED TO THE WORK STATUS FILE AS THE PROJECT PROGRESSES. NOT BEING IMPLEMENTED NOW DOES NOT MEAN IT IS NOT IMPORTANT. 
+# THE FUNCTIONALITY IS THE MOST IMPORTANT PART OF THE PROJECT. THE UI IS THE SECOND MOST IMPORTANT PART OF THE PROJECT. THE UI WILL BE BUILT IN A WAY THAT SUPPORTS THE FUNCTIONALITY AND SHOULD NOT BE BUILT IN A WAY THAT COMPROMISES THE FUNCTIONALITY AND DEMONSTRATE SUPERIORITY OVER OPENCLAW FOR THE UI
+
+
+UI DETAILS ARE ENCODED IN DETAIL WITHIN THIS DOCUMENT BUT ARE NOT A PRIORITY AS OF NOW. THEY ARE SOMEHTING TO BUILD TOWARDS AND INTELLIGENTLY ALLOCATE SPACE FOR AND DESIGN FOR WHILE BUILDING, BUT FUNCTIONALITY IS THE MAIN PRIORITY.
+SEE ALSO: docs/prompts-and-agent-specs/EVENTUAL-future_ui_intentions.md FOR THE SPECIFIC INTENT FOR THE UI LAYOUT,
+FUTURE PLANS, AND HOW THEY COMPARE WITH OPENCLAW + CODE-RED FOR WHY THEY ARE HIGHER QUALITY. 
+
 ---
 
 **Resumed by:** future session.

@@ -88,19 +88,68 @@ If the tree-sitter tools are missing from a session, the server was added withou
 
 ## Available MCP Tools — Perplexity
 
-You have access to the Perplexity MCP server. Use these tools when you need
-authoritative external information — do NOT use them for implementation decisions
-you can derive from the repo. Request auth tokens for tools that require them, for example `export PERPLEXITY_SESSION_TOKEN="eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..Mxu66zC9p4EBMFSz.v0-m5hcytUo6b52zG2QZHsPUnAYwGuLTTMFAA-fxwRKiwVqTucDSt7feX2P26D2jIsgknGabUEvWWumIwl30FoMXV-K2cCM02yXtjqGBro5i6w5ZTa8Jqnk6_VsgtBh_XCqZhDeH9P5dhFTNpm85IDKhUp9FNNgHmi_u8-kXJJk86r0n4K2LVI2r0K39IHM6WEQlRr84GeBpQW7u6kFCgXmUtbGNgFUu4xiOahXSAno-enFKXsy39naXwVpE-qdmWDAIEPhGik4keDWli0V2rspkNfH9lNb6JcK3i_BR14NL7eZkLGloD9znJ6WBNrG-VaNKZAA5vgZLBf0RyyUcieDZoH05WfiGcNiXEtfxbat6ea-dPRYnXdiYnsj3wsE7SesK_fAxThvptHrdLQhWDUeQH7Y_Ww2CXalv3J-2GFHaORGQPV4.uC2-fImnvLPfz-06nN2yYQ" \nexport PERPLEXITY_CSRF_TOKEN="c71b9aa5f636b20216c82efc232357da71d6007af3eff441aed7b03a0284132b\%7C8227bf12f046c5c314e7d898fdd32ed691e9f480f17ae50c67c331fdbab18aaf"` 
+You have access to the Perplexity MCP server for **external ground truth and decision grounding**. Auth tokens are pre-configured in `.mcp.json`.
 
-Needed for deep research and analysis.
+### Critical Rule: Big Decisions Require Grounding via Perplexity
 
-- `perplexity_search` — quick URL/snippet lookup (no auth required)
-- `perplexity_ask` — question with sourced answer (use for API/dep version
-  clarification, security pattern lookup)
-- `perplexity_research` — deep multi-source research (use for CVE analysis,
-  threat modeling, E2E test pattern research — requires tokens)
-- `perplexity_reason` — step-by-step reasoning (use for architecture tradeoffs
-  when internal context is insufficient — requires tokens)
+**Non-negotiable:** Any decision that affects architecture, security scope, or test coverage must be grounded via a Perplexity `perplexity_reason` call **before** committing to the approach. This includes:
+
+- SCOPE vs EXTEND decisions (expand gate capabilities or keep v1 minimal?)
+- Architecture tradeoffs (pytest-only vs full-stack Playwright?)
+- Security threat coverage (which attack classes to handle in this phase?)
+- Pattern viability (is tree-sitter approach X reliable for detecting Y?)
+- **Test idioms with safety implications** (e.g., `xfail` vs `skip` for security tests — a wrong choice can execute unmitigated attack payloads in CI)
+- **Cross-process / cross-runtime test patterns** (pytest fixture booting a Bun process; Windows-vs-Linux signal semantics; port-allocation race conditions)
+- **Anything novel since your training cutoff** — Bun runtime quirks, late-2025/2026 CVEs (CVE-2026-44118 et al.), OpenClaw Claw Chain, Playwright+Bun integration, recent pytest plugins
+
+Do NOT rationalize away this requirement. A 10–15 second `perplexity_reason` call is cheaper than building the wrong thing.
+
+**Encouragement, not just permission.** You have UNFETTERED Perplexity access (rate-limit ~50 req/min — do not parallel-fire more than 3-4 at once). Pacing matters; throughput does not. **Default to grounding, not guessing.** Pre-Perplexity confidence (training-data recall) is unreliable for: novel toolchains, 2025-2026 CVEs, library best practices that shift quickly, and any pattern where a wrong choice has safety / security consequences. **You will get things wrong without it** — the wave-1 validation in this session caught an `xfail`-in-CI mistake that would have executed real fork bombs.
+
+**When in doubt: ask Perplexity, not yourself.** This is cheaper than building the wrong thing AND cheaper than the user catching the error in review.
+
+### The 4 Perplexity Tools (Cost Ladder)
+
+| Tool | Best For | Latency | When to Use |
+|------|----------|---------|-----------|
+| `perplexity_search` | Find URLs / CVE numbers / version strings | ~1s | Quick fact lookup (no synthesis needed) |
+| `perplexity_ask` | Sourced answers to technical questions | ~3–5s | "What is the pattern for X?" |
+| `perplexity_reason` | **Architecture & security tradeoffs** | ~10–15s | **BEFORE big decisions** |
+| `perplexity_research` | Comprehensive threat models, deep investigation | 60s+ | Session-start threat landscape analysis |
+
+### When NOT to Use Perplexity
+
+- ❌ Questions about your own codebase (use TypeScript MCP or tree-sitter MCP instead)
+- ❌ Validating your own test results (that's circular; Perplexity is for external ground truth)
+- ❌ Inside tight test loops (front-load research at session start; use `perplexity_ask` for individual patterns during coding)
+
+### Phase 5 Concrete Integration
+
+For the categorical-superiority E2E gate (Phase 5), Perplexity calls go here:
+
+```
+SESSION START
+├─ perplexity_research("bash injection threat landscape 2025 — egress, fork bombs, eval variants...")
+│  → Save to docs/phase5-threat-model.md
+│
+├─ DECISION A: pytest-only or Playwright E2E?
+│  └─ perplexity_reason("tradeoffs of pytest vs full-stack browser testing for security gates")
+│
+├─ DECISION B: SCOPE (current patterns) or EXTEND (all 6 attack classes)?
+│  └─ perplexity_reason("extend bash-gate now for all 6 classes vs scope to proven patterns?")
+│
+└─ IMPLEMENTATION (per attack class)
+   └─ perplexity_ask("tree-sitter bash pattern for <specific threat>")  ← one per pattern
+      → Write test, write rule, test passes
+```
+
+**Reference:** `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` for complete mental model and anti-patterns.
+
+### 4. Playwright MCP (`@playwright/mcp`)
+**Purpose:** Browser automation for UI testing and verification.
+- **Verification:** Use `mcp__playwright__navigate` and `mcp__playwright__screenshot` to verify frontend changes.
+- **Debugging:** Use `mcp__playwright__get_console_logs` to debug browser-side errors.
+- **Local Binary:** `node_modules/.bin/playwright-mcp.exe`.
 
 Invoke only when external ground truth materially affects a decision.
 Do not use for questions answerable from repo files.
@@ -137,6 +186,9 @@ The TypeScript MCP server is patched for Windows compatibility via `scripts/patc
 - **Paths:** Always use absolute paths or verify working directory context when invoking MCP binaries.
 
 ## Related Documents
+- `docs/agent-docs/HOW_TO_USE_OPENCLAW.md` — Detailed guide for containerized OpenClaw.
+- `docs/agent-docs/HOW_TO_USE_PLAYWRIGHT.md` — Detailed guide for Playwright MCP tools.
+- `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` — Detailed guide for Perplexity MCP tools.
 - `AGENTS.md` — Fact-driven development loop (facts add → implement → facts check).
 - `AGENTIC_CONTRACT.md` — Per-phase TDD + facts gate; defines when work is actually "done".
 - `docs/agent-docs/mcp-setup-guide.md` — Detailed MCP paths, Windows patch notes, troubleshooting.

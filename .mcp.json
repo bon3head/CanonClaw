@@ -12,6 +12,18 @@
         "-m",
         "mcp_server_tree_sitter"
       ]
+    },
+    "perplexity": {
+      "command": "node_modules/.bin/perplexity-web-api-mcp.exe",
+      "args": [],
+      "env": {
+        "PERPLEXITY_SESSION_TOKEN": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..lAfsoIrdxRsq0gyX.j8YUjBejiCp4wB6-XcLkYYwDYwvb-cSoamNveZcvkhmVhZq5_J9cucT8ckV_f4-mCI3hhMSm6knkWQCFXK3kNTMd-01-MEbtxVrNcTREtD6zNoRcRrwioJf8Qb8Mm7FG-wbM6pgmHI5DInZdE2-AhmxNqSpIGjOQvD5tqV6vVNaEscEHJQbWW8AlPwBs601VQw5afe-61Q-FPVFkKRNV2nMEJJgY_LlyeONBkz5-zVj29_oodjSCrMTf1GQxtqbqTqSnWP5mDZPnVKDijs4t0P38ZvlNGqW5DAC3mFM76IEV0FvHRWTExMHAOu9AEAHyoRI1yvjyPfJL_r3GZMmHD75jrWQzSKQu10KMNSUjgXzv2QLO3Barv__I1DkICUXeIpsjZRYAXb0j_s63IMBCSfhuMPLq4HxurwuOIAhOQ8Sg5GPQFE8.AitI5ZbHcrKXqJVgpKEjpg",
+        "PERPLEXITY_CSRF_TOKEN": "c71b9aa5f636b20216c82efc232357da71d6007af3eff441aed7b03a0284132b%7C8227bf12f046c5c314e7d898fdd32ed691e9f480f17ae50c67c331fdbab18aaf"
+      }
+    },
+    "playwright": {
+      "command": "node_modules/.bin/playwright-mcp.exe",
+      "args": []
     }
   }
 }

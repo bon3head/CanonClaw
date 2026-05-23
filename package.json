@@ -9,8 +9,13 @@
     "test": "bun test tests/ash tests/ui",
     "postinstall": "node scripts/patch-typescript-mcp.js"
   },
-  "dependencies": {},
+  "dependencies": {
+    "openclaw": "^2026.5.20"
+  },
   "devDependencies": {
+    "@playwright/mcp": "^0.0.75",
+    "@playwright/test": "^1.60.0",
+    "perplexity-web-api-mcp": "^0.11.0",
     "tree-sitter-bash": "0.25.1",
     "typescript": "^6.0.3",
     "typescript-mcp": "^0.0.14",
