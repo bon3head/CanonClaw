@@ -43,3 +43,32 @@ jobs:
 
       - name: Run backend tests
         run: uv run pytest tests/backend -q --tb=short
+
+  bridge-integration:
+    name: bridge integration (bun ↔ python over loopback HTTP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install bun deps (for the sidecar)
+        run: bun install
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 via uv
+        working-directory: stack/ai-hub-manager
+        run: uv python install 3.12
+
+      - name: Sync backend deps from uv.lock
+        working-directory: stack/ai-hub-manager
+        run: uv sync --frozen --extra dev
+
+      - name: Run cross-process bridge E2E proof
+        working-directory: stack/ai-hub-manager
+        run: uv run pytest ../../tests/integration -q --tb=short
