@@ -76,7 +76,7 @@ The following invariants are non-negotiable. They are derived from `.facts`, `AS
 | Categorical-superiority e2e gate | 1 implemented + 8 spec gate + 12 deferred v2 | Only the bridge's ash router proxies to a real check; the 8 spec-gate test files at `tests/ash/e2e/*.test.ts` do not exist | **HIGHEST PRIORITY for final mandate** — promotion of these 8 + selection of which deferred-v2 classes to bring into v1 is the next strategic frontier |
 | ASH Stages 2.10, 2.11, 2.12, 3, 4, 5, 6, 7, 8, 9 (deep architecture) | ~44 spec | Test files do not exist | **PRIORITIZE** by AGENTIC_CONTRACT major-phase order; mostly v2 work |
 | Adversarial audit `[gate, …]` findings (7 entries) | 0 lifecycle, all open | Test files do not exist | **TRIAGE** — promote to `[spec, gate, …]` and slot into a phase |
-| `## ash stage 2.4` quote validators (line 451) | 1 spec | `tests/ash/safety/quote_validators.test.ts` exists (passes 11/11 per inventory) but the fact still tagged `@spec` | **QUICK WIN** — likely just needs a lifecycle promotion |
+| `## ash stage 2.4` quote validators (line 451) | implemented (promoted 2026-05-24) | `tests/ash/safety/quote_validators.test.ts` — 11/11 pass, verified during the workflow demo run | **DONE** — see `DEMO_FACT_WORKFLOW_RUN.md` |
 
 **Prioritization rule of thumb (per AGENTIC_CONTRACT.md):**
 1. Categorical-superiority e2e gate facts come first. ASH cannot be declared "the best architecture" until that section is fully green.

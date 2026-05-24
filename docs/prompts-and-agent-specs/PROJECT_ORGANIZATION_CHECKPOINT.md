@@ -95,7 +95,7 @@ A short roadmap to make this checkpoint stable and useful over time. Order is in
 
 2. **Triage the 7 adversarial-audit `[gate, …]` findings.** Promote each to `[spec, gate, …]` and add it to a named phase. This makes them lifecycle-visible.
 
-3. **Promote stragglers.** Line 451 (`quote_validators.test.ts`) reportedly passes 11/11 per the 2026-05-21 inventory but is still tagged `@spec`. Verify and promote. Identify other low-hanging promotions through a scoped `facts check --tags spec --section "<section>"` pass.
+3. **Promote stragglers.** Line 451 (`quote_validators.test.ts`) was the named example here and was promoted to `@implemented` on 2026-05-24 — see `DEMO_FACT_WORKFLOW_RUN.md` for the worked transcript and `FACT_WORKFLOW_PATTERN.md` for the reusable steps. Remaining stragglers should be surfaced through a scoped `facts check --tags spec --section "<section>"` pass and promoted one at a time using the same pattern.
 
 4. **Write the GoldenClaw UI facts.** Open a maintenance session and add `@draft` facts for each major UI intention in `EVENTUAL-future_ui_intentions.md` — right context bar, Omni-Claw palette, search-to-context routing, Copy-for-Agent framework, two-way binding, markdown viewer. Tag `[draft, ui, future]` and locate them under a new `## goldenclaw ui` section in `.facts`.
 
