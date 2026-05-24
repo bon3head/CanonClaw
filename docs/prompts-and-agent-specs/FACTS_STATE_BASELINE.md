@@ -6,9 +6,9 @@ The `.facts` file at the project root is 866 lines and carries approximately **2
 
 | Lifecycle | Count | Notes |
 |---|---|---|
-| `@implemented` (command-backed Shape A) | **~102** | Includes bare `[implemented]` + multi-tag variants `[implemented, e2e, …]`, `[implemented, safety, bash-parser]`, `[implemented, safety, bridge]`, `[implemented, vault]`, `[implemented, safety, approval-gate]`. |
+| `@implemented` (command-backed Shape A) | **~103** | Includes bare `[implemented]` + multi-tag variants `[implemented, e2e, …]`, `[implemented, safety, bash-parser]`, `[implemented, safety, bridge]`, `[implemented, vault]`, `[implemented, safety, approval-gate]`, `[implemented, safety, injection]` (line 451 quote validators, promoted 2026-05-24). |
 | `@implemented` (prose Shape B) | **~36** | Suffix-style facts in `## domain`, `## phase 8.1 health router` (lines 237–238), and similar Hub Manager / phase-x sections. |
-| `@spec` (command-backed Shape A) | **~95** | Includes bare `[spec]` + multi-tag variants `[spec, safety, injection]`, `[spec, e2e, gate]` (8), `[spec, e2e, openclaw, deferred, v2]` (12), `[spec, safety, bridge, deferred]` (1). |
+| `@spec` (command-backed Shape A) | **~94** | Includes bare `[spec]` + multi-tag variants `[spec, e2e, gate]` (8), `[spec, e2e, openclaw, deferred, v2]` (12), `[spec, safety, bridge, deferred]` (1). |
 | `@spec` (prose Shape B) | **~40+** | Hub Manager `domain` / `environment` / `architecture` / `run lifecycle` / `auth and access` / `payloads and streaming` / `vue frontend` blocks (lines 174–227). |
 | `@draft` | **0** observed in the current file. All gaps live as `@spec` or as untagged `gate` findings. |
 | Untagged ground-truth (no lifecycle) | **~7** | The 7 `## e2e_harness_gates` entries (lines 672–696) carry only project tags `[gate, …]` and no lifecycle tag — they are best read as adversarial-audit gap claims. Plus a small number of `## existing stack ground truth` prose lines (242–248) with no lifecycle. |
@@ -37,7 +37,7 @@ The table below groups every `.facts` section by its dominant lifecycle distribu
 | `## ash stage 2.1 — cryptographic identity anchor` | 6 | All implemented | ASH auth |
 | `## ash stage 2.2 — normalized boundary guard` | 6 | All implemented | ASH sandbox |
 | `## ash stage 2.3 — 9-stage memory flywheel` | 6 | All implemented | ASH memory |
-| `## ash stage 2.4 — sha-256 payload binding` | 5 | 4 implemented, 1 spec (quote validators, line 451) | ASH safety |
+| `## ash stage 2.4 — sha-256 payload binding` | 5 | All implemented (quote validators line 451 promoted 2026-05-24) | ASH safety |
 | `## ash stage 2.5 — oob hitl routing` | 3 | All implemented | ASH orchestration |
 | `## ash stage 2.6 — diagnostics watchdog` | 3 | All implemented | ASH diagnostics |
 | `## ash stage 2.7 — hierarchical memory isolation` | 4 | All implemented | ASH isolation |

@@ -448,7 +448,7 @@
   tags: [implemented]
 - label: raw-string quote validators detect unbalanced quotes, malformed bracket tokens, and the trailing-backslash single-quote parser differential (ported from Claude Code shellQuote.ts)
   command: bun test tests/ash/safety/quote_validators.test.ts
-  tags: [spec, safety, injection]
+  tags: [implemented, safety, injection]
 
 ## ash stage 2.5 — oob hitl routing
 - label: subagent interaction events are pushed to a non-blocking Redis approval queue rather than to stdin
