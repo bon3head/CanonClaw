@@ -1,0 +1,36 @@
+name: Facts Consistency Check
+
+on:
+  push:
+    branches: [ main, test/facts-ci-demo ]
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '.facts'
+      - 'docs/prompts-and-agent-specs/**'
+      - 'scripts/recompute_facts_baselines.ts'
+
+jobs:
+  check-consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      # facts CLI is a custom tool; for CI we assume a simple structure or use the bun script directly
+      # If 'facts lint' is needed, we would need to install @avcodes/facts
+      - name: Facts Lint
+        run: |
+          # Simple structural check using grep if CLI is not installed
+          grep -q "^- " .facts || (echo "Error: .facts must contain list items starting with '- '" && exit 1)
+          echo "Basic .facts lint passed."
+
+      - name: Recompute Baselines Check
+        run: bun run scripts/recompute_facts_baselines.ts --check
