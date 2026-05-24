@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.routers import engine, guard, health, memory, routing, sequence, telemetry
+from backend.routers import ash, engine, guard, health, memory, routing, sequence, telemetry
 
 # Hard request-body ceiling (10MB) — payloads above this never reach a router.
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -45,6 +45,7 @@ app.include_router(telemetry.router)
 app.include_router(guard.router)
 app.include_router(engine.router)
 app.include_router(sequence.router)
+app.include_router(ash.router)
 
 # Mount static files (Vue dist) if available
 dist_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")

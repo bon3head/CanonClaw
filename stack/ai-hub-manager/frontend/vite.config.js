@@ -28,5 +28,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Exclude Playwright e2e specs — these are run via `npx playwright test`,
+    // not via Vitest. Without this exclusion Vitest picks them up and errors
+    // because @playwright/test's `test()` is not a Vitest global.
+    exclude: ['tests/e2e/**', '**/node_modules/**'],
   },
 })

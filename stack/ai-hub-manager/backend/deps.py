@@ -5,6 +5,8 @@ import redis.asyncio as redis_asyncio
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from qdrant_client import QdrantClient
 
+from backend.services.ash_bridge import AshBridgeClient
+
 
 class Settings(BaseSettings):
     """Hub Manager environment configuration.
@@ -61,3 +63,15 @@ def get_routing_path() -> str:
     point at a temporary file.
     """
     return get_settings().router_profiles_path
+
+
+def get_ash_bridge_client() -> AshBridgeClient:
+    """FastAPI dependency: a per-request AshBridgeClient instance.
+
+    Constructed fresh per request (not cached) so tests can override cleanly
+    via ``app.dependency_overrides[get_ash_bridge_client]``. The client
+    carries its own httpx pool; callers that need to release it should await
+    client.close(), but per-request ephemeral usage is acceptable — httpx
+    handles connection cleanup on GC.
+    """
+    return AshBridgeClient()
