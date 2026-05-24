@@ -38,11 +38,14 @@ export default defineConfig({
   ],
 
   webServer: [
-    // 1 — Bun sidecar (ASH gate)
+    // 1 — Bun sidecar (ASH gate).
+    // url (not port) is HTTP-readiness, not just TCP-bind. Perplexity-grounded
+    // flake-fix: a process can bind a TCP port before the HTTP handler is
+    // wired, so port-only checks race the actual request.
     {
       command: 'bun run src/ash-core/bridge/sidecar.ts',
       cwd: repoRoot,
-      port: 4242,
+      url: 'http://127.0.0.1:4242/v1/health',
       env: {
         ASH_SIDECAR_PORT: '4242',
         ASH_BASH_GATE: 'on',
@@ -50,11 +53,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 20_000,
     },
-    // 2 — FastAPI hub manager (proxy layer)
+    // 2 — FastAPI hub manager (proxy layer). /openapi.json is auto-mounted
+    // and has no external dependencies, so it's a safe readiness probe even
+    // on a box without Redis/Qdrant/docker.
     {
       command: 'uv run uvicorn backend.main:app --port 8765 --host 127.0.0.1',
       cwd: hubManagerDir,
-      port: 8765,
+      url: 'http://127.0.0.1:8765/openapi.json',
       env: {
         ASH_SIDECAR_PORT: '4242',
         ASH_SIDECAR_HOST: '127.0.0.1',
