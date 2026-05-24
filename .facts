@@ -94,11 +94,17 @@
   id: k0c-o
   command: bun test tests/ash/ko-compiler/ontology-check.test.ts
   tags: [spec]
-- label: KO Compiler prevents semantic drift by mapping synonymous extractions to a single canonical predicate.
-  id: k0c-d
-  command: bun test tests/ash/ko-compiler/drift-prevention.test.ts
+- label: CI consistency script validates managed baseline documents against the canonical ledger on every pull request.
+  id: ci-consist
+  command: bun run scripts/recompute_facts_baselines.ts --check
+  tags: [implemented]
+- label: CI automation allows for non-blocking local pre-commit warnings to prevent doc drift during development.
+  id: ci-warn
   tags: [spec]
-- label: DWM Hashing generates deterministic binary signatures for variable-length context blocks.
+- label: The Facts CI Workflow Guide provides step-by-step instructions for maintainers and agents to keep documentation synchronized.
+  id: ci-guide
+  tags: [implemented]
+- label: DWM hashing generates deterministic binary signatures for variable-length context blocks.
   id: dwm-b
   command: bun test tests/ash/dwm-hashing/binary-signatures.test.ts
   tags: [spec]
