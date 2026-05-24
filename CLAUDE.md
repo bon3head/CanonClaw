@@ -14,6 +14,18 @@ That document is the operational contract for how to use the `facts` CLI, how to
 - `docs/prompts-and-agent-specs/AGENT_START_BUNDLE_BASELINE.md`
 - `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md`
 
+## **Fact-driven workflow (small-scope edits to `.facts`):**
+
+When the user authorizes a `.facts` maintenance edit (promoting one fact `@spec` → `@implemented`, or one `[gate, …]` gap → `[spec, gate, …]`), follow the reusable pattern in `docs/prompts-and-agent-specs/FACT_WORKFLOW_PATTERN.md`. The first concrete run is captured in `docs/prompts-and-agent-specs/DEMO_FACT_WORKFLOW_RUN.md` as a worked example.
+
+In short:
+
+- **One fact per run.** Never edit labels or IDs; never add or remove facts in this pattern.
+- **Run only the scoped test** named in the fact's `command:` field. Never run a blanket `facts check` and never re-run the full suite.
+- **If green, edit `.facts` tags only** (Option A: swap `spec` for `implemented`; Option B: add `spec` to a `[gate, …]` list, optionally adding an aspirational `command:`).
+- **Adjust `FACTS_STATE_BASELINE.md` only where it would be materially stale.** Do NOT edit the other four baselines in this pattern — flag stale lines for a future maintenance pass.
+- **Log every run** in a `DEMO_FACT_WORKFLOW_RUN`-style transcript. Stage and commit on a clean tree; never push without explicit user instruction.
+
 
 ## MCP Servers & Grounding
 
@@ -195,6 +207,8 @@ The TypeScript MCP server is patched for Windows compatibility via `scripts/patc
 - `docs/prompts-and-agent-specs/AGENT_START_BUNDLE_BASELINE.md` — Canonical start-of-session bundle.
 - `docs/prompts-and-agent-specs/SESSION_RESUME_PRIMER_BASELINE.md` — Normalized primer template + baseline content.
 - `docs/prompts-and-agent-specs/PROJECT_ORGANIZATION_CHECKPOINT.md` — Narrative summary of the master organization pass.
+- `docs/prompts-and-agent-specs/FACT_WORKFLOW_PATTERN.md` — Reusable pattern for single-fact `@spec`→`@implemented` (or `[gate, …]`→`[spec, gate, …]`) edits.
+- `docs/prompts-and-agent-specs/DEMO_FACT_WORKFLOW_RUN.md` — Worked example of the pattern (quote validators promotion, 2026-05-24).
 - `docs/agent-docs/HOW_TO_USE_OPENCLAW.md` — Guide for containerized OpenClaw.
 - `docs/agent-docs/HOW_TO_USE_PLAYWRIGHT.md` — Guide for Playwright MCP tools.
 - `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` — Guide for Perplexity MCP tools.
