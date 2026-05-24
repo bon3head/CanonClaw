@@ -1,10 +1,9 @@
-// Phase 5 SUB-E — Playwright config for the HTTP-only API golden-path test.
-// Boots two processes: the Bun sidecar (gate) and FastAPI (proxy hub),
-// then runs a single test proving FastAPI correctly proxies bash payloads
-// to the Bun gate and denial flows back with the expected structured reason.
+// Playwright config for the HTTP-only API golden-path test. Boots two
+// processes: the Bun sidecar (gate) and FastAPI (proxy hub), then runs a
+// single test proving FastAPI correctly proxies bash payloads to the Bun
+// gate and denial flows back with the expected structured reason.
 //
-// WINDOWS / ESM NOTE: package.json has "type":"module" so __dirname is
-// unavailable. Use fileURLToPath + import.meta.url instead.
+// __dirname is unavailable because package.json has "type":"module".
 
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';

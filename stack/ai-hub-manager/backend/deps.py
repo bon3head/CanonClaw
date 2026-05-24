@@ -1,4 +1,5 @@
 """Dependencies — env settings, cached async clients."""
+from collections.abc import AsyncIterator
 from functools import lru_cache
 
 import redis.asyncio as redis_asyncio
@@ -65,13 +66,16 @@ def get_routing_path() -> str:
     return get_settings().router_profiles_path
 
 
-def get_ash_bridge_client() -> AshBridgeClient:
-    """FastAPI dependency: a per-request AshBridgeClient instance.
+async def get_ash_bridge_client() -> AsyncIterator[AshBridgeClient]:
+    """FastAPI dependency: a per-request AshBridgeClient.
 
-    Constructed fresh per request (not cached) so tests can override cleanly
-    via ``app.dependency_overrides[get_ash_bridge_client]``. The client
-    carries its own httpx pool; callers that need to release it should await
-    client.close(), but per-request ephemeral usage is acceptable — httpx
-    handles connection cleanup on GC.
+    Yield-based so FastAPI calls ``client.close()`` after the response is
+    sent, deterministically releasing the httpx connection pool instead of
+    leaving it to GC. Tests can still override with a plain return-style
+    callable via ``app.dependency_overrides[get_ash_bridge_client]``.
     """
-    return AshBridgeClient()
+    client = AshBridgeClient()
+    try:
+        yield client
+    finally:
+        await client.close()

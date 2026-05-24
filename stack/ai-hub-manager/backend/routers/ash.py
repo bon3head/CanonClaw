@@ -1,8 +1,8 @@
-"""Phase 5 SUB-E — ASH proxy router: POST /api/v1/ash/approve.
+"""ASH proxy router: POST /api/v1/ash/approve.
 
 Proxies bash-injection approval requests from the FastAPI hub manager to the
-Bun sidecar via AshBridgeClient. This is the production wiring that proves
-WHERE the gate sits in the stack — the gate logic itself lives in the sidecar.
+Bun sidecar via AshBridgeClient. The gate logic lives in the sidecar; this
+router is the production wiring that places it on the request path.
 
 Trust model:
     AshBridgeError (any transport failure) → HTTP 502. Fail-closed always.

@@ -1,6 +1,6 @@
-// Phase 5 SUB-E — HTTP-only golden path proving FastAPI proxies bash payloads to the Bun gate
-// and a known-bad payload is denied with the expected structural reason.
-// Does not exercise the Vue UI (deferred — see work-status for Phase 5b).
+// HTTP-only golden path proving FastAPI proxies bash payloads to the Bun
+// gate and a known-bad payload is denied with the expected structural reason.
+// Does not exercise the Vue UI — that surface does not yet exist.
 
 import { test, expect } from '@playwright/test';
 

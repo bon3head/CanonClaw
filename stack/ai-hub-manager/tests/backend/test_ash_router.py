@@ -1,9 +1,9 @@
-"""Phase 5 SUB-E — backend tests for the ASH router (POST /api/v1/ash/approve).
+"""Backend tests for the ASH router (POST /api/v1/ash/approve).
 
-These tests mock the AshBridgeClient via dependency_overrides so no real Bun
-sidecar is required. They verify:
+Mock the AshBridgeClient via dependency_overrides so no real Bun
+sidecar is required. Cover:
 
-  1. Safe payload  → 200 ok=True with ticket
+  1. Safe payload  → 200 ok=True with ticket, action_class echoed through
   2. Denied payload → 200 ok=False with reason
   3. Bridge error   → 502 with detail (fail-closed)
   4. Malformed body → 422 (FastAPI default validation)
@@ -92,16 +92,22 @@ def client_error():
 # ---------------------------------------------------------------------------
 
 def test_approve_safe_payload_returns_ok_true(client_approved):
-    """A safe payload proxied through the router returns 200 with ok=True and a ticket."""
+    """A safe payload proxied through the router returns 200 with ok=True and a ticket.
+
+    Also asserts the router passes ``action_class`` through to the bridge unchanged
+    (verifies field mapping, not just mock plumbing).
+    """
     resp = client_approved.post(
         "/api/v1/ash/approve",
-        json={"action_class": "bash", "target": "cli", "payload": "echo hello"},
+        json={"action_class": "shell.run", "target": "cli", "payload": "echo hello"},
     )
     assert resp.status_code == 200
     body = resp.json()
     assert body["ok"] is True
     assert body["ticket"] == "test-ticket-abc"
     assert body["reason"] is None
+    assert body["action_class"] == "shell.run"
+    assert body["target"] == "cli"
 
 
 # ---------------------------------------------------------------------------
@@ -130,13 +136,17 @@ def test_approve_bridge_error_returns_502(client_error):
     """AshBridgeError from the bridge client must map to HTTP 502, never to ok=True."""
     resp = client_error.post(
         "/api/v1/ash/approve",
-        json={"action_class": "bash", "target": "cli", "payload": "echo hi"},
+        json={"action_class": "shell.run", "target": "cli", "payload": "echo hi"},
     )
     assert resp.status_code == 502
     body = resp.json()
     assert "detail" in body
-    # Must not return ok=True on transport failure
-    assert "ok" not in body or body.get("ok") is not True
+    # FastAPI's 502 response shape is {"detail": "..."} — assert the field
+    # is absent (a regression returning {"ok": True, "detail": "..."} would
+    # be caught). The previous form short-circuited on the absent key.
+    assert "ok" not in body
+    # The bridge's error message must propagate to the operator for debugging.
+    assert "Connection refused" in body["detail"]
 
 
 # ---------------------------------------------------------------------------
