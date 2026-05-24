@@ -141,4 +141,20 @@ The following invariants are non-negotiable. They are derived from `.facts`, `AS
 7. **Use MCP grounding for big decisions.** TypeScript MCP and tree-sitter MCP for code-shape questions; Perplexity MCP for novel toolchain decisions, recent CVE landscapes, library best practices, and any choice with safety/security consequences (per `CLAUDE.md` and `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md`).
 8. **Never push branches without explicit human instruction.** Never skip pre-commit hooks (`--no-verify`). Never force-push to main/master.
 9. **Verification before completion.** Before claiming any work is done, run the relevant scoped tests, capture the output, and cite specific evidence. Per `superpowers:verification-before-completion`: evidence before assertions, always.
-10. **Categorical-superiority is the final bar.** ASH may be declared "the best architecture" / better than OpenClaw **only** when `## ash categorical superiority — e2e` is fully green per `AGENTIC_CONTRACT.md` final mandate. Until then, no completion claim is valid.
+10. **Categorical-superiority is the final bar.** ASH may be declared "the best architecture" / better than OpenClaw **only** when `## ash categorical superiority — e2e` is fully green per `AGENT_CONTRACT.md` final mandate. Until then, no completion claim is valid.
+
+## **CI & Automation Behavior**
+
+To prevent documentation drift, this repository uses an automated recompute system.
+
+### **How to behave when `.facts` changes:**
+1. **Sync Baselines:** Run `bun run scripts/recompute_facts_baselines.ts` to update the counts and tables in the baseline docs.
+2. **Review Diffs:** Verify that the numerical changes in the Markdown files match your intent.
+3. **Commit Together:** Always commit the updated baseline documents in the same commit as your `.facts` changes.
+
+### **What to do if `facts-consistency` fails in CI:**
+1. **Pull Latest:** Ensure your local branch is up to date.
+2. **Run Sync:** Execute `bun run scripts/recompute_facts_baselines.ts`.
+3. **Push Fix:** Commit the updated baselines and push.
+
+**Installation:** Run `bun run scripts/install_hooks.ts` once per clone to enable pre-commit warnings.

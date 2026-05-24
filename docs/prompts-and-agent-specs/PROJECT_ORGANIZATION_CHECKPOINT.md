@@ -25,7 +25,13 @@ This pass was deliberately read-only: no `.facts` edits, no code edits, no test 
 
 1. **`.facts` lifecycle and tag schema as documented in `FACTS_SCHEMA_BASELINE.md`.** Two physical shapes recognized: command-backed YAML records (Shape A, preferred for testable claims) and prose records with inline `@spec`/`@implemented` lifecycle suffixes (Shape B, used for definitional facts). Lifecycle tags (`draft`, `spec`, `implemented`) compose with project tags (`gate`, `safety`, `e2e`, `openclaw`, `bash-parser`, `bridge`, `vault`, `deferred`, `v2`, etc.). When both lifecycle and `gate` appear, lifecycle wins for promotion accounting.
 
-2. **Current lifecycle distribution looks roughly 58/40/3.** ~138 `@implemented` (102 command-backed + 36 prose), ~135 `@spec` (95 command-backed + ~40 prose), 7 untagged `[gate, …]` adversarial audit findings, plus 12 explicit `[deferred, v2]` entries. Heaviest implemented concentrations: bash parser (Phases 2–3), bridge (Phase 4), Hub Manager backend phases 8.1–11, identity layer. Heaviest spec concentrations: ASH stages 2.10–9 (deep-architecture roadmap, ~44 facts) and the categorical-superiority e2e gate (20 facts).
+2. **Current lifecycle distribution looks roughly 58/40/3.** <!-- FACTS-AUTO:BEGIN SUMMARY -->
+
+**Total Facts:** 303 (@impl: 36, @spec: 34, untagged: 233)
+
+<!-- FACTS-AUTO:END SUMMARY --> 
+
+Heaviest implemented concentrations: bash parser (Phases 2–3), bridge (Phase 4), Hub Manager backend phases 8.1–11, identity layer. Heaviest spec concentrations: ASH stages 2.10–9 (deep-architecture roadmap, ~44 facts) and the categorical-superiority e2e gate (20 facts).
 
 3. **`AGENT_START_BUNDLE_BASELINE.md` is the canonical start-of-session context.** Every agent must read it (plus `HOW-TO-USE-FACTS.md`) before implementing anything. It is intentionally tight, surfaces all invariants, names the load-bearing files, and ends with operational rules.
 

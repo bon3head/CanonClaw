@@ -4,15 +4,17 @@
 
 The `.facts` file at the project root is 866 lines and carries approximately **240 distinct claims** across two physical shapes (command-backed YAML records and prose records with inline lifecycle suffixes). The exact lifecycle distribution as observed in the current file:
 
-| Lifecycle | Count | Notes |
-|---|---|---|
-| `@implemented` (command-backed Shape A) | **~103** | Includes bare `[implemented]` + multi-tag variants `[implemented, e2e, …]`, `[implemented, safety, bash-parser]`, `[implemented, safety, bridge]`, `[implemented, vault]`, `[implemented, safety, approval-gate]`, `[implemented, safety, injection]` (line 451 quote validators, promoted 2026-05-24). |
-| `@implemented` (prose Shape B) | **~36** | Suffix-style facts in `## domain`, `## phase 8.1 health router` (lines 237–238), and similar Hub Manager / phase-x sections. |
-| `@spec` (command-backed Shape A) | **~94** | Includes bare `[spec]` + multi-tag variants `[spec, e2e, gate]` (8), `[spec, e2e, openclaw, deferred, v2]` (12), `[spec, safety, bridge, deferred]` (1). |
-| `@spec` (prose Shape B) | **~40+** | Hub Manager `domain` / `environment` / `architecture` / `run lifecycle` / `auth and access` / `payloads and streaming` / `vue frontend` blocks (lines 174–227). |
-| `@draft` | **0** observed in the current file. All gaps live as `@spec` or as untagged `gate` findings. |
-| Untagged ground-truth (no lifecycle) | **~7** | The 7 `## e2e_harness_gates` entries (lines 672–696) carry only project tags `[gate, …]` and no lifecycle tag — they are best read as adversarial-audit gap claims. Plus a small number of `## existing stack ground truth` prose lines (242–248) with no lifecycle. |
-| **TOTAL** | **≈240 claims** | Numbers are within ±5 — counted by parsing `tags:` lines plus inline `@`-suffix occurrences. |
+<!-- FACTS-AUTO:BEGIN LIFECYCLE_DISTRIBUTION -->
+
+| Lifecycle | Count |
+| :--- | :--- |
+| @implemented | 36 |
+| @spec | 34 |
+| @draft | 0 |
+| untagged | 233 |
+| **TOTAL** | **303** |
+
+<!-- FACTS-AUTO:END LIFECYCLE_DISTRIBUTION -->
 
 ### Prior-claim vs. current-facts reconciliation
 
