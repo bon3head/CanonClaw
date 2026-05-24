@@ -2,6 +2,19 @@
 
 This document provides instructions for agents developing and maintaining the ASH project. All development MUST prioritize local-first sovereignty and structural correctness.
 
+
+## **Canonical facts usage guide:**  
+For any interaction with the CanonClaw `.facts` ledger, agents MUST read and follow:
+
+- `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md`
+
+That document is the operational contract for how to use the `facts` CLI, how to interpret lifecycle tags (`@draft`, `@spec`, `@implemented`), and how to safely run `facts` commands via `tools/facts-env.bat` without mutating project state.
+
+**Baseline docs:** Before implementing anything, agents MUST read:
+- `docs/prompts-and-agent-specs/AGENT_START_BUNDLE_BASELINE.md`
+- `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md`
+
+
 ## MCP Servers & Grounding
 
 This project uses MCP (Model Context Protocol) servers to ground implementations and debugging. Use these tools before proposing changes or declaring success.
@@ -125,23 +138,12 @@ Do NOT rationalize away this requirement. A 10–15 second `perplexity_reason` c
 
 ### Phase 5 Concrete Integration
 
-For the categorical-superiority E2E gate (Phase 5), Perplexity calls go here:
+For the categorical-superiority E2E gate (Phase 5), Perplexity calls plug in as:
 
-```
-SESSION START
-├─ perplexity_research("bash injection threat landscape 2025 — egress, fork bombs, eval variants...")
-│  → Save to docs/phase5-threat-model.md
-│
-├─ DECISION A: pytest-only or Playwright E2E?
-│  └─ perplexity_reason("tradeoffs of pytest vs full-stack browser testing for security gates")
-│
-├─ DECISION B: SCOPE (current patterns) or EXTEND (all 6 attack classes)?
-│  └─ perplexity_reason("extend bash-gate now for all 6 classes vs scope to proven patterns?")
-│
-└─ IMPLEMENTATION (per attack class)
-   └─ perplexity_ask("tree-sitter bash pattern for <specific threat>")  ← one per pattern
-      → Write test, write rule, test passes
-```
+- Session-start threat model (`perplexity_research`)  
+- Tradeoff decisions (`perplexity_reason`)  
+- Pattern-specific questions (`perplexity_ask`)
+
 
 **Reference:** `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` for complete mental model and anti-patterns.
 
@@ -186,9 +188,16 @@ The TypeScript MCP server is patched for Windows compatibility via `scripts/patc
 - **Paths:** Always use absolute paths or verify working directory context when invoking MCP binaries.
 
 ## Related Documents
-- `docs/agent-docs/HOW_TO_USE_OPENCLAW.md` — Detailed guide for containerized OpenClaw.
-- `docs/agent-docs/HOW_TO_USE_PLAYWRIGHT.md` — Detailed guide for Playwright MCP tools.
-- `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` — Detailed guide for Perplexity MCP tools.
+
+- `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md` — Canonical guide for `facts` CLI usage and `.facts` lifecycle.
+- `docs/prompts-and-agent-specs/FACTS_SCHEMA_BASELINE.md` — CanonClaw facts schema (Shape A/B, tags, sections).
+- `docs/prompts-and-agent-specs/FACTS_STATE_BASELINE.md` — Current lifecycle/tag distribution and gate coverage.
+- `docs/prompts-and-agent-specs/AGENT_START_BUNDLE_BASELINE.md` — Canonical start-of-session bundle.
+- `docs/prompts-and-agent-specs/SESSION_RESUME_PRIMER_BASELINE.md` — Normalized primer template + baseline content.
+- `docs/prompts-and-agent-specs/PROJECT_ORGANIZATION_CHECKPOINT.md` — Narrative summary of the master organization pass.
+- `docs/agent-docs/HOW_TO_USE_OPENCLAW.md` — Guide for containerized OpenClaw.
+- `docs/agent-docs/HOW_TO_USE_PLAYWRIGHT.md` — Guide for Playwright MCP tools.
+- `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` — Guide for Perplexity MCP tools.
 - `AGENTS.md` — Fact-driven development loop (facts add → implement → facts check).
-- `AGENTIC_CONTRACT.md` — Per-phase TDD + facts gate; defines when work is actually "done".
-- `docs/agent-docs/mcp-setup-guide.md` — Detailed MCP paths, Windows patch notes, troubleshooting.
+- `AGENTIC_CONTRACT.md` — Per-phase TDD + facts gate; defines when work is actually “done”.
+- `docs/agent-docs/mcp-setup-guide.md` — MCP paths, Windows patch notes, troubleshooting.
