@@ -8,6 +8,13 @@ For any interaction with the CanonClaw `.facts` ledger, agents MUST read and fol
 
 - `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md`
 
+### **Facts Automation:**
+The repository uses a recompute script to sync `.facts` stats with baseline docs.
+- **Update Baselines:** `bun run scripts/recompute_facts_baselines.ts`
+- **Check Consistency:** `bun run scripts/recompute_facts_baselines.ts --check`
+- **Installation:** Run `sh scripts/install-hooks.sh` to enable pre-commit warnings.
+- **CI:** PRs to `main` are automatically checked for documentation drift.
+
 That document is the operational contract for how to use the `facts` CLI, how to interpret lifecycle tags (`@draft`, `@spec`, `@implemented`), and how to safely run `facts` commands via `tools/facts-env.bat` without mutating project state.
 
 **Baseline docs:** Before implementing anything, agents MUST read:

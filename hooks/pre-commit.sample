@@ -1,0 +1,22 @@
+#!/bin/sh
+
+# Pre-commit hook for Fact-Driven CI
+# Warns if .facts is staged but baseline docs are out of sync.
+
+# 1. Check if .facts is staged
+if git diff --cached --name-only | grep -q "^.facts$"; then
+  echo "\n[FACTS-CI] .facts change detected. Checking baseline consistency..."
+  
+  # 2. Run recompute script in check mode
+  # Using bun directly; assumes bun is in PATH.
+  if ! bun run scripts/recompute_facts_baselines.ts --check; then
+    echo "\n\x1b[1;33m⚠️  FACTS DRIFT DETECTED\x1b[0m"
+    echo "Your .facts changes are not yet reflected in the baseline docs."
+    echo "Run: \x1b[1;36mbun run scripts/recompute_facts_baselines.ts\x1b[0m to sync."
+    echo "This is a non-blocking warning for now.\n"
+  else
+    echo "✅ Baselines are in sync.\n"
+  fi
+fi
+
+exit 0

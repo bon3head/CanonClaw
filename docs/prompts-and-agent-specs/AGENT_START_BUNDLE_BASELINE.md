@@ -158,3 +158,5 @@ To prevent documentation drift, this repository uses an automated recompute syst
 3. **Push Fix:** Commit the updated baselines and push.
 
 **Installation:** Run `bun run scripts/install_hooks.ts` once per clone to enable pre-commit warnings.
+
+For the full operational guide, see: `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md`
