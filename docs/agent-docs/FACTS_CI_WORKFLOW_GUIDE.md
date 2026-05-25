@@ -12,7 +12,7 @@ Add, remove, or promote facts as needed.
 ### Step 2: Sync Baselines
 Run the recompute script to update the counts and tables in the Markdown files:
 ```bash
-bun run scripts/recompute_facts_baselines.ts
+bun run facts:sync
 ```
 
 ### Step 3: Review & Commit
@@ -29,7 +29,7 @@ git commit -m "feat(facts): promote X to @implemented (Resolves Fact ID: <id>)"
 ### Local: Pre-commit Hook
 The repository includes a git hook that warns you if you try to commit a `.facts` change without running the recompute script.
 - **Trigger:** Only fires if `.facts` is staged.
-- **Behavior:** Runs `recompute --check`. If drift is detected, it prints a **BOLD YELLOW WARNING**.
+- **Behavior:** Runs `bun run facts:check`. If drift is detected, it prints a **BOLD YELLOW WARNING**.
 - **Enforcement:** Non-blocking (allows the commit) but strongly recommended to fix before pushing.
 
 ### Remote: GitHub Actions
@@ -81,3 +81,71 @@ The script manages content between these markers:
 - `<!-- FACTS-AUTO:END <ID> -->`
 
 Do not manually edit content inside these blocks; your changes will be overwritten by the next recompute run.
+
+---
+
+## 6. Facts-Driven Tests (Phase 1)
+
+In addition to the doc-consistency check (§1–§5), the repo runs a *per-fact*
+test enforcement layer on PRs to `main`. This is the **facts-driven-tests**
+workflow.
+
+### In-scope clusters (Phase 1)
+
+| Cluster | Tag predicate | Mode | Canonical command |
+|---|---|---|---|
+| `bash-parser` | `implemented ∧ safety ∧ bash-parser` (excl. `.facts` whole-subtree fact at line 844) | canonical | `bun test tests/ash/safety/bash-parser` |
+| `approval-gate` | `implemented ∧ safety ∧ approval-gate` | per-fact | n/a |
+| `bridge` | `implemented ∧ bridge` (excl. `.facts` Playwright-chain fact at line 875) | per-fact | n/a |
+
+Vault cluster, the whole-subtree fact (`bun test tests/ash`), and the
+Playwright half of the bridge UI fact are deferred to Phase 2.
+
+### Local invocation
+
+```powershell
+bun run facts:tests
+```
+
+Outputs:
+- A Markdown table to stdout listing every in-scope fact's status.
+- Plain-text `ERROR/WARNING/NOTICE` lines for any violations.
+
+Exits 0 if all in-scope facts pass; non-zero otherwise.
+
+### How to read annotations on `.facts` lines
+
+In a PR, each violation appears as an inline annotation on the relevant
+`.facts` line in the "Files changed" tab. Severity maps:
+
+| Severity | Cause | Effect |
+|---|---|---|
+| `::error::` | Shape A `@implemented` without `command:`, broken pointer, cluster fail, transition gate violation | Job exits 1 → PR blocked by branch protection |
+| `::notice::` | Shape B `@implemented` without `command:`, successful promotion, deferred broken-pointer shape | Informational only |
+
+### How to resolve a failed promotion gate
+
+If the orchestrator reports `promotion blocked: <reason>`, two paths:
+
+1. **Fix the code or test** so the fact's command exits 0. Re-run
+   `bun run facts:tests` locally to confirm before re-pushing.
+2. **Demote the fact** back to `@spec` per
+   `docs/prompts-and-agent-specs/FACT_WORKFLOW_PATTERN.md`. Then the
+   promotion gate no longer applies.
+
+### How to add a new cluster
+
+Open `scripts/facts_driven_tests.ts`, find the `CLUSTERS` constant, add a
+new `Cluster` entry with:
+
+- A unique `name`.
+- A `tagPredicate` over `Fact.tags`.
+- `mode: "canonical"` (one shared command) or `"per-fact"` (each fact's
+  `command:` runs).
+- `canonicalCommand` if mode is canonical.
+- Optional `excludeLines` (the `- label:` line number in `.facts` — NOT the
+  `command:` or `tags:` line; `Fact.line` returns the leading line of the
+  fact).
+
+Add unit-test coverage in `tests/scripts/facts_driven_tests.test.ts`
+following the existing pattern.
