@@ -149,3 +149,28 @@ new `Cluster` entry with:
 
 Add unit-test coverage in `tests/scripts/facts_driven_tests.test.ts`
 following the existing pattern.
+
+---
+
+## 7. Branch Protection Setup (manual, one-time)
+
+To make the `facts-driven-tests` check a hard merge gate on `main`:
+
+1. Open the repo on GitHub → **Settings** → **Branches** → **Branch
+   protection rules** → edit (or create) the rule for `main`.
+2. In **"Require status checks to pass before merging"**, ensure it's
+   enabled.
+3. In the **"Status checks that are required"** search box, type
+   `facts-driven-tests` and select the check.
+4. Save the rule.
+
+Note: GitHub only lists a check in this search after it has run at least
+once on a branch. The first PR that touches `.facts` or any in-scope
+path will surface the check; after that it's selectable.
+
+Existing required checks (do NOT remove):
+
+- `ash-core (bun)`
+- `hub-manager backend (python 3.12 / uv)`
+- `bridge integration (bun ↔ python over loopback HTTP)`
+- `Facts Consistency Check`
