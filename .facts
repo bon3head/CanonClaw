@@ -103,6 +103,7 @@
   tags: [spec]
 - label: The Facts CI Workflow Guide provides step-by-step instructions for maintainers and agents to keep documentation synchronized.
   id: ci-guide
+  command: grep -q "Step 1: Edit" docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md
   tags: [implemented]
 - label: DWM hashing generates deterministic binary signatures for variable-length context blocks.
   id: dwm-b
@@ -406,6 +407,10 @@
 - label: the BoundaryGuard runs realpathSync inside the atomic mount namespace with O_NOFOLLOW so symlinks cannot be followed past the check
   command: bun test tests/ash/sandbox/realpath_nofollow.test.ts
   tags: [implemented]
+- label: "GATE: BoundaryGuard must monitor network-namespace isolation state to ensure air-gap integrity during sandbox execution."
+  id: bg-net
+  command: bun test tests/ash/sandbox/network_monitor.test.ts
+  tags: [spec, boundary, ash]
 - label: a resolved path matching BLOCKED_HOST_PATHS is denied access
   command: bun test tests/ash/sandbox/blocked_paths.test.ts
   tags: [implemented]
@@ -676,6 +681,10 @@
 - label: "GATE: resolveNpmInstallSpecsForUpdateChannel must normalize version metadata into deterministic (S, P, O) tuples via the KO Compiler."
   command: bun test tests/ash/memory/ko_metadata_normalization.test.ts
   tags: [gate, memory, cognitive_drift]
+- label: "GATE: Fact Authoring Guide must be referenced in all agent-start bundles to ensure mathematical ledger stability."
+  id: guide-ref
+  command: grep -q "FACT_AUTHORING_GUIDE.md" docs/prompts-and-agent-specs/AGENT_START_BUNDLE_BASELINE.md
+  tags: [spec, docs, ash]
 
 - label: "GATE: The resolver must enforce an L7 Hostname Whitelist to prevent DNS-rebinding exfiltration via malicious registry targets."
   command: bun test tests/ash/sandbox/egress_dns_guard.test.ts

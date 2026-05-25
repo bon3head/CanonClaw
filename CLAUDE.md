@@ -7,6 +7,7 @@ This document provides instructions for agents developing and maintaining the AS
 For any interaction with the CanonClaw `.facts` ledger, agents MUST read and follow:
 
 - `docs/prompts-and-agent-specs/HOW-TO-USE-FACTS.md`
+- `docs/prompts-and-agent-specs/FACT_AUTHORING_GUIDE.md`
 
 ### **Facts Automation:**
 The repository uses a recompute script to sync `.facts` stats with baseline docs.
@@ -216,6 +217,7 @@ The TypeScript MCP server is patched for Windows compatibility via `scripts/patc
 - `docs/prompts-and-agent-specs/PROJECT_ORGANIZATION_CHECKPOINT.md` — Narrative summary of the master organization pass.
 - `docs/prompts-and-agent-specs/FACT_WORKFLOW_PATTERN.md` — Reusable pattern for single-fact `@spec`→`@implemented` (or `[gate, …]`→`[spec, gate, …]`) edits.
 - `docs/prompts-and-agent-specs/DEMO_FACT_WORKFLOW_RUN.md` — Worked example of the pattern (quote validators promotion, 2026-05-24).
+- `docs/prompts-and-agent-specs/FACT_AUTHORING_GUIDE.md` — Authoritative scaffold for adding well-formed `.facts` entries.
 - `docs/agent-docs/HOW_TO_USE_OPENCLAW.md` — Guide for containerized OpenClaw.
 - `docs/agent-docs/HOW_TO_USE_PLAYWRIGHT.md` — Guide for Playwright MCP tools.
 - `docs/agent-docs/HOW_TO_USE_PERPLEXITY.md` — Guide for Perplexity MCP tools.

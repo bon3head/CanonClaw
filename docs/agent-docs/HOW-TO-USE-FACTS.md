@@ -124,6 +124,7 @@ While the official facts repository utilizes automated skills (`facts-discover`,
 
 ### A. Discovery & Refinement
 If you identify a gap in the architecture, you should propose a new fact.
+*   **Do:** Read `docs/prompts-and-agent-specs/FACT_AUTHORING_GUIDE.md` to ensure correct shape and tag selection.
 *   **Do:** Write out the proposed YAML payload in your markdown response, tagged as `@draft`.
 *   **Do Not:** Run `.\tools\facts-env.bat add "..."` directly.
 
@@ -142,9 +143,9 @@ If you identify a gap in the architecture, you should propose a new fact.
 
 The repository uses an automated sync system to keep baseline documents (`FACTS_STATE_BASELINE.md`, etc.) consistent with the `.facts` ledger.
 
-- **Recompute Baselines:** Run `bun run scripts/recompute_facts_baselines.ts`. This scans `.facts` and updates the counts and tables in the baseline docs.
-- **Consistency Check:** Run `bun run scripts/recompute_facts_baselines.ts --check`. This exits with an error if the docs are out of sync (used in CI).
-- **Git Hooks:** Run `sh scripts/install-hooks.sh` to install a pre-commit hook that warns you if you forget to recompute baselines after editing `.facts`.
+- **Recompute Baselines:** Run `bun run facts:sync`. This scans `.facts` and updates the counts and tables in the baseline docs.
+- **Consistency Check:** Run `bun run facts:check`. This exits with an error if the docs are out of sync (used in CI).
+- **Git Hooks:** Run `bun run scripts/install_hooks.ts` to install a pre-commit hook that warns you if you forget to recompute baselines after editing `.facts`.
 - **CI Enforcement:** GitHub Actions will block PRs to `main` if the documentation is stale.
 
 For a detailed step-by-step guide on this workflow, see:

@@ -94,9 +94,9 @@ workflow.
 
 | Cluster | Tag predicate | Mode | Canonical command |
 |---|---|---|---|
-| `bash-parser` | `implemented ∧ safety ∧ bash-parser` (excl. `.facts` whole-subtree fact at line 844) | canonical | `bun test tests/ash/safety/bash-parser` |
+| `bash-parser` | `implemented ∧ safety ∧ bash-parser` (excl. `.facts` whole-subtree fact at line 845) | canonical | `bun test tests/ash/safety/bash-parser` |
 | `approval-gate` | `implemented ∧ safety ∧ approval-gate` | per-fact | n/a |
-| `bridge` | `implemented ∧ bridge` (excl. `.facts` Playwright-chain fact at line 875) | per-fact | n/a |
+| `bridge` | `implemented ∧ bridge` (excl. `.facts` Playwright-chain fact at line 876) | per-fact | n/a |
 
 Vault cluster, the whole-subtree fact (`bun test tests/ash`), and the
 Playwright half of the bridge UI fact are deferred to Phase 2.

@@ -41,11 +41,13 @@ export const CLUSTERS: Cluster[] = [
       tags.includes("implemented") && tags.includes("safety") && tags.includes("bash-parser"),
     mode: "canonical",
     canonicalCommand: "bun test tests/ash/safety/bash-parser",
-    // Exclude the whole-subtree fact (`bun test tests/ash`) at .facts line 844
-    // (the `- label:` line — Fact.line points there, NOT at the `command:` or
-    // `tags:` line). The spec §5.3 cited "line 845" by the `command:` line for
-    // human readability; orchestrator must use Fact.line.
-    excludeLines: [844],
+    // Exclude the whole-subtree fact (`bun test tests/ash`) at its `- label:`
+    // line in .facts. NOTE: line-number excludes are fragile — adding any fact
+    // above this one shifts the line and this exclude must be updated. Phase 2
+    // should migrate to a more durable identifier (command-string match or an
+    // explicit `id:` on the fact). Current value reflects .facts state as of
+    // commit b3e... (post ci-guide-fix maintenance edit).
+    excludeLines: [845],
   },
   {
     name: "approval-gate",
@@ -57,10 +59,10 @@ export const CLUSTERS: Cluster[] = [
     name: "bridge",
     tagPredicate: (tags) => tags.includes("implemented") && tags.includes("bridge"),
     mode: "per-fact",
-    // Exclude the Playwright-chain fact at .facts line 875 (the `- label:` line).
-    // The spec §5.3 cited "line 877" by the `tags:` line for human readability;
-    // orchestrator must use Fact.line.
-    excludeLines: [875],
+    // Exclude the Playwright-chain fact at its `- label:` line. Same
+    // line-fragility caveat as bash-parser above — Phase 2 should migrate to
+    // command-string or explicit id-based excludes.
+    excludeLines: [876],
   },
 ];
 

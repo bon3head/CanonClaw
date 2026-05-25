@@ -42,13 +42,14 @@ describe("cluster registry", () => {
     expect(CLUSTERS.map((c) => c.name).sort()).toEqual(["approval-gate", "bash-parser", "bridge"]);
   });
 
-  test("bash-parser cluster uses canonical mode and excludes whole-subtree fact at line 844", () => {
+  test("bash-parser cluster uses canonical mode and excludes whole-subtree fact at line 845", () => {
     const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
     expect(bp.mode).toBe("canonical");
     expect(bp.canonicalCommand).toBe("bun test tests/ash/safety/bash-parser");
-    // Fact.line is the `- label:` line, not the `command:` or `tags:` line.
-    // The whole-subtree fact's label is at .facts line 844.
-    expect(bp.excludeLines).toEqual([844]);
+    // Fact.line is the `- label:` line. Whole-subtree fact's label is at
+    // .facts line 845 (post ci-guide-fix maintenance edit). Line numbers
+    // are fragile — Phase 2 should switch to a durable identifier.
+    expect(bp.excludeLines).toEqual([845]);
   });
 
   test("approval-gate cluster uses per-fact mode with no exclusions", () => {
@@ -58,11 +59,11 @@ describe("cluster registry", () => {
     expect(ag.excludeLines ?? []).toEqual([]);
   });
 
-  test("bridge cluster uses per-fact mode and excludes Playwright-chain fact at line 875", () => {
+  test("bridge cluster uses per-fact mode and excludes Playwright-chain fact at line 876", () => {
     const br = CLUSTERS.find((c) => c.name === "bridge")!;
     expect(br.mode).toBe("per-fact");
-    // Playwright-chain fact's label is at .facts line 875 (the `- label:` line).
-    expect(br.excludeLines).toEqual([875]);
+    // Playwright-chain fact's label is at .facts line 876 (post ci-guide-fix).
+    expect(br.excludeLines).toEqual([876]);
   });
 });
 
@@ -73,8 +74,8 @@ describe("isInScope", () => {
     expect(cluster?.name).toBe("bash-parser");
   });
 
-  test("excludes line 844 from bash-parser even if tags match (whole-subtree fact)", () => {
-    const f = fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 });
+  test("excludes line 845 from bash-parser even if tags match (whole-subtree fact)", () => {
+    const f = fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 });
     expect(isInScope(f)).toBeUndefined();
   });
 
@@ -88,8 +89,8 @@ describe("isInScope", () => {
     expect(isInScope(f)?.name).toBe("bridge");
   });
 
-  test("excludes line 875 from bridge (Playwright-chain fact)", () => {
-    const f = fact({ tags: ["implemented", "safety", "bridge"], line: 875 });
+  test("excludes line 876 from bridge (Playwright-chain fact)", () => {
+    const f = fact({ tags: ["implemented", "safety", "bridge"], line: 876 });
     expect(isInScope(f)).toBeUndefined();
   });
 
@@ -304,7 +305,7 @@ describe("runCanonicalCluster (F5)", () => {
     const facts = [
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 200 }),
-      fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 }), // excluded
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
     ];
     const result = await runCanonicalCluster(bp, facts, {
       repoRoot: process.cwd(),
@@ -325,7 +326,7 @@ describe("runCanonicalCluster (F5)", () => {
     const facts = [
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
       fact({ tags: ["spec", "safety", "bash-parser"], line: 150 }), // @spec, not @implemented
-      fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 }), // excluded
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
     ];
     const result = await runCanonicalCluster(bp, facts, {
       repoRoot: process.cwd(),
