@@ -9,6 +9,7 @@ import {
   runCanonicalCluster,
   runPerFactCluster,
   transitionGate,
+  emitAnnotations,
   type CommandRunner,
   type CommandResult,
   type ClusterResult,
@@ -489,5 +490,75 @@ describe("transitionGate (F8)", () => {
     const after = [fact({ tags: ["implemented", "vault"], label: "X", command: undefined, line: 100 })];
     const violations = transitionGate(before, after, [], { repoRoot: process.cwd() });
     expect(violations).toHaveLength(0);
+  });
+});
+
+describe("emitAnnotations (F9 + F11)", () => {
+  test("emits GH workflow command syntax in CI mode", () => {
+    const lines: string[] = [];
+    emitAnnotations(
+      [
+        {
+          line: 100,
+          kind: "fact-failed",
+          message: "boom",
+          severity: "error",
+          fact: fact({ line: 100, file: "/repo/.facts" }),
+        },
+      ],
+      { factsRelPath: ".facts", isCI: true, write: (s) => lines.push(s) },
+    );
+    expect(lines).toEqual(["::error file=.facts,line=100,col=1::boom"]);
+  });
+
+  test("degrades to plain text in local mode", () => {
+    const lines: string[] = [];
+    emitAnnotations(
+      [
+        {
+          line: 100,
+          kind: "fact-failed",
+          message: "boom",
+          severity: "error",
+          fact: fact({ line: 100, file: "/repo/.facts" }),
+        },
+      ],
+      { factsRelPath: ".facts", isCI: false, write: (s) => lines.push(s) },
+    );
+    expect(lines).toEqual(["ERROR .facts:100 boom"]);
+  });
+
+  test("uses correct GH severity for each Violation.severity", () => {
+    const lines: string[] = [];
+    const f = fact({ line: 1, file: "/repo/.facts" });
+    emitAnnotations(
+      [
+        { line: 1, kind: "x", message: "e", severity: "error", fact: f },
+        { line: 1, kind: "x", message: "w", severity: "warning", fact: f },
+        { line: 1, kind: "x", message: "n", severity: "notice", fact: f },
+      ],
+      { factsRelPath: ".facts", isCI: true, write: (s) => lines.push(s) },
+    );
+    expect(lines[0]!.startsWith("::error ")).toBe(true);
+    expect(lines[1]!.startsWith("::warning ")).toBe(true);
+    expect(lines[2]!.startsWith("::notice ")).toBe(true);
+  });
+
+  test("escapes commas and newlines in message per GH workflow command syntax", () => {
+    const lines: string[] = [];
+    emitAnnotations(
+      [
+        {
+          line: 1,
+          kind: "x",
+          message: "a,b\nc%d",
+          severity: "error",
+          fact: fact({ line: 1, file: "/repo/.facts" }),
+        },
+      ],
+      { factsRelPath: ".facts", isCI: true, write: (s) => lines.push(s) },
+    );
+    // Per GitHub docs: % → %25, \r → %0D, \n → %0A. Escaping applies to % first.
+    expect(lines[0]).toBe("::error file=.facts,line=1,col=1::a,b%0Ac%25d");
   });
 });

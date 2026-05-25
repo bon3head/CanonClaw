@@ -489,6 +489,36 @@ export function transitionGate(
 }
 
 // -----------------------------------------------------------------------------
+// Annotation emitter (F9 + F11) — GH workflow commands in CI, plain text locally
+// -----------------------------------------------------------------------------
+
+export interface EmitOptions {
+  /** Path to .facts relative to repo root, used in the annotation `file=...` field. */
+  factsRelPath: string;
+  /** Whether we're running inside GitHub Actions. */
+  isCI: boolean;
+  /** Output sink (defaults to console.log). */
+  write?: (line: string) => void;
+}
+
+/** Per https://docs.github.com/en/actions/reference/workflow-commands-for-github-actions */
+function escapeMessage(s: string): string {
+  return s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+
+export function emitAnnotations(violations: Violation[], opts: EmitOptions): void {
+  const write = opts.write ?? ((line: string) => console.log(line));
+  for (const v of violations) {
+    if (opts.isCI) {
+      write(`::${v.severity} file=${opts.factsRelPath},line=${v.line},col=1::${escapeMessage(v.message)}`);
+    } else {
+      const tag = v.severity.toUpperCase();
+      write(`${tag} ${opts.factsRelPath}:${v.line} ${v.message}`);
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 
