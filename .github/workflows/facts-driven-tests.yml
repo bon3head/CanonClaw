@@ -1,0 +1,63 @@
+name: facts-driven-tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      # The ledger itself
+      - '.facts'
+      # In-scope TEST paths
+      - 'tests/ash/safety/bash-parser/**'
+      - 'tests/ash/safety/bash_gate.test.ts'
+      - 'tests/ash/bridge/**'
+      - 'stack/ai-hub-manager/tests/backend/test_ash_bridge.py'
+      - 'stack/ai-hub-manager/tests/backend/test_ash_router.py'
+      - 'tests/integration/**'
+      # In-scope SOURCE paths (V2(b) — closes the Walkthrough D gap:
+      # a code-only PR that breaks a backing test without touching .facts
+      # or the test paths must still re-run facts-driven-tests)
+      - 'src/ash-core/safety/bash-parser/**'
+      - 'src/ash-core/safety/approval-gate.ts'
+      - 'src/ash-core/bridge/**'
+      - 'stack/ai-hub-manager/backend/services/ash_bridge.py'
+      - 'stack/ai-hub-manager/backend/routers/ash.py'
+      # The orchestrator itself
+      - 'scripts/facts_driven_tests.ts'
+      - 'scripts/lib/parseFacts.ts'
+      - '.github/workflows/facts-driven-tests.yml'
+
+jobs:
+  facts-driven-tests:
+    name: facts-driven-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for transition gate)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install bun deps
+        run: bun install
+
+      - name: Setup Python via uv (for bridge pytest commands)
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 via uv
+        working-directory: stack/ai-hub-manager
+        run: uv python install 3.12
+
+      - name: Sync backend deps from uv.lock
+        working-directory: stack/ai-hub-manager
+        run: uv sync --frozen --extra dev
+
+      - name: Run facts-driven-tests orchestrator
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: bun run facts:tests
