@@ -414,10 +414,12 @@ describe("transitionGate (F8)", () => {
   });
 
   test("emits ::error:: when promotion's cluster run failed for this fact", () => {
+    // Use a command whose extracted path actually exists, so step (b) passes
+    // and the cluster-failed branch (c) is what the test isolates.
     const f = fact({
       tags: ["implemented", "safety", "bash-parser"],
       label: "X",
-      command: "bun test x.test.ts",
+      command: "bun test tests/scripts/parseFacts.test.ts",
       line: 100,
     });
     const before = [fact({ tags: ["spec", "safety", "bash-parser"], label: "X", line: 100 })];
