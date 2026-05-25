@@ -27,7 +27,7 @@ This pass was deliberately read-only: no `.facts` edits, no code edits, no test 
 
 2. **Current lifecycle distribution looks roughly 58/40/3.** <!-- FACTS-AUTO:BEGIN SUMMARY -->
 
-**Total Facts:** 305 (@impl: 141, @spec: 130, untagged: 34)
+**Total Facts:** 306 (@impl: 142, @spec: 130, untagged: 34)
 
 <!-- FACTS-AUTO:END SUMMARY --> 
 

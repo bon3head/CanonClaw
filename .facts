@@ -824,6 +824,10 @@
   tags: [spec, e2e, openclaw, deferred, v2]
 
 # ASH Phase 2 — Bash AST Parser
+- label: "BROKEN-DEMO: this fact intentionally points to a nonexistent test file to validate the CI gate blocks the PR"
+  id: broken-demo
+  command: bun test tests/ash/safety/bash-parser/DOES_NOT_EXIST.test.ts
+  tags: [implemented, safety, bash-parser]
 - label: a committed golden corpus of >=2000 tree-sitter-bash inputs exists as the parser-correctness oracle, with grammar version recorded and no runtime dependency
   command: bun test tests/ash/safety/bash-parser/corpus-integrity.test.ts
   tags: [implemented, safety, bash-parser]

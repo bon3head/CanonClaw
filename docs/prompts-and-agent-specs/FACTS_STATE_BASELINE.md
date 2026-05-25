@@ -8,11 +8,11 @@ The `.facts` file at the project root is 866 lines and carries approximately **2
 
 | Lifecycle | Count |
 | :--- | :--- |
-| @implemented | 141 |
+| @implemented | 142 |
 | @spec | 130 |
 | @draft | 0 |
 | untagged | 34 |
-| **TOTAL** | **305** |
+| **TOTAL** | **306** |
 
 <!-- FACTS-AUTO:END LIFECYCLE_DISTRIBUTION -->
 
