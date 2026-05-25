@@ -883,3 +883,4 @@
 - label: every shell-action dispatch in the FastAPI hub manager's run/sequence/HITL flow routes through POST /api/v1/ash/approve (currently only the direct route is wired — the run flow still uses the Phase 8.5 Redis HITL gate, which does not call the Bun gate)
   command: '(deferred — Phase 5b: wire AshBridgeClient.approve into backend/services/run_state.execute_run before sandbox dispatch)'
   tags: [spec, safety, bridge, deferred]
+
