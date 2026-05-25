@@ -519,6 +519,50 @@ export function emitAnnotations(violations: Violation[], opts: EmitOptions): voi
 }
 
 // -----------------------------------------------------------------------------
+// Step Summary emitter (F10) — spec §5.8
+// -----------------------------------------------------------------------------
+
+export interface SummaryInput {
+  clusterResults: ClusterResult[];
+  transitions: Violation[];
+}
+
+export function renderStepSummary(input: SummaryInput): string {
+  const lines: string[] = [];
+  lines.push("# Facts-Driven Tests — Step Summary");
+  lines.push("");
+  lines.push("| Line | Cluster | Lifecycle | Label | Command | Status | Duration |");
+  lines.push("|------|---------|-----------|-------|---------|--------|----------|");
+
+  for (const r of input.clusterResults) {
+    for (const pf of r.perFact) {
+      const f = pf.fact;
+      const lc = lifecycleOf(f) ?? "—";
+      const status = pf.passed ? "✓" : `✗ exit ${pf.exitCode}`;
+      const dur = `${pf.durationMs}ms`;
+      lines.push(
+        `| ${f.line} | ${r.cluster.name} | ${lc} | ${truncate(f.label, 60)} | ${truncate(f.command ?? "", 60)} | ${status} | ${dur} |`,
+      );
+    }
+  }
+
+  if (input.transitions.length > 0) {
+    lines.push("");
+    lines.push("## Transition Gate");
+    lines.push("");
+    lines.push("| Line | Verdict | Fact |");
+    lines.push("|------|---------|------|");
+    for (const t of input.transitions) {
+      const verdict = t.severity === "notice" ? "✓ validated" : `✗ ${t.kind}`;
+      lines.push(`| ${t.line} | ${verdict} | ${truncate(t.fact.label, 80)} |`);
+    }
+  }
+
+  lines.push("");
+  return lines.join("\n");
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 

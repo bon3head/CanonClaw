@@ -10,6 +10,7 @@ import {
   runPerFactCluster,
   transitionGate,
   emitAnnotations,
+  renderStepSummary,
   type CommandRunner,
   type CommandResult,
   type ClusterResult,
@@ -560,5 +561,74 @@ describe("emitAnnotations (F9 + F11)", () => {
     );
     // Per GitHub docs: % → %25, \r → %0D, \n → %0A. Escaping applies to % first.
     expect(lines[0]).toBe("::error file=.facts,line=1,col=1::a,b%0Ac%25d");
+  });
+});
+
+describe("renderStepSummary (F10)", () => {
+  test("produces a Markdown table header + one row per covered fact", () => {
+    const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
+    const f = fact({
+      tags: ["implemented", "safety", "bash-parser"],
+      label: "a fact",
+      command: "bun test x.test.ts",
+      line: 100,
+    });
+    const md = renderStepSummary({
+      clusterResults: [
+        {
+          cluster: bp,
+          exitCode: 0,
+          perFact: [{ fact: f, passed: true, durationMs: 120, exitCode: 0 }],
+          coveredFacts: [f],
+          violations: [],
+        },
+      ],
+      transitions: [],
+    });
+    expect(md).toContain("| Line | Cluster |");
+    expect(md).toContain("| 100 | bash-parser |");
+    expect(md).toContain("✓");
+  });
+
+  test("includes a Transition Gate sub-section when transitions are present", () => {
+    const md = renderStepSummary({
+      clusterResults: [],
+      transitions: [
+        {
+          line: 50,
+          kind: "promotion-validated",
+          message: "ok",
+          severity: "notice",
+          fact: fact({ line: 50, label: "promoted" }),
+        },
+      ],
+    });
+    expect(md).toContain("## Transition Gate");
+    expect(md).toContain("promoted");
+  });
+
+  test("renders ✗ for failed facts", () => {
+    const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
+    const f = fact({
+      tags: ["implemented", "safety", "bash-parser"],
+      label: "bad",
+      command: "bun test x.test.ts",
+      line: 100,
+    });
+    const md = renderStepSummary({
+      clusterResults: [
+        {
+          cluster: bp,
+          exitCode: 1,
+          perFact: [{ fact: f, passed: false, durationMs: 50, exitCode: 1 }],
+          coveredFacts: [f],
+          violations: [
+            { line: 100, kind: "cluster-failed", message: "x", severity: "error", fact: f },
+          ],
+        },
+      ],
+      transitions: [],
+    });
+    expect(md).toContain("✗");
   });
 });
