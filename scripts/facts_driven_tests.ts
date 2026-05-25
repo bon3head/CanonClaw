@@ -11,9 +11,9 @@
  */
 
 import { parseFacts, lifecycleOf, type Fact } from "./lib/parseFacts";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, appendFileSync } from "node:fs";
 import { resolve, isAbsolute } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 
 // -----------------------------------------------------------------------------
 // Cluster registry — spec §5.3
@@ -41,7 +41,11 @@ export const CLUSTERS: Cluster[] = [
       tags.includes("implemented") && tags.includes("safety") && tags.includes("bash-parser"),
     mode: "canonical",
     canonicalCommand: "bun test tests/ash/safety/bash-parser",
-    excludeLines: [845],
+    // Exclude the whole-subtree fact (`bun test tests/ash`) at .facts line 844
+    // (the `- label:` line — Fact.line points there, NOT at the `command:` or
+    // `tags:` line). The spec §5.3 cited "line 845" by the `command:` line for
+    // human readability; orchestrator must use Fact.line.
+    excludeLines: [844],
   },
   {
     name: "approval-gate",
@@ -53,7 +57,10 @@ export const CLUSTERS: Cluster[] = [
     name: "bridge",
     tagPredicate: (tags) => tags.includes("implemented") && tags.includes("bridge"),
     mode: "per-fact",
-    excludeLines: [877],
+    // Exclude the Playwright-chain fact at .facts line 875 (the `- label:` line).
+    // The spec §5.3 cited "line 877" by the `tags:` line for human readability;
+    // orchestrator must use Fact.line.
+    excludeLines: [875],
   },
 ];
 
@@ -563,14 +570,128 @@ export function renderStepSummary(input: SummaryInput): string {
 }
 
 // -----------------------------------------------------------------------------
-// main() will be filled in in later tasks; for now, just a placeholder.
+// runAllChecks — pure orchestration; main() is the thin CLI wrapper
 // -----------------------------------------------------------------------------
 
+export interface RunAllOptions {
+  factsContent: string;
+  factsAbsPath: string;
+  factsRelPath: string;
+  repoRoot: string;
+  runner: CommandRunner;
+  timeoutMs: number;
+  /** Optional pre-loaded before/after fact lists for the transition gate. */
+  prDiff?: { before: Fact[]; after: Fact[] };
+}
+
+export interface RunAllResult {
+  exitCode: number;
+  violations: Violation[];
+  clusterResults: ClusterResult[];
+  summary: string;
+}
+
+export async function runAllChecks(opts: RunAllOptions): Promise<RunAllResult> {
+  const facts = parseFacts(opts.factsContent, opts.factsAbsPath);
+
+  // F3 shape lint + Shape B notices
+  const shapeViolations = shapeLint(facts, { includeShapeBNotices: true });
+
+  // F4 broken-pointer scan
+  const pointerViolations = brokenPointerScan(facts, { repoRoot: opts.repoRoot });
+
+  // F5/F6/F7 cluster execution
+  const clusterResults: ClusterResult[] = [];
+  for (const c of CLUSTERS) {
+    const runOpts: RunClusterOptions = {
+      repoRoot: opts.repoRoot,
+      runner: opts.runner,
+      timeoutMs: opts.timeoutMs,
+    };
+    const result =
+      c.mode === "canonical"
+        ? await runCanonicalCluster(c, facts, runOpts)
+        : await runPerFactCluster(c, facts, runOpts);
+    clusterResults.push(result);
+  }
+
+  // F8 transition gate (optional — only if prDiff supplied)
+  const transitionViolations: Violation[] = opts.prDiff
+    ? transitionGate(opts.prDiff.before, opts.prDiff.after, clusterResults, {
+        repoRoot: opts.repoRoot,
+      })
+    : [];
+
+  const allViolations = [
+    ...shapeViolations,
+    ...pointerViolations,
+    ...clusterResults.flatMap((r) => r.violations),
+    ...transitionViolations,
+  ];
+
+  const hadHardFail = allViolations.some((v) => v.severity === "error");
+  const summary = renderStepSummary({ clusterResults, transitions: transitionViolations });
+
+  return {
+    exitCode: hadHardFail ? 1 : 0,
+    violations: allViolations,
+    clusterResults,
+    summary,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// main() — thin CLI wrapper
+// -----------------------------------------------------------------------------
+
+function loadPrDiff(repoRoot: string, baseRef: string): RunAllOptions["prDiff"] {
+  // Best-effort: in CI we have a checkout with depth>1; locally we may not.
+  // Use git show to read .facts at the base ref; if it fails, skip the transition gate.
+  try {
+    const beforeContent = execSync(`git show ${baseRef}:.facts`, {
+      cwd: repoRoot,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const afterContent = readFileSync(resolve(repoRoot, ".facts"), "utf-8");
+    const before = parseFacts(beforeContent, `${repoRoot}/.facts@${baseRef}`);
+    const after = parseFacts(afterContent, resolve(repoRoot, ".facts"));
+    return { before, after };
+  } catch {
+    return undefined;
+  }
+}
+
 async function main(): Promise<void> {
-  // Suppress unused-import warning until full orchestration lands in B10.
-  void parseFacts;
-  void lifecycleOf;
-  console.log("facts-driven-tests scaffold — main() not yet implemented");
+  const repoRoot = process.cwd();
+  const factsAbsPath = resolve(repoRoot, ".facts");
+  const factsContent = readFileSync(factsAbsPath, "utf-8");
+  const isCI = process.env.GITHUB_ACTIONS === "true";
+
+  const baseRef = process.env.GITHUB_BASE_REF
+    ? `origin/${process.env.GITHUB_BASE_REF}`
+    : "origin/main";
+  const prDiff = loadPrDiff(repoRoot, baseRef);
+
+  const result = await runAllChecks({
+    factsContent,
+    factsAbsPath,
+    factsRelPath: ".facts",
+    repoRoot,
+    runner: spawnRunner,
+    timeoutMs: 120_000,
+    prDiff,
+  });
+
+  emitAnnotations(result.violations, { factsRelPath: ".facts", isCI });
+
+  if (isCI && process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary);
+  } else {
+    console.log("\n" + result.summary);
+  }
+
+  process.exit(result.exitCode);
 }
 
 if (import.meta.main) {

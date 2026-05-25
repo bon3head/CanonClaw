@@ -6,8 +6,11 @@
   "type": "module",
   "module": "src/ash-core/index.ts",
   "scripts": {
-    "test": "bun test tests/ash tests/ui",
-    "postinstall": "node scripts/patch-typescript-mcp.js"
+    "test": "bun test tests/ash tests/ui tests/scripts",
+    "postinstall": "node scripts/patch-typescript-mcp.js",
+    "facts:sync": "bun run scripts/recompute_facts_baselines.ts",
+    "facts:check": "bun run scripts/recompute_facts_baselines.ts --check",
+    "facts:tests": "bun run scripts/facts_driven_tests.ts"
   },
   "dependencies": {
     "openclaw": "^2026.5.20"

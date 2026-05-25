@@ -11,10 +11,13 @@ import {
   transitionGate,
   emitAnnotations,
   renderStepSummary,
+  runAllChecks,
   type CommandRunner,
   type CommandResult,
   type ClusterResult,
 } from "../../scripts/facts_driven_tests";
+import { readFileSync as readFileSyncOrch } from "node:fs";
+import { resolve as resolveOrch } from "node:path";
 import type { Fact } from "../../scripts/lib/parseFacts";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,11 +42,13 @@ describe("cluster registry", () => {
     expect(CLUSTERS.map((c) => c.name).sort()).toEqual(["approval-gate", "bash-parser", "bridge"]);
   });
 
-  test("bash-parser cluster uses canonical mode and excludes line 845", () => {
+  test("bash-parser cluster uses canonical mode and excludes whole-subtree fact at line 844", () => {
     const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
     expect(bp.mode).toBe("canonical");
     expect(bp.canonicalCommand).toBe("bun test tests/ash/safety/bash-parser");
-    expect(bp.excludeLines).toEqual([845]);
+    // Fact.line is the `- label:` line, not the `command:` or `tags:` line.
+    // The whole-subtree fact's label is at .facts line 844.
+    expect(bp.excludeLines).toEqual([844]);
   });
 
   test("approval-gate cluster uses per-fact mode with no exclusions", () => {
@@ -53,10 +58,11 @@ describe("cluster registry", () => {
     expect(ag.excludeLines ?? []).toEqual([]);
   });
 
-  test("bridge cluster uses per-fact mode and excludes line 877", () => {
+  test("bridge cluster uses per-fact mode and excludes Playwright-chain fact at line 875", () => {
     const br = CLUSTERS.find((c) => c.name === "bridge")!;
     expect(br.mode).toBe("per-fact");
-    expect(br.excludeLines).toEqual([877]);
+    // Playwright-chain fact's label is at .facts line 875 (the `- label:` line).
+    expect(br.excludeLines).toEqual([875]);
   });
 });
 
@@ -67,8 +73,8 @@ describe("isInScope", () => {
     expect(cluster?.name).toBe("bash-parser");
   });
 
-  test("excludes line 845 from bash-parser even if tags match", () => {
-    const f = fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 });
+  test("excludes line 844 from bash-parser even if tags match (whole-subtree fact)", () => {
+    const f = fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 });
     expect(isInScope(f)).toBeUndefined();
   });
 
@@ -82,8 +88,8 @@ describe("isInScope", () => {
     expect(isInScope(f)?.name).toBe("bridge");
   });
 
-  test("excludes line 877 from bridge", () => {
-    const f = fact({ tags: ["implemented", "safety", "bridge"], line: 877 });
+  test("excludes line 875 from bridge (Playwright-chain fact)", () => {
+    const f = fact({ tags: ["implemented", "safety", "bridge"], line: 875 });
     expect(isInScope(f)).toBeUndefined();
   });
 
@@ -298,7 +304,7 @@ describe("runCanonicalCluster (F5)", () => {
     const facts = [
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 200 }),
-      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 }), // excluded
     ];
     const result = await runCanonicalCluster(bp, facts, {
       repoRoot: process.cwd(),
@@ -319,7 +325,7 @@ describe("runCanonicalCluster (F5)", () => {
     const facts = [
       fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
       fact({ tags: ["spec", "safety", "bash-parser"], line: 150 }), // @spec, not @implemented
-      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 844 }), // excluded
     ];
     const result = await runCanonicalCluster(bp, facts, {
       repoRoot: process.cwd(),
@@ -630,5 +636,39 @@ describe("renderStepSummary (F10)", () => {
       transitions: [],
     });
     expect(md).toContain("✗");
+  });
+});
+
+describe("runAllChecks (orchestration smoke)", () => {
+  test("returns non-zero exitCode when synthetic fixture has a Shape A @implemented missing command", async () => {
+    const factsContent = readFileSyncOrch(resolveOrch(import.meta.dir, "fixtures/synthetic.facts"), "utf-8");
+    const result = await runAllChecks({
+      factsContent,
+      factsAbsPath: "/repo/.facts",
+      factsRelPath: ".facts",
+      repoRoot: process.cwd(),
+      runner: fakeRunner(0),
+      timeoutMs: 60000,
+      prDiff: undefined,
+    });
+    const hardFails = result.violations.filter((v) => v.severity === "error");
+    expect(hardFails.length).toBeGreaterThanOrEqual(1);
+    expect(result.exitCode).not.toBe(0);
+  });
+
+  test("returns exitCode 0 when synthetic facts are filtered to in-scope greens only", async () => {
+    // A minimal in-scope passing fact whose command path exists in the repo.
+    const minimal = `# Section X\n- label: bp ok\n  command: bun test tests/scripts/parseFacts.test.ts\n  tags: [implemented, safety, bash-parser]\n`;
+    const result = await runAllChecks({
+      factsContent: minimal,
+      factsAbsPath: "/repo/.facts",
+      factsRelPath: ".facts",
+      repoRoot: process.cwd(),
+      runner: fakeRunner(0),
+      timeoutMs: 60000,
+      prDiff: undefined,
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.violations.filter((v) => v.severity === "error")).toHaveLength(0);
   });
 });
