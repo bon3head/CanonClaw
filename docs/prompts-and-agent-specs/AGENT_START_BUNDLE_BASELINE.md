@@ -88,9 +88,10 @@ The following invariants are non-negotiable. They are derived from `.facts`, `AS
 
 ### Branch and phase
 
-- Current working branch: `feature/ash-bridge-v1` (per `AGENTIC_LOOP_5-23.md`, the last execution log).
-- Other recent branch: `stage3-hub-manager` (Phase 3 close-out per `SESSION_RESUME_PRIMER.md`; **CLAIMED** local-only, not pushed).
-- Both branches are local-only. Per project rule, `git push` requires explicit human instruction.
+- **De-facto trunk:** `stage3-hub-manager`. The repo has no `main` branch — verify before any PR base selection.
+- **Current working branch (2026-05-25):** `test/facts-ci-demo`. Holds the Facts-Driven CI Epic (Phase 1 + Phase 2 + the 2026-05-25 ci.yml restructure). Pushed to origin; awaiting human authorization for a PR into `stage3-hub-manager`.
+- Other recent branches: `feature/ash-bridge-v1` (Phase 4 bridge work per `AGENTIC_LOOP_5-23.md`), `stage3-hub-manager` (Phase 3 close-out per the prior primer).
+- Per project rule (`ash_push_policy`), `git push` requires explicit human instruction every time, even after a previous push was authorized.
 
 ### Phase status
 
@@ -146,18 +147,30 @@ The following invariants are non-negotiable. They are derived from `.facts`, `AS
 
 ## **CI & Automation Behavior**
 
-To prevent documentation drift, this repository uses an automated recompute system.
+The repo runs three coherent CI workflows. All target `stage3-hub-manager` (de-facto trunk) and `main` (does not exist yet but listed for forward-compat).
+
+| Workflow | Purpose | When it fires |
+|---|---|---|
+| `ci.yml` (3 jobs: `ash-core`, `hub-manager backend`, `bridge integration`) | Code-level subsystem tests | PR + push to trunk, per-job `paths:` filter |
+| `facts-consistency.yml` (`Facts Consistency Check`) | Baseline docs ↔ `.facts` drift gate | PR + push to trunk, scoped paths |
+| `facts-driven-tests.yml` (`facts-driven-tests`) | Per-fact gate: every in-scope `@implemented` Shape A fact must point at a test file that exits 0 | PR to trunk, scoped paths |
 
 ### **How to behave when `.facts` changes:**
 1. **Sync Baselines:** Run `bun run facts:sync` (alias for `bun run scripts/recompute_facts_baselines.ts`) to update counts and tables in baseline docs.
-2. **Review Diffs:** Verify that numerical changes in Markdown files match your intent.
-3. **Commit Together:** Always commit updated baseline docs in the same commit as your `.facts` changes.
+2. **Verify per-fact gate:** Run `bun run facts:tests` locally to confirm every in-scope `@implemented` Shape A fact still resolves.
+3. **Review Diffs:** Verify that numerical changes in Markdown files match your intent.
+4. **Commit Together:** Always commit updated baseline docs in the same commit as your `.facts` changes.
 
 ### **What to do if `facts-consistency` fails in CI:**
 1. **Pull Latest:** Ensure your local branch is up to date.
 2. **Run Sync:** Execute `bun run facts:sync`.
 3. **Push Fix:** Commit updated baselines and push.
 
+### **What to do if `facts-driven-tests` fails in CI:**
+1. **Read the inline annotation** on the relevant `.facts` line in the PR's "Files changed" tab. `::error::` means blocking; `::notice::` is informational.
+2. **Fix the code or test** so the fact's command exits 0, OR **demote the fact** back to `@spec` per `FACT_WORKFLOW_PATTERN.md`.
+3. **Re-run `bun run facts:tests` locally** before re-pushing.
+
 **Installation:** Run `bun run scripts/install_hooks.ts` once per clone to enable pre-commit warnings.
 
-For the full operational guide, see: `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md`
+For the full operational guide (including the §8 CI Architecture Overview), see: `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md`

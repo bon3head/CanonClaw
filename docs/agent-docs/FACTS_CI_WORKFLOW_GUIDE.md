@@ -174,3 +174,55 @@ Existing required checks (do NOT remove):
 - `hub-manager backend (python 3.12 / uv)`
 - `bridge integration (bun ↔ python over loopback HTTP)`
 - `Facts Consistency Check`
+
+**Note on branch targets:** As of 2026-05-25, all three workflows target
+`main` *and* `stage3-hub-manager`. The repo has no `main` branch today;
+`stage3-hub-manager` is the de-facto trunk. Both are listed so the
+workflows continue to fire correctly if/when `main` is created.
+
+---
+
+## 8. CI Architecture Overview
+
+The repo runs three coherent CI workflows. They have **different purposes** and **different triggers** by design.
+
+### 8.1 The three workflows
+
+| Workflow file | Name in PR check list | Purpose | Trigger |
+|---|---|---|---|
+| `ci.yml` | `ash-core (bun)`, `hub-manager backend (python 3.12 / uv)`, `bridge integration (bun ↔ python over loopback HTTP)` | Code-level test gates per subsystem | PR + push to trunk (`stage3-hub-manager`/`main`), per-job `paths:` filter |
+| `facts-consistency.yml` | `Facts Consistency Check` | Doc-drift gate — ensures `FACTS_STATE_BASELINE.md` managed blocks match the `.facts` ledger | PR + push to trunk, scoped to `.facts`, baseline docs, recompute script |
+| `facts-driven-tests.yml` | `facts-driven-tests` | Per-fact gate — every in-scope `@implemented` Shape A fact must point at an existing test file that exits 0 | PR to trunk, scoped to in-scope source + test paths + `.facts` |
+
+### 8.2 Design principles
+
+The architecture follows five rules. If you add or modify a workflow, preserve all five.
+
+1. **PR-first triggers.** Workflows fire on `pull_request:` for any branch targeting a long-lived branch. `push:` triggers are limited to `stage3-hub-manager` and `main` so feature-branch pushes don't double-run.
+2. **Paths-scoped jobs.** Every job declares the paths it depends on via `dorny/paths-filter@v3`. A doc-only change does not run Python tests. An ash-only change does not run the bridge integration. Off-path jobs log a one-line skip and exit 0.
+3. **Concurrency-cancelled.** Each workflow declares `concurrency: { group: <name>-${{ github.ref }}, cancel-in-progress: true }`. A new push aborts any in-flight run on the same ref.
+4. **Deterministic dependencies.** Bun is pinned to `1.3.5` (matches local dev). `bun install --frozen-lockfile` enforces lockfile fidelity. `uv sync --frozen` enforces backend lockfile fidelity. `setup-uv@v4` uses an explicit `cache-dependency-glob` so cache keys are stable.
+5. **Bounded runtime.** Every job declares `timeout-minutes: 10`. A hung test does not consume GitHub's 6-hour runner budget.
+
+### 8.3 Adding a new CI job
+
+Before adding a job, ask:
+
+- **Does it belong in `ci.yml` or its own workflow?** Use its own workflow if it has a fundamentally different trigger model (e.g., a nightly cron, a release-only check). Otherwise add it to `ci.yml`.
+- **What `paths:` does it depend on?** Be specific — list the directories that, if changed, *could* break the test. Doc-only changes should never trigger it.
+- **What is its `timeout-minutes`?** Default to 10; raise only if you have evidence the test legitimately needs longer.
+- **Does it need a service container** (Redis, Postgres, etc.)? Declare it under `services:` in the job — never assume `localhost:6379` is available.
+
+### 8.4 The historical lesson (2026-05-25)
+
+`ci.yml` was originally written with `push: branches: ['**']` plus `pull_request:`, which fired the full test matrix on every push to every branch and again when a PR was opened. On the `test/broken-fact-demo` branch this produced 7+ duplicate runs. Two backend tests (`test_sequence_failure_integration`, `test_log_buffer_integration`) failed every run because they expected a live Redis. One vault test asserted `< 10ms` constant-time overhead, which is flaky on shared runners.
+
+The 2026-05-25 restructure (commit `de83414`) addressed all of these:
+- Trigger fan-out → PR + trunk-push only
+- Duplicate runs on the same ref → `concurrency:` cancel-in-progress
+- Out-of-scope work → per-job `paths:` filter
+- Phantom test path (`tests/ui/` didn't exist) → dropped
+- Redis-dependent tests → deleted (commit `8c8ea19`)
+- Hard timing assertion → deleted
+
+The shape after this work is what §8.2 describes. Any future divergence should restore those five principles, not negotiate around them.

@@ -10,11 +10,17 @@ For any interaction with the CanonClaw `.facts` ledger, agents MUST read and fol
 - `docs/prompts-and-agent-specs/FACT_AUTHORING_GUIDE.md`
 
 ### **Facts Automation:**
-The repository uses a recompute script to sync `.facts` stats with baseline docs.
-- **Update Baselines:** `bun run scripts/recompute_facts_baselines.ts`
-- **Check Consistency:** `bun run scripts/recompute_facts_baselines.ts --check`
-- **Installation:** Run `sh scripts/install-hooks.sh` to enable pre-commit warnings.
-- **CI:** PRs to `main` are automatically checked for documentation drift.
+The repository runs three coherent CI workflows against the ledger. All target `stage3-hub-manager` (de-facto trunk; `main` does not exist yet but is listed for forward-compat).
+
+| Local | Purpose | CI workflow |
+|---|---|---|
+| `bun run facts:sync` | Regenerate baseline managed blocks from `.facts` (writes) | — |
+| `bun run facts:check` | Verify baselines match `.facts` (read-only) | `facts-consistency.yml` |
+| `bun run facts:tests` | Per-fact gate: every in-scope `@implemented` Shape A fact must point at a real test that exits 0 | `facts-driven-tests.yml` |
+
+- **Installation:** Run `bun run scripts/install_hooks.ts` once per clone to enable pre-commit warnings.
+- **CI enforcement:** PRs to trunk are blocked by `facts-consistency` (doc drift) and `facts-driven-tests` (per-fact validation). Code-level subsystem tests run in `ci.yml` (`ash-core`, `hub-manager backend`, `bridge integration`) with per-job `paths:` filters.
+- **Full operational guide:** `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md` (see §8 CI Architecture Overview for the design principles).
 
 That document is the operational contract for how to use the `facts` CLI, how to interpret lifecycle tags (`@draft`, `@spec`, `@implemented`), and how to safely run `facts` commands via `tools/facts-env.bat` without mutating project state.
 

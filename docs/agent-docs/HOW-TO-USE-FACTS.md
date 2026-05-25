@@ -141,14 +141,18 @@ If you identify a gap in the architecture, you should propose a new fact.
 
 ## 5. Facts Automation (CI & Baselines)
 
-The repository uses an automated sync system to keep baseline documents (`FACTS_STATE_BASELINE.md`, etc.) consistent with the `.facts` ledger.
+The repository uses three coherent GitHub Actions workflows to enforce the ledger. All target `stage3-hub-manager` (de-facto trunk) and `main`.
 
-- **Recompute Baselines:** Run `bun run facts:sync`. This scans `.facts` and updates the counts and tables in the baseline docs.
-- **Consistency Check:** Run `bun run facts:check`. This exits with an error if the docs are out of sync (used in CI).
-- **Git Hooks:** Run `bun run scripts/install_hooks.ts` to install a pre-commit hook that warns you if you forget to recompute baselines after editing `.facts`.
-- **CI Enforcement:** GitHub Actions will block PRs to `main` if the documentation is stale.
+| Local command | Purpose | CI workflow that enforces it |
+|---|---|---|
+| `bun run facts:sync` | Regenerate baseline managed blocks from `.facts` (writes) | — (this is the producer) |
+| `bun run facts:check` | Verify baseline docs match `.facts` (read-only) | `facts-consistency.yml` |
+| `bun run facts:tests` | Per-fact gate: every in-scope `@implemented` Shape A fact must point at an existing test that exits 0 | `facts-driven-tests.yml` |
 
-For a detailed step-by-step guide on this workflow, see:
+- **Git hook:** Run `bun run scripts/install_hooks.ts` once per clone to install the pre-commit hook that warns you if you forget to recompute baselines after editing `.facts`.
+- **CI enforcement:** PRs to trunk are blocked if either the doc-consistency check or the per-fact gate fails. Branch protection on the `facts-driven-tests` check is a one-time manual step — see `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md` §7.
+
+For the full operational guide (including the §8 CI Architecture Overview), see:
 `docs/agent-docs/FACTS_CI_WORKFLOW_GUIDE.md`
 
 ### C. Cross-Referencing (The Golden Rule)
