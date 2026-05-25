@@ -6,8 +6,10 @@ import {
   extractTestPath,
   brokenPointerScan,
   spawnRunner,
+  runCanonicalCluster,
   type CommandRunner,
   type CommandResult,
+  type ClusterResult,
 } from "../../scripts/facts_driven_tests";
 import type { Fact } from "../../scripts/lib/parseFacts";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
@@ -263,5 +265,63 @@ describe("spawnRunner", () => {
       timeoutMs: 5000,
     });
     expect(result.stderr).toContain("to-stderr");
+  });
+});
+
+function fakeRunner(exitCode: number, stdout = "", stderr = ""): CommandRunner {
+  return async () => ({ exitCode, stdout, stderr, durationMs: 5, timedOut: false });
+}
+
+describe("runCanonicalCluster (F5)", () => {
+  test("returns a result and emits NO violations when the canonical command exits 0", async () => {
+    const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 200 }),
+    ];
+    const result = await runCanonicalCluster(bp, facts, {
+      repoRoot: process.cwd(),
+      runner: fakeRunner(0),
+      timeoutMs: 60000,
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.violations).toHaveLength(0);
+    expect(result.coveredFacts.map((f) => f.line)).toEqual([100, 200]);
+  });
+
+  test("emits ONE ::error:: per in-scope fact line when the canonical command fails", async () => {
+    const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 200 }),
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
+    ];
+    const result = await runCanonicalCluster(bp, facts, {
+      repoRoot: process.cwd(),
+      runner: fakeRunner(1, "", "1 fail"),
+      timeoutMs: 60000,
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.violations).toHaveLength(2);
+    expect(result.violations.map((v) => v.line).sort()).toEqual([100, 200]);
+    for (const v of result.violations) {
+      expect(v.severity).toBe("error");
+      expect(v.kind).toBe("cluster-failed");
+    }
+  });
+
+  test("does NOT cover out-of-scope or excluded facts", async () => {
+    const bp = CLUSTERS.find((c) => c.name === "bash-parser")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 100 }),
+      fact({ tags: ["spec", "safety", "bash-parser"], line: 150 }), // @spec, not @implemented
+      fact({ tags: ["implemented", "safety", "bash-parser"], line: 845 }), // excluded
+    ];
+    const result = await runCanonicalCluster(bp, facts, {
+      repoRoot: process.cwd(),
+      runner: fakeRunner(0),
+      timeoutMs: 60000,
+    });
+    expect(result.coveredFacts.map((f) => f.line)).toEqual([100]);
   });
 });

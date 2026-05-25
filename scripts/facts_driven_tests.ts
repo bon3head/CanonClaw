@@ -283,6 +283,70 @@ export const spawnRunner: CommandRunner = (req) =>
   });
 
 // -----------------------------------------------------------------------------
+// Canonical cluster execution (F5) — spec §5.7 row "canonical bash-parser run"
+// -----------------------------------------------------------------------------
+
+export interface ClusterResult {
+  /** Cluster definition that ran. */
+  cluster: Cluster;
+  /** Aggregate exit code: 0 = green; non-zero = at least one failure. */
+  exitCode: number;
+  /** Per-fact pass/fail records. Coarse for canonical mode (all covered facts share the verdict). */
+  perFact: Array<{ fact: Fact; passed: boolean; durationMs: number; exitCode: number | null }>;
+  /** Facts the cluster execution speaks for (after scope + exclude filter). */
+  coveredFacts: Fact[];
+  /** Annotations to emit. */
+  violations: Violation[];
+}
+
+export interface RunClusterOptions {
+  repoRoot: string;
+  runner: CommandRunner;
+  timeoutMs: number;
+}
+
+export async function runCanonicalCluster(
+  cluster: Cluster,
+  allFacts: Fact[],
+  opts: RunClusterOptions,
+): Promise<ClusterResult> {
+  if (cluster.mode !== "canonical" || !cluster.canonicalCommand) {
+    throw new Error(`runCanonicalCluster called for non-canonical cluster: ${cluster.name}`);
+  }
+
+  const coveredFacts = allFacts.filter((f) => isInScope(f)?.name === cluster.name);
+  const cmdResult = await opts.runner({
+    command: cluster.canonicalCommand,
+    cwd: opts.repoRoot,
+    timeoutMs: opts.timeoutMs,
+  });
+
+  const passed = cmdResult.exitCode === 0;
+  const violations: Violation[] = passed
+    ? []
+    : coveredFacts.map((f) => ({
+        line: f.line,
+        kind: "cluster-failed",
+        message: `${cluster.name} cluster failed: ${cluster.canonicalCommand} exit ${cmdResult.exitCode} (see job log)`,
+        severity: "error" as const,
+        fact: f,
+      }));
+
+  return {
+    cluster,
+    exitCode: passed ? 0 : cmdResult.exitCode ?? 1,
+    perFact: coveredFacts.map((f) => ({
+      fact: f,
+      passed,
+      durationMs: cmdResult.durationMs,
+      exitCode: cmdResult.exitCode,
+    })),
+    coveredFacts,
+    violations,
+  };
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 
