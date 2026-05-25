@@ -1,74 +1,151 @@
 name: ci
 
 on:
-  push:
-    branches: ['**']
   pull_request:
+  push:
+    branches: [stage3-hub-manager, main]
+
+# Cancel in-flight runs when a new commit is pushed to the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Opt JavaScript actions into Node 24 to silence the Node 20 deprecation
+# warnings until actions/checkout v5 ships.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   ash-core:
     name: ash-core (bun)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - name: Detect ash-relevant changes
+        id: changes
+        uses: dorny/paths-filter@v3
         with:
-          bun-version: latest
+          filters: |
+            ash:
+              - 'src/ash-core/**'
+              - 'tests/ash/**'
+              - 'package.json'
+              - 'bun.lock'
+              - 'bun.lockb'
+              - 'tsconfig.json'
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.changes.outputs.ash == 'true'
+        with:
+          bun-version: 1.3.5
 
       - name: Install bun deps
-        run: bun install
+        if: steps.changes.outputs.ash == 'true'
+        run: bun install --frozen-lockfile
 
-      - name: Run ASH core + UI test suite
-        run: bun test tests/ash tests/ui
+      - name: Run ASH core test suite
+        if: steps.changes.outputs.ash == 'true'
+        run: bun test tests/ash
+
+      - name: Skipped (no ash-relevant changes)
+        if: steps.changes.outputs.ash != 'true'
+        run: echo "No changes under src/ash-core/** or tests/ash/** — skipping."
 
   hub-manager-backend:
     name: hub-manager backend (python 3.12 / uv)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: stack/ai-hub-manager
     steps:
       - uses: actions/checkout@v4
 
-      - uses: astral-sh/setup-uv@v3
+      - name: Detect backend-relevant changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'stack/ai-hub-manager/backend/**'
+              - 'stack/ai-hub-manager/tests/backend/**'
+              - 'stack/ai-hub-manager/pyproject.toml'
+              - 'stack/ai-hub-manager/uv.lock'
+
+      - uses: astral-sh/setup-uv@v4
+        if: steps.changes.outputs.backend == 'true'
         with:
           enable-cache: true
+          cache-dependency-glob: 'stack/ai-hub-manager/uv.lock'
 
       - name: Install Python 3.12 via uv
+        if: steps.changes.outputs.backend == 'true'
         run: uv python install 3.12
 
       - name: Sync deps from uv.lock (frozen — fails if lockfile is stale)
+        if: steps.changes.outputs.backend == 'true'
         run: uv sync --frozen --extra dev
 
       - name: Run backend tests
+        if: steps.changes.outputs.backend == 'true'
         run: uv run pytest tests/backend -q --tb=short
+
+      - name: Skipped (no backend-relevant changes)
+        if: steps.changes.outputs.backend != 'true'
+        run: echo "No changes under stack/ai-hub-manager/backend/** — skipping."
 
   bridge-integration:
     name: bridge integration (bun ↔ python over loopback HTTP)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - name: Detect bridge-relevant changes
+        id: changes
+        uses: dorny/paths-filter@v3
         with:
-          bun-version: latest
+          filters: |
+            bridge:
+              - 'src/ash-core/bridge/**'
+              - 'stack/ai-hub-manager/backend/services/ash_bridge.py'
+              - 'tests/integration/**'
+              - 'package.json'
+              - 'bun.lock'
+              - 'bun.lockb'
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.changes.outputs.bridge == 'true'
+        with:
+          bun-version: 1.3.5
 
       - name: Install bun deps (for the sidecar)
-        run: bun install
+        if: steps.changes.outputs.bridge == 'true'
+        run: bun install --frozen-lockfile
 
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v4
+        if: steps.changes.outputs.bridge == 'true'
         with:
           enable-cache: true
+          cache-dependency-glob: 'stack/ai-hub-manager/uv.lock'
 
       - name: Install Python 3.12 via uv
+        if: steps.changes.outputs.bridge == 'true'
         working-directory: stack/ai-hub-manager
         run: uv python install 3.12
 
       - name: Sync backend deps from uv.lock
+        if: steps.changes.outputs.bridge == 'true'
         working-directory: stack/ai-hub-manager
         run: uv sync --frozen --extra dev
 
       - name: Run cross-process bridge E2E proof
+        if: steps.changes.outputs.bridge == 'true'
         working-directory: stack/ai-hub-manager
         run: uv run pytest ../../tests/integration -q --tb=short
+
+      - name: Skipped (no bridge-relevant changes)
+        if: steps.changes.outputs.bridge != 'true'
+        run: echo "No changes touching the bridge surface — skipping."

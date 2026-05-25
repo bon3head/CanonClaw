@@ -2,7 +2,7 @@ name: facts-driven-tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, stage3-hub-manager]
     paths:
       # The ledger itself
       - '.facts'
