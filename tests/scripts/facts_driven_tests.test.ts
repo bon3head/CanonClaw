@@ -7,6 +7,7 @@ import {
   brokenPointerScan,
   spawnRunner,
   runCanonicalCluster,
+  runPerFactCluster,
   type CommandRunner,
   type CommandResult,
   type ClusterResult,
@@ -323,5 +324,67 @@ describe("runCanonicalCluster (F5)", () => {
       timeoutMs: 60000,
     });
     expect(result.coveredFacts.map((f) => f.line)).toEqual([100]);
+  });
+});
+
+describe("runPerFactCluster (F6/F7)", () => {
+  test("runs each in-scope fact's command and aggregates results", async () => {
+    const bridge = CLUSTERS.find((c) => c.name === "bridge")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bridge"], command: "echo a", line: 100 }),
+      fact({ tags: ["implemented", "safety", "bridge"], command: "echo b", line: 200 }),
+    ];
+    const result = await runPerFactCluster(bridge, facts, {
+      repoRoot: process.cwd(),
+      runner: fakeRunner(0),
+      timeoutMs: 60000,
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.perFact).toHaveLength(2);
+    expect(result.violations).toHaveLength(0);
+  });
+
+  test("emits ::error:: only on the failing fact's line, not others", async () => {
+    const bridge = CLUSTERS.find((c) => c.name === "bridge")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bridge"], command: "echo ok", line: 100 }),
+      fact({ tags: ["implemented", "safety", "bridge"], command: "echo bad", line: 200 }),
+    ];
+    let call = 0;
+    const runner: CommandRunner = async (req) => {
+      call++;
+      const isBad = req.command.includes("bad");
+      return { exitCode: isBad ? 1 : 0, stdout: "", stderr: "", durationMs: 5, timedOut: false };
+    };
+    const result = await runPerFactCluster(bridge, facts, {
+      repoRoot: process.cwd(),
+      runner,
+      timeoutMs: 60000,
+    });
+    expect(call).toBe(2);
+    expect(result.exitCode).toBe(1);
+    expect(result.violations).toHaveLength(1);
+    expect(result.violations[0]!.line).toBe(200);
+    expect(result.violations[0]!.kind).toBe("fact-failed");
+  });
+
+  test("skips facts with missing command (shape-lint owns those)", async () => {
+    const bridge = CLUSTERS.find((c) => c.name === "bridge")!;
+    const facts = [
+      fact({ tags: ["implemented", "safety", "bridge"], command: undefined, line: 100 }),
+      fact({ tags: ["implemented", "safety", "bridge"], command: "echo ok", line: 200 }),
+    ];
+    let call = 0;
+    const runner: CommandRunner = async () => {
+      call++;
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 5, timedOut: false };
+    };
+    const result = await runPerFactCluster(bridge, facts, {
+      repoRoot: process.cwd(),
+      runner,
+      timeoutMs: 60000,
+    });
+    expect(call).toBe(1);
+    expect(result.coveredFacts.map((f) => f.line)).toEqual([200]);
   });
 });

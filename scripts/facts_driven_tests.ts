@@ -347,6 +347,51 @@ export async function runCanonicalCluster(
 }
 
 // -----------------------------------------------------------------------------
+// Per-fact cluster execution (F6/F7) — spec §5.7 row "per-fact command exits non-zero"
+// -----------------------------------------------------------------------------
+
+export async function runPerFactCluster(
+  cluster: Cluster,
+  allFacts: Fact[],
+  opts: RunClusterOptions,
+): Promise<ClusterResult> {
+  if (cluster.mode !== "per-fact") {
+    throw new Error(`runPerFactCluster called for non-per-fact cluster: ${cluster.name}`);
+  }
+
+  const coveredFacts = allFacts.filter(
+    (f) => isInScope(f)?.name === cluster.name && f.command !== undefined,
+  );
+
+  const violations: Violation[] = [];
+  const perFact: ClusterResult["perFact"] = [];
+  let aggregateExit = 0;
+
+  for (const f of coveredFacts) {
+    const cmd = f.command!;
+    const result = await opts.runner({
+      command: cmd,
+      cwd: opts.repoRoot,
+      timeoutMs: opts.timeoutMs,
+    });
+    const passed = result.exitCode === 0;
+    perFact.push({ fact: f, passed, durationMs: result.durationMs, exitCode: result.exitCode });
+    if (!passed) {
+      aggregateExit = 1;
+      violations.push({
+        line: f.line,
+        kind: "fact-failed",
+        message: `command failed (exit ${result.exitCode}, ${result.durationMs}ms): ${truncate(cmd, 80)}`,
+        severity: "error",
+        fact: f,
+      });
+    }
+  }
+
+  return { cluster, exitCode: aggregateExit, perFact, coveredFacts, violations };
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 
