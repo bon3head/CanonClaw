@@ -5,6 +5,9 @@ import {
   shapeLint,
   extractTestPath,
   brokenPointerScan,
+  spawnRunner,
+  type CommandRunner,
+  type CommandResult,
 } from "../../scripts/facts_driven_tests";
 import type { Fact } from "../../scripts/lib/parseFacts";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
@@ -233,5 +236,32 @@ describe("brokenPointerScan (F4)", () => {
       line: 500,
     });
     expect(brokenPointerScan([f], { repoRoot: tmp })).toHaveLength(0);
+  });
+});
+
+describe("spawnRunner", () => {
+  test("runs `bun --version` and returns exit 0 with version string", async () => {
+    const result = await spawnRunner({ command: "bun --version", cwd: process.cwd(), timeoutMs: 5000 });
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/^\d+\.\d+\.\d+/);
+    expect(result.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  test("returns non-zero exit and captured output for a failing command", async () => {
+    const result = await spawnRunner({
+      command: 'node -e "process.exit(3)"',
+      cwd: process.cwd(),
+      timeoutMs: 5000,
+    });
+    expect(result.exitCode).toBe(3);
+  });
+
+  test("captures stderr alongside stdout", async () => {
+    const result = await spawnRunner({
+      command: 'node -e "console.error(\\"to-stderr\\")"',
+      cwd: process.cwd(),
+      timeoutMs: 5000,
+    });
+    expect(result.stderr).toContain("to-stderr");
   });
 });

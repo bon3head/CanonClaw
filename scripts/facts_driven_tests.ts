@@ -13,6 +13,7 @@
 import { parseFacts, lifecycleOf, type Fact } from "./lib/parseFacts";
 import { existsSync } from "node:fs";
 import { resolve, isAbsolute } from "node:path";
+import { spawn } from "node:child_process";
 
 // -----------------------------------------------------------------------------
 // Cluster registry — spec §5.3
@@ -221,6 +222,65 @@ export function brokenPointerScan(facts: Fact[], opts: BrokenPointerOptions): Vi
 function truncate(s: string, n: number): string {
   return s.length <= n ? s : s.slice(0, n - 1) + "…";
 }
+
+// -----------------------------------------------------------------------------
+// Command runner — pluggable so tests can swap in a fake
+// -----------------------------------------------------------------------------
+
+export interface CommandRequest {
+  command: string;
+  cwd: string;
+  timeoutMs: number;
+  env?: NodeJS.ProcessEnv;
+}
+
+export interface CommandResult {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+  timedOut: boolean;
+}
+
+export type CommandRunner = (req: CommandRequest) => Promise<CommandResult>;
+
+/** Default runner: invokes commands via a shell so `cd && ...` and `&&` chains work. */
+export const spawnRunner: CommandRunner = (req) =>
+  new Promise<CommandResult>((resolveResult) => {
+    const start = Date.now();
+    const child = spawn(req.command, {
+      cwd: req.cwd,
+      shell: true,
+      env: req.env ?? process.env,
+    });
+
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+    }, req.timeoutMs);
+
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString("utf-8");
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf-8");
+    });
+
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolveResult({
+        exitCode: code,
+        stdout,
+        stderr,
+        durationMs: Date.now() - start,
+        timedOut,
+      });
+    });
+  });
 
 // -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
