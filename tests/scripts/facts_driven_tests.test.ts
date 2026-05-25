@@ -3,8 +3,13 @@ import {
   CLUSTERS,
   isInScope,
   shapeLint,
+  extractTestPath,
+  brokenPointerScan,
 } from "../../scripts/facts_driven_tests";
 import type { Fact } from "../../scripts/lib/parseFacts";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 function fact(partial: Partial<Fact>): Fact {
   return {
@@ -114,5 +119,119 @@ describe("shapeLint (F3)", () => {
     expect(notices).toHaveLength(1);
     expect(notices[0]!.kind).toBe("shape-b-implemented-no-command");
     expect(notices[0]!.severity).toBe("notice");
+  });
+});
+
+describe("extractTestPath (F4 supported shapes)", () => {
+  test("extracts path from `bun test <path>`", () => {
+    expect(extractTestPath("bun test tests/ash/foo.test.ts")).toEqual({
+      path: "tests/ash/foo.test.ts",
+      cwd: undefined,
+      supported: true,
+    });
+  });
+
+  test("extracts path from `uv run pytest <path> -q`", () => {
+    expect(extractTestPath("uv run pytest tests/backend/test_foo.py -q")).toEqual({
+      path: "tests/backend/test_foo.py",
+      cwd: undefined,
+      supported: true,
+    });
+  });
+
+  test("extracts path from `cd <dir> && bun test <path>`", () => {
+    expect(extractTestPath("cd stack/ai-hub-manager && bun test tests/foo.test.ts")).toEqual({
+      path: "tests/foo.test.ts",
+      cwd: "stack/ai-hub-manager",
+      supported: true,
+    });
+  });
+
+  test("extracts path from `cd <dir> && uv run pytest ../../<path>`", () => {
+    expect(extractTestPath("cd stack/ai-hub-manager && uv run pytest ../../tests/integration -q")).toEqual({
+      path: "../../tests/integration",
+      cwd: "stack/ai-hub-manager",
+      supported: true,
+    });
+  });
+
+  test("returns supported:false for `npx vitest run <path>` (Phase 2)", () => {
+    const r = extractTestPath("cd stack/ai-hub-manager/frontend && npx vitest run tests/foo.spec.js");
+    expect(r.supported).toBe(false);
+  });
+
+  test("returns supported:false for `npx playwright test` (Phase 2)", () => {
+    const r = extractTestPath("cd stack/ai-hub-manager/frontend && npx playwright test");
+    expect(r.supported).toBe(false);
+  });
+
+  test("returns supported:false for `grep -q ...` (Phase 2)", () => {
+    expect(extractTestPath("grep -q \"FOO\" file.md").supported).toBe(false);
+  });
+
+  test("returns supported:false for deferred placeholder strings", () => {
+    expect(extractTestPath("(deferred — see tests/e2e/test_categorical_superiority.py)").supported).toBe(false);
+  });
+});
+
+describe("brokenPointerScan (F4)", () => {
+  test("emits ::error:: for in-scope @implemented fact whose path does not exist", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bps-"));
+    const f = fact({
+      tags: ["implemented", "safety", "bash-parser"],
+      command: "bun test tests/ash/safety/bash-parser/does-not-exist.test.ts",
+      line: 100,
+    });
+    const result = brokenPointerScan([f], { repoRoot: tmp });
+    const errors = result.filter((v) => v.severity === "error");
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.kind).toBe("broken-pointer-missing-file");
+  });
+
+  test("emits ::notice:: for in-scope @implemented fact with unsupported command shape", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bps-"));
+    const f = fact({
+      tags: ["implemented", "safety", "bridge"],
+      command: "cd frontend && npx playwright test",
+      line: 200,
+    });
+    const result = brokenPointerScan([f], { repoRoot: tmp });
+    expect(result).toHaveLength(1);
+    expect(result[0]!.severity).toBe("notice");
+    expect(result[0]!.kind).toBe("broken-pointer-deferred");
+  });
+
+  test("does NOT emit anything for in-scope @implemented fact whose path exists", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bps-"));
+    mkdirSync(join(tmp, "tests"), { recursive: true });
+    writeFileSync(join(tmp, "tests/foo.test.ts"), "// stub\n");
+    const f = fact({
+      tags: ["implemented", "safety", "bash-parser"],
+      command: "bun test tests/foo.test.ts",
+      line: 300,
+    });
+    expect(brokenPointerScan([f], { repoRoot: tmp })).toHaveLength(0);
+  });
+
+  test("ignores out-of-scope facts entirely (no errors, no notices)", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bps-"));
+    const f = fact({
+      tags: ["implemented", "vault"],
+      command: "bun test tests/ash/vault/missing.test.ts",
+      line: 400,
+    });
+    expect(brokenPointerScan([f], { repoRoot: tmp })).toHaveLength(0);
+  });
+
+  test("resolves `cd <dir> && pytest ../../<path>` relative to cwd", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bps-"));
+    mkdirSync(join(tmp, "tests/integration"), { recursive: true });
+    writeFileSync(join(tmp, "tests/integration/test_x.py"), "");
+    const f = fact({
+      tags: ["implemented", "safety", "bridge"],
+      command: "cd stack/ai-hub-manager && uv run pytest ../../tests/integration -q",
+      line: 500,
+    });
+    expect(brokenPointerScan([f], { repoRoot: tmp })).toHaveLength(0);
   });
 });

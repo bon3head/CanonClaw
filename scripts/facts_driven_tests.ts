@@ -11,6 +11,8 @@
  */
 
 import { parseFacts, lifecycleOf, type Fact } from "./lib/parseFacts";
+import { existsSync } from "node:fs";
+import { resolve, isAbsolute } from "node:path";
 
 // -----------------------------------------------------------------------------
 // Cluster registry — spec §5.3
@@ -121,6 +123,103 @@ export function shapeLint(facts: Fact[], opts: ShapeLintOptions = {}): Violation
     }
   }
   return out;
+}
+
+// -----------------------------------------------------------------------------
+// Broken-pointer scan (F4) — spec §4.1 F4, §5.5
+// -----------------------------------------------------------------------------
+
+export interface ExtractResult {
+  /** Extracted path string, possibly relative to cwd. Undefined if unsupported. */
+  path?: string;
+  /** Working directory from a leading `cd <dir> &&`, if present. */
+  cwd?: string;
+  /** Whether Phase 1 supports this command shape for path extraction. */
+  supported: boolean;
+}
+
+/** Extract a test file path from a `command:` string per spec §5.5 Phase 1 table. */
+export function extractTestPath(command: string): ExtractResult {
+  // Reject quoted placeholders like '(deferred — ...)'.
+  if (/^\(deferred/i.test(command.trim())) {
+    return { supported: false };
+  }
+
+  // Strip a leading `cd <dir> && ` if present and capture the cwd.
+  let cwd: string | undefined;
+  const cdMatch = /^cd\s+(\S+)\s*&&\s*(.+)$/s.exec(command);
+  const inner = cdMatch ? cdMatch[2]! : command;
+  if (cdMatch) cwd = cdMatch[1];
+
+  const tokens = inner.split(/\s+/).filter((t) => t.length > 0);
+
+  // Phase 1: `bun test <path>`
+  if (tokens[0] === "bun" && tokens[1] === "test" && tokens[2]) {
+    const path = nextNonFlag(tokens, 2);
+    if (path) return { path, cwd, supported: true };
+  }
+
+  // Phase 1: `<runtime> pytest <path> [...]` — runtime is anything (uv, .venv/bin/python, etc.)
+  const pytestIdx = tokens.indexOf("pytest");
+  if (pytestIdx !== -1 && pytestIdx + 1 < tokens.length) {
+    const path = nextNonFlag(tokens, pytestIdx + 1);
+    if (path) return { path, cwd, supported: true };
+  }
+
+  // Phase 2: npx, grep, anything else — degrade gracefully
+  return { supported: false };
+}
+
+function nextNonFlag(tokens: string[], start: number): string | undefined {
+  for (let i = start; i < tokens.length; i++) {
+    const t = tokens[i]!;
+    if (t.startsWith("-")) continue;
+    return t;
+  }
+  return undefined;
+}
+
+export interface BrokenPointerOptions {
+  /** Absolute path to the repo root used for file existence checks. */
+  repoRoot: string;
+}
+
+export function brokenPointerScan(facts: Fact[], opts: BrokenPointerOptions): Violation[] {
+  const out: Violation[] = [];
+  for (const f of facts) {
+    if (lifecycleOf(f) !== "implemented") continue;
+    if (!isInScope(f)) continue;
+    if (!f.command) continue; // shape-lint owns this
+
+    const ex = extractTestPath(f.command);
+    if (!ex.supported) {
+      out.push({
+        line: f.line,
+        kind: "broken-pointer-deferred",
+        message: `broken-pointer check deferred — unrecognized command shape: ${truncate(f.command, 80)}`,
+        severity: "notice",
+        fact: f,
+      });
+      continue;
+    }
+
+    const base = ex.cwd ? resolve(opts.repoRoot, ex.cwd) : opts.repoRoot;
+    const absolute = isAbsolute(ex.path!) ? ex.path! : resolve(base, ex.path!);
+    if (!existsSync(absolute)) {
+      out.push({
+        line: f.line,
+        kind: "broken-pointer-missing-file",
+        message: `command references missing file: ${ex.path} (resolved to ${absolute})`,
+        severity: "error",
+        fact: f,
+      });
+    }
+  }
+  return out;
+}
+
+function truncate(s: string, n: number): string {
+  return s.length <= n ? s : s.slice(0, n - 1) + "…";
 }
 
 // -----------------------------------------------------------------------------
