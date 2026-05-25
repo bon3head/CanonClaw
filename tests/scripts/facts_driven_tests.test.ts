@@ -8,6 +8,7 @@ import {
   spawnRunner,
   runCanonicalCluster,
   runPerFactCluster,
+  transitionGate,
   type CommandRunner,
   type CommandResult,
   type ClusterResult,
@@ -386,5 +387,105 @@ describe("runPerFactCluster (F6/F7)", () => {
     });
     expect(call).toBe(1);
     expect(result.coveredFacts.map((f) => f.line)).toEqual([200]);
+  });
+});
+
+describe("transitionGate (F8)", () => {
+  test("emits ::error:: when a fact promoted @spec→@implemented has no command", () => {
+    const before = [fact({ tags: ["spec", "safety", "bash-parser"], label: "X", line: 100 })];
+    const after = [fact({ tags: ["implemented", "safety", "bash-parser"], label: "X", command: undefined, line: 100 })];
+    const violations = transitionGate(before, after, [], { repoRoot: process.cwd() });
+    expect(violations).toHaveLength(1);
+    expect(violations[0]!.kind).toBe("promotion-missing-command");
+  });
+
+  test("emits ::error:: when promotion's command points at a missing file", () => {
+    const before = [fact({ tags: ["spec", "safety", "bash-parser"], label: "X", line: 100 })];
+    const after = [
+      fact({
+        tags: ["implemented", "safety", "bash-parser"],
+        label: "X",
+        command: "bun test tests/never-exists.test.ts",
+        line: 100,
+      }),
+    ];
+    const violations = transitionGate(before, after, [], { repoRoot: "/tmp/nope" });
+    expect(violations.map((v) => v.kind)).toContain("promotion-missing-file");
+  });
+
+  test("emits ::error:: when promotion's cluster run failed for this fact", () => {
+    const f = fact({
+      tags: ["implemented", "safety", "bash-parser"],
+      label: "X",
+      command: "bun test x.test.ts",
+      line: 100,
+    });
+    const before = [fact({ tags: ["spec", "safety", "bash-parser"], label: "X", line: 100 })];
+    const after = [f];
+    const clusterResults: ClusterResult[] = [
+      {
+        cluster: CLUSTERS.find((c) => c.name === "bash-parser")!,
+        exitCode: 1,
+        perFact: [{ fact: f, passed: false, durationMs: 5, exitCode: 1 }],
+        coveredFacts: [f],
+        violations: [],
+      },
+    ];
+    const violations = transitionGate(before, after, clusterResults, { repoRoot: process.cwd() });
+    expect(violations.some((v) => v.kind === "promotion-cluster-failed")).toBe(true);
+  });
+
+  test("emits ::notice:: on a successful promotion", () => {
+    const f = fact({
+      tags: ["implemented", "safety", "approval-gate"],
+      label: "X",
+      command: "bun test tests/scripts/parseFacts.test.ts",
+      line: 100,
+    });
+    const before = [fact({ tags: ["spec", "safety", "approval-gate"], label: "X", line: 100 })];
+    const after = [f];
+    const clusterResults: ClusterResult[] = [
+      {
+        cluster: CLUSTERS.find((c) => c.name === "approval-gate")!,
+        exitCode: 0,
+        perFact: [{ fact: f, passed: true, durationMs: 50, exitCode: 0 }],
+        coveredFacts: [f],
+        violations: [],
+      },
+    ];
+    const violations = transitionGate(before, after, clusterResults, { repoRoot: process.cwd() });
+    expect(violations.length).toBe(1);
+    expect(violations[0]!.severity).toBe("notice");
+    expect(violations[0]!.kind).toBe("promotion-validated");
+  });
+
+  test("treats a newly-added @implemented in-scope fact like a promotion", () => {
+    const before: Fact[] = [];
+    const after = [
+      fact({
+        tags: ["implemented", "safety", "bash-parser"],
+        label: "BRAND-NEW",
+        command: undefined,
+        line: 100,
+      }),
+    ];
+    const violations = transitionGate(before, after, [], { repoRoot: process.cwd() });
+    expect(violations.some((v) => v.kind === "promotion-missing-command")).toBe(true);
+  });
+
+  test("prefers id over (section,label) when both sides have matching id", () => {
+    const before = [fact({ id: "x1", tags: ["spec", "safety", "bridge"], label: "OLD", line: 100 })];
+    const after = [
+      fact({ id: "x1", tags: ["implemented", "safety", "bridge"], label: "RENAMED", command: undefined, line: 100 }),
+    ];
+    const violations = transitionGate(before, after, [], { repoRoot: process.cwd() });
+    expect(violations.some((v) => v.kind === "promotion-missing-command")).toBe(true);
+  });
+
+  test("ignores out-of-scope transitions (e.g., vault)", () => {
+    const before = [fact({ tags: ["spec", "vault"], label: "X", line: 100 })];
+    const after = [fact({ tags: ["implemented", "vault"], label: "X", command: undefined, line: 100 })];
+    const violations = transitionGate(before, after, [], { repoRoot: process.cwd() });
+    expect(violations).toHaveLength(0);
   });
 });

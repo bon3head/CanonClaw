@@ -392,6 +392,103 @@ export async function runPerFactCluster(
 }
 
 // -----------------------------------------------------------------------------
+// Transition gate (F8) — spec §5.6
+// -----------------------------------------------------------------------------
+
+export interface TransitionGateOptions {
+  repoRoot: string;
+}
+
+/** Key used to match a fact across the before/after diff. */
+function matchKey(f: Fact): string {
+  return f.id ? `id:${f.id}` : `sl:${f.section}::${f.label}`;
+}
+
+export function transitionGate(
+  before: Fact[],
+  after: Fact[],
+  clusterResults: ClusterResult[],
+  opts: TransitionGateOptions,
+): Violation[] {
+  const beforeByKey = new Map<string, Fact>();
+  for (const f of before) beforeByKey.set(matchKey(f), f);
+
+  const out: Violation[] = [];
+
+  for (const a of after) {
+    const cluster = isInScope(a);
+    if (!cluster) continue;
+    const isNowImpl =
+      a.tags.includes("implemented") && !a.tags.includes("spec") && lifecycleOf(a) === "implemented";
+    if (!isNowImpl) continue;
+
+    const prior = beforeByKey.get(matchKey(a));
+    const wasSpec =
+      prior !== undefined &&
+      prior.tags.includes("spec") &&
+      !prior.tags.includes("implemented") &&
+      lifecycleOf(prior) === "spec";
+    const newlyAdded = prior === undefined;
+    if (!(wasSpec || newlyAdded)) continue;
+
+    // (a) command non-empty?
+    if (!a.command || a.command.trim().length === 0) {
+      out.push({
+        line: a.line,
+        kind: "promotion-missing-command",
+        message: `promotion blocked: ${a.label} promoted to @implemented without command:`,
+        severity: "error",
+        fact: a,
+      });
+      continue;
+    }
+
+    // (b) extracted path exists?
+    const ex = extractTestPath(a.command);
+    if (ex.supported && ex.path) {
+      const base = ex.cwd ? resolve(opts.repoRoot, ex.cwd) : opts.repoRoot;
+      const absolute = isAbsolute(ex.path) ? ex.path : resolve(base, ex.path);
+      if (!existsSync(absolute)) {
+        out.push({
+          line: a.line,
+          kind: "promotion-missing-file",
+          message: `promotion blocked: command points at missing file ${ex.path}`,
+          severity: "error",
+          fact: a,
+        });
+        continue;
+      }
+    }
+
+    // (c) cluster run for this fact exited 0?
+    const ran = clusterResults
+      .flatMap((r) => r.perFact)
+      .find((pf) => matchKey(pf.fact) === matchKey(a));
+    if (ran && !ran.passed) {
+      out.push({
+        line: a.line,
+        kind: "promotion-cluster-failed",
+        message: `promotion blocked: backing test failed (exit ${ran.exitCode})`,
+        severity: "error",
+        fact: a,
+      });
+      continue;
+    }
+
+    // (d) green promotion → notice
+    out.push({
+      line: a.line,
+      kind: "promotion-validated",
+      message: `promotion validated: ${a.label.slice(0, 80)}`,
+      severity: "notice",
+      fact: a,
+    });
+  }
+
+  return out;
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 
