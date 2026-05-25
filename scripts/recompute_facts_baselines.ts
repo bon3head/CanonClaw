@@ -1,13 +1,18 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseFacts, lifecycleOf, type Fact } from "./lib/parseFacts";
 
 /**
  * Recompute Facts Baselines
- * 
+ *
  * Logic:
- * 1. Parse .facts file.
+ * 1. Parse .facts file via the shared scripts/lib/parseFacts.ts module.
  * 2. Calculate counts (implemented, spec, draft, untagged) per section.
  * 3. Update managed blocks in baseline files.
+ *
+ * The parser lives in scripts/lib/parseFacts.ts so this script and
+ * scripts/facts_driven_tests.ts share a single definition of "what is an
+ * @implemented fact" — see spec docs/superpowers/specs/2026-05-24-facts-driven-tests.md §5.1.
  */
 
 const FACTS_PATH = resolve(".facts");
@@ -18,13 +23,6 @@ const TARGET_FILES = [
 
 const CHECK_MODE = process.argv.includes("--check");
 
-interface Fact {
-  id: string;
-  label: string;
-  tags: string[];
-  section: string;
-}
-
 interface Stats {
   implemented: number;
   spec: number;
@@ -33,94 +31,25 @@ interface Stats {
   total: number;
 }
 
-function parseFacts(content: string): { facts: Fact[]; sections: string[] } {
-  const facts: Fact[] = [];
-  const sections: string[] = [];
-  let currentSection = "Root";
-
-  const lines = content.split("\n");
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i].trim();
-
-    // Section header
-    if (line.startsWith("#")) {
-      currentSection = line.replace(/^#+\s*/, "").trim();
-      if (!sections.includes(currentSection)) {
-        sections.push(currentSection);
-      }
-      i++;
-      continue;
+function uniqueSections(facts: Fact[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const f of facts) {
+    if (!seen.has(f.section)) {
+      seen.add(f.section);
+      out.push(f.section);
     }
-
-    // List item (Fact)
-    if (line.startsWith("- ")) {
-      let label = "";
-      let id = "";
-      let tags: string[] = [];
-      
-      // Basic heuristic for Shape B (prose facts with @tags)
-      if (!line.includes("  label:") && !line.includes("  id:")) {
-        label = line.replace(/^- /, "").trim();
-        // Extract @tags
-        const tagMatches = label.match(/@(\w+)/g);
-        if (tagMatches) {
-          tags = tagMatches.map(t => t.substring(1));
-          label = label.replace(/@\w+/g, "").trim();
-        }
-      } else {
-        // Shape A (YAML-ish)
-        let j = i;
-        label = line.replace(/^- label:\s*/, "").trim();
-        if (line.startsWith("- ")) {
-           // check if it's the first line of a yaml block
-           const firstLine = line.replace(/^- /, "");
-           if (firstLine.startsWith("label:")) {
-              label = firstLine.replace(/^label:\s*/, "").trim();
-           } else {
-              label = firstLine.trim();
-           }
-        }
-        
-        j++;
-        while (j < lines.length && lines[j].startsWith("  ")) {
-          const subLine = lines[j].trim();
-          if (subLine.startsWith("id:")) id = subLine.replace(/^id:\s*/, "").trim();
-          if (subLine.startsWith("tags:")) {
-            const tagContent = subLine.replace(/^tags:\s*\[?/, "").replace(/\]?$/, "").trim();
-            tags = tagContent.split(",").map(t => t.trim()).filter(t => t);
-          }
-          if (subLine.startsWith("label:")) label = subLine.replace(/^label:\s*/, "").trim();
-          j++;
-        }
-        i = j - 1;
-      }
-
-      // Final mapping of tags to canonical lifecycle
-      const finalTags: string[] = [];
-      if (tags.includes("implemented")) finalTags.push("implemented");
-      else if (tags.includes("spec")) finalTags.push("spec");
-      else if (tags.includes("draft")) finalTags.push("draft");
-
-      facts.push({
-        id: id || `auto-${facts.length}`,
-        label,
-        tags: finalTags,
-        section: currentSection
-      });
-    }
-    i++;
   }
-
-  return { facts, sections };
+  return out;
 }
 
 function calculateStats(facts: Fact[]): Stats {
   const stats: Stats = { implemented: 0, spec: 0, draft: 0, untagged: 0, total: facts.length };
   for (const f of facts) {
-    if (f.tags.includes("implemented")) stats.implemented++;
-    else if (f.tags.includes("spec")) stats.spec++;
-    else if (f.tags.includes("draft")) stats.draft++;
+    const lc = lifecycleOf(f);
+    if (lc === "implemented") stats.implemented++;
+    else if (lc === "spec") stats.spec++;
+    else if (lc === "draft") stats.draft++;
     else stats.untagged++;
   }
   return stats;
@@ -137,15 +66,15 @@ function generateDistributionTable(stats: Stats): string {
 }
 
 function generateSubsystemTable(facts: Fact[], sections: string[]): string {
-  const tableRows = sections.map(section => {
-    const sectionFacts = facts.filter(f => f.section === section);
+  const tableRows = sections.map((section) => {
+    const sectionFacts = facts.filter((f) => f.section === section);
     const s = calculateStats(sectionFacts);
-    const dist = [];
+    const dist: string[] = [];
     if (s.implemented) dist.push(`${s.implemented} impl`);
     if (s.spec) dist.push(`${s.spec} spec`);
     if (s.draft) dist.push(`${s.draft} draft`);
     if (s.untagged) dist.push(`${s.untagged} untagged`);
-    
+
     return `| ${section} | ${s.total} | ${dist.join(", ")} |`;
   });
 
@@ -166,14 +95,14 @@ function updateFile(filePath: string, sections: Record<string, string>) {
   for (const [id, newContent] of Object.entries(sections)) {
     const beginMarker = `<!-- FACTS-AUTO:BEGIN ${id} -->`;
     const endMarker = `<!-- FACTS-AUTO:END ${id} -->`;
-    
+
     const startIndex = content.indexOf(beginMarker);
     const endIndex = content.indexOf(endMarker);
 
     if (startIndex === -1 || endIndex === -1) {
       if (startIndex !== endIndex) {
-         console.error(`Malformed markers for ${id} in ${filePath}`);
-         process.exit(1);
+        console.error(`Malformed markers for ${id} in ${filePath}`);
+        process.exit(1);
       }
       continue;
     }
@@ -181,13 +110,13 @@ function updateFile(filePath: string, sections: Record<string, string>) {
     const before = content.substring(0, startIndex + beginMarker.length);
     const after = content.substring(endIndex);
     const currentBlock = content.substring(startIndex + beginMarker.length, endIndex).trim();
-    
+
     if (currentBlock !== newContent.trim()) {
       if (CHECK_MODE) {
-        console.log(`[DRIFT] ${id} in ${filePath}`);
+        console.log(`\x1b[31m[DRIFT]\x1b[0m Managed block '${id}' is out of sync in ${filePath}`);
         modified = true;
       } else {
-        console.log(`[UPDATE] ${id} in ${filePath}`);
+        console.log(`\x1b[32m[UPDATE]\x1b[0m Syncing '${id}' in ${filePath}`);
         content = `${before}\n\n${newContent.trim()}\n\n${after}`;
         modified = true;
       }
@@ -196,18 +125,25 @@ function updateFile(filePath: string, sections: Record<string, string>) {
 
   if (modified && !CHECK_MODE) {
     writeFileSync(filePath, content, "utf-8");
+  } else if (modified && CHECK_MODE) {
+    // Strictly read-only: no writeFileSync call here.
   }
   return modified;
 }
 
 function main() {
   if (!existsSync(FACTS_PATH)) {
-    console.error(`Facts file not found at ${FACTS_PATH}`);
+    console.error(`\x1b[31mError:\x1b[0m Facts file not found at ${FACTS_PATH}`);
     process.exit(1);
   }
 
+  if (CHECK_MODE) {
+    console.log("🔍 Running in CHECK MODE (Read-only)...");
+  }
+
   const content = readFileSync(FACTS_PATH, "utf-8");
-  const { facts, sections } = parseFacts(content);
+  const facts = parseFacts(content, FACTS_PATH);
+  const sections = uniqueSections(facts);
   const globalStats = calculateStats(facts);
 
   const distributionTable = generateDistributionTable(globalStats);
@@ -220,20 +156,21 @@ function main() {
     const drift = updateFile(file, {
       LIFECYCLE_DISTRIBUTION: distributionTable,
       SUBSYSTEM_SUMMARY: subsystemTable,
-      SUMMARY: summaryBlock
+      SUMMARY: summaryBlock,
     });
     if (drift) totalDrift = true;
   }
 
   if (CHECK_MODE && totalDrift) {
-    console.error("\n❌ Baseline docs are out of sync with .facts. Run 'bun run scripts/recompute_facts_baselines.ts' to update.");
+    console.error("\n\x1b[31m❌ FAILURE:\x1b[0m Baseline docs are out of sync with .facts. No files were modified.");
+    console.log("👉 Run '\x1b[36mbun run facts:sync\x1b[0m' to update your documentation.");
     process.exit(1);
   } else if (CHECK_MODE) {
-    console.log("✅ Baseline docs are in sync.");
+    console.log("\n\x1b[32m✅ SUCCESS:\x1b[0m Baseline docs are perfectly in sync. No files were modified.");
   } else if (totalDrift) {
-    console.log("✅ Baselines updated successfully.");
+    console.log("\n\x1b[32m✅ DONE:\x1b[0m Baselines updated successfully.");
   } else {
-    console.log("✅ No changes needed.");
+    console.log("\n\x1b[32m✅ DONE:\x1b[0m No changes needed; baselines already in sync.");
   }
 }
 

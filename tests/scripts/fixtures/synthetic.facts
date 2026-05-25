@@ -20,6 +20,7 @@
 - the system uses Ed25519 for signing @implemented
 - the system supports rotating signing keys @spec
 - this rough idea needs refinement @draft
+- LiteLLM runs on port 4000 as the unified model proxy
 
 # Section D — mixed
 - label: shape A with no command (intentional, to test shape-lint)
