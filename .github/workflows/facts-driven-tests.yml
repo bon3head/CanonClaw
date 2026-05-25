@@ -2,7 +2,7 @@ name: facts-driven-tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, stage3-hub-manager, feature/ash-bridge-v1]
     paths:
       # The ledger itself
       - '.facts'
