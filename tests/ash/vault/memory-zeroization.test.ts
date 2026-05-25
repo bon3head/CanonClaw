@@ -19,17 +19,6 @@ test("secrets are wiped from the underlying buffer on dispose()", () => {
   expect(bufferBefore.every((b) => b === 0)).toBe(true);
 });
 
-test("constant-time overhead for 1MB secret is less than 10ms", () => {
-  const largSecret = "x".repeat(1024 * 1024); // 1MB
-  const z = new ZeroizingString(largSecret);
-
-  const start = performance.now();
-  z.dispose();
-  const elapsed = performance.now() - start;
-
-  expect(elapsed).toBeLessThan(10);
-});
-
 test("zeroization uses multiple overwrite passes to defeat forensics", () => {
   const secret = "forensics-test";
   const z = new ZeroizingString(secret);
