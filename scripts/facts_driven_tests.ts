@@ -65,6 +65,65 @@ export function isInScope(fact: Fact): Cluster | undefined {
 }
 
 // -----------------------------------------------------------------------------
+// Violations and notices — emitted by every check stage
+// -----------------------------------------------------------------------------
+
+export type Severity = "error" | "warning" | "notice";
+
+export interface Violation {
+  /** Line in .facts where the annotation should land (1-based). */
+  line: number;
+  /** Stable identifier for the violation class (used in test assertions). */
+  kind: string;
+  /** Human-readable message for the annotation. */
+  message: string;
+  /** Annotation severity. */
+  severity: Severity;
+  /** The fact this violation is about (for step-summary correlation). */
+  fact: Fact;
+}
+
+// -----------------------------------------------------------------------------
+// Shape lint (F3) — spec §4.1 F3
+// -----------------------------------------------------------------------------
+
+export interface ShapeLintOptions {
+  /** If true, also emit informational ::notice:: for Shape B @implemented without command. */
+  includeShapeBNotices?: boolean;
+}
+
+export function shapeLint(facts: Fact[], opts: ShapeLintOptions = {}): Violation[] {
+  const out: Violation[] = [];
+  for (const f of facts) {
+    const lc = lifecycleOf(f);
+    if (lc !== "implemented") continue;
+    const missingCommand = f.command === undefined || f.command.trim().length === 0;
+    if (!missingCommand) continue;
+
+    if (f.shape === "A") {
+      out.push({
+        line: f.line,
+        kind: "shape-a-missing-command",
+        message:
+          "Shape A @implemented fact is missing command: (executable claims require executable evidence)",
+        severity: "error",
+        fact: f,
+      });
+    } else if (f.shape === "B" && opts.includeShapeBNotices) {
+      out.push({
+        line: f.line,
+        kind: "shape-b-implemented-no-command",
+        message:
+          "Shape B @implemented fact has no command: (allowed by FACT_AUTHORING_GUIDE; informational)",
+        severity: "notice",
+        fact: f,
+      });
+    }
+  }
+  return out;
+}
+
+// -----------------------------------------------------------------------------
 // main() will be filled in in later tasks; for now, just a placeholder.
 // -----------------------------------------------------------------------------
 

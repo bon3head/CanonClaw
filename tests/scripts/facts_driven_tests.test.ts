@@ -1,5 +1,9 @@
 import { test, expect, describe } from "bun:test";
-import { CLUSTERS, isInScope } from "../../scripts/facts_driven_tests";
+import {
+  CLUSTERS,
+  isInScope,
+  shapeLint,
+} from "../../scripts/facts_driven_tests";
 import type { Fact } from "../../scripts/lib/parseFacts";
 
 function fact(partial: Partial<Fact>): Fact {
@@ -77,5 +81,38 @@ describe("isInScope", () => {
   test("returns undefined for a @spec bash-parser fact", () => {
     const f = fact({ tags: ["spec", "safety", "bash-parser"], line: 700 });
     expect(isInScope(f)).toBeUndefined();
+  });
+});
+
+describe("shapeLint (F3)", () => {
+  test("flags a Shape A @implemented fact missing command:", () => {
+    const f = fact({ shape: "A", tags: ["implemented", "vault"], command: undefined, line: 100 });
+    const violations = shapeLint([f]);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]!.line).toBe(100);
+    expect(violations[0]!.kind).toBe("shape-a-missing-command");
+  });
+
+  test("does NOT flag a Shape A @implemented fact with command:", () => {
+    const f = fact({ shape: "A", tags: ["implemented", "safety"], command: "bun test x.test.ts" });
+    expect(shapeLint([f])).toHaveLength(0);
+  });
+
+  test("does NOT flag a Shape A @spec fact missing command (only @implemented is enforced)", () => {
+    const f = fact({ shape: "A", tags: ["spec", "safety"], command: undefined });
+    expect(shapeLint([f])).toHaveLength(0);
+  });
+
+  test("does NOT flag a Shape B @implemented fact missing command (allowed by spec NG3)", () => {
+    const f = fact({ shape: "B", tags: ["implemented"], command: undefined });
+    expect(shapeLint([f])).toHaveLength(0);
+  });
+
+  test("emits one Shape B notice per Shape B @implemented without command (informational)", () => {
+    const f = fact({ shape: "B", tags: ["implemented"], command: undefined, line: 200 });
+    const notices = shapeLint([f], { includeShapeBNotices: true });
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.kind).toBe("shape-b-implemented-no-command");
+    expect(notices[0]!.severity).toBe("notice");
   });
 });
