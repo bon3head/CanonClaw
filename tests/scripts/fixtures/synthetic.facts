@@ -1,0 +1,29 @@
+# Synthetic .facts for parseFacts unit tests.
+# Section A — Shape A with id, command, implemented
+# Section B — Shape A without id, spec
+# Section C — Shape B prose with @implemented and @spec
+# Section D — mixed shapes
+# Section E — empty (header only)
+
+# Section A — Shape A with id
+- label: shape A fact with id and command
+  id: sa-1
+  command: bun test tests/scripts/parseFacts.test.ts
+  tags: [implemented, safety, bash-parser]
+
+# Section B — Shape A without id
+- label: shape A fact without id
+  command: bun test tests/scripts/parseFacts.test.ts
+  tags: [spec, safety, bash-parser]
+
+# Section C — Shape B prose
+- the system uses Ed25519 for signing @implemented
+- the system supports rotating signing keys @spec
+- this rough idea needs refinement @draft
+
+# Section D — mixed
+- label: shape A with no command (intentional, to test shape-lint)
+  tags: [implemented, vault]
+- another prose claim @implemented
+
+# Section E — empty
