@@ -21,9 +21,10 @@ else
   RATIONALE="$(printf '%s' "$RATIONALE_LINE" | sed 's/^[Rr]ationale:[[:space:]]*//')"
 fi
 
-mkdir -p "$(dirname HOTFIX_LOG.md)"
-touch HOTFIX_LOG.md
-cat >> HOTFIX_LOG.md <<EOF
+LOG_PATH="${HOTFIX_LOG_PATH:-HOTFIX_LOG.md}"
+mkdir -p "$(dirname "$LOG_PATH")"
+touch "$LOG_PATH"
+cat >> "$LOG_PATH" <<EOF
 
 ## ${TIMESTAMP} — [skip-tdd]
 **Author:** ${AUTHOR}
@@ -33,7 +34,11 @@ ${FILES}
 
 EOF
 
-# Auto-stage the log so the entry is part of the same commit
-git add HOTFIX_LOG.md
+# Auto-stage the log so the entry is part of the same commit.
+# Only stage when using the default repo path — tests override HOTFIX_LOG_PATH
+# to a tmpdir and must not touch the working tree.
+if [[ -z "${HOTFIX_LOG_PATH:-}" ]]; then
+  git add HOTFIX_LOG.md
+fi
 
 exit 0

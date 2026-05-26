@@ -9,10 +9,12 @@ const HOOK = resolve(process.cwd(), ".claude/hooks/commit-msg-hotfix-audit.sh");
 describe("commit-msg-hotfix-audit", () => {
   let tmpDir: string;
   let msgFile: string;
+  let logFile: string;
 
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), "tier5-cmh-"));
     msgFile = join(tmpDir, "COMMIT_EDITMSG");
+    logFile = join(tmpDir, "HOTFIX_LOG.md");
   });
 
   afterEach(() => {
@@ -21,28 +23,22 @@ describe("commit-msg-hotfix-audit", () => {
 
   test("ignores commit messages without [skip-tdd]", () => {
     writeFileSync(msgFile, "feat: normal commit");
-    const before = existsSync("HOTFIX_LOG.md") ? readFileSync("HOTFIX_LOG.md", "utf-8") : "";
-    spawnSync("bash", [HOOK, msgFile]);
-    const after = existsSync("HOTFIX_LOG.md") ? readFileSync("HOTFIX_LOG.md", "utf-8") : "";
-    expect(after).toBe(before); // unchanged
+    spawnSync("bash", [HOOK, msgFile], { env: { ...process.env, HOTFIX_LOG_PATH: logFile } });
+    expect(existsSync(logFile)).toBe(false);
   });
 
   test("appends entry for [skip-tdd] commit message", () => {
     writeFileSync(msgFile, "[skip-tdd] hotfix: critical bug\n\nRationale: production incident #42");
-    const before = existsSync("HOTFIX_LOG.md") ? readFileSync("HOTFIX_LOG.md", "utf-8") : "";
-    spawnSync("bash", [HOOK, msgFile]);
-    const after = readFileSync("HOTFIX_LOG.md", "utf-8");
-    expect(after.length).toBeGreaterThan(before.length);
+    spawnSync("bash", [HOOK, msgFile], { env: { ...process.env, HOTFIX_LOG_PATH: logFile } });
+    const after = readFileSync(logFile, "utf-8");
     expect(after).toContain("[skip-tdd]");
     expect(after).toContain("production incident #42");
   });
 
   test("marks Rationale as MISSING when not provided", () => {
     writeFileSync(msgFile, "[skip-tdd] hotfix: critical bug");
-    const before = existsSync("HOTFIX_LOG.md") ? readFileSync("HOTFIX_LOG.md", "utf-8") : "";
-    spawnSync("bash", [HOOK, msgFile]);
-    const after = readFileSync("HOTFIX_LOG.md", "utf-8");
-    expect(after.length).toBeGreaterThan(before.length);
+    spawnSync("bash", [HOOK, msgFile], { env: { ...process.env, HOTFIX_LOG_PATH: logFile } });
+    const after = readFileSync(logFile, "utf-8");
     expect(after).toContain("MISSING");
   });
 });
