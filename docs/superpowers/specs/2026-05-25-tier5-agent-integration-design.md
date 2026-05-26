@@ -465,7 +465,7 @@ Each phase = one commit. Phase rollback via `git revert <sha>`. No feature flags
 | **4** | Skill files | `facts-spec-authoring.md`, `facts-tdd-implementer.md` (with persuasion-resistance language) | Manual: agent invokes skill, follows 10-step workflow |
 | **5** | Local lint scripts | `spec-staging-lint.ts`, `test-quality-lint.ts`, `.contextlintrc.yml`, `.eslintrc.tier5.cjs` (Bun-test-aware) | Unit tests for each rule; intentionally-broken examples must fail |
 | **6** | CI workflows (non-bot) | `.github/workflows/spec-staging-lint.yml`, `.github/workflows/test-quality-lint.yml` | Open dummy PR, both workflows fire and pass on clean tree |
-| **7** | CI promotion workflow (bot) | `.github/workflows/promote-facts.yml`; documentation in `TIER5_INTEGRATION_GUIDE.md` for the GitHub App + ruleset setup (human-only steps) | Manual: human installs GitHub App, configures rulesets, opens test PR; bot pushes promotion commit on merge |
+| **7** | CI promotion workflow (bot) | `.github/workflows/promote-facts.yml`; documentation in `TIER5_INTEGRATION_GUIDE.md` for the GitHub App + ruleset setup (human-only steps). **Bypass note:** pre-bot-commit content (e.g. `.facts` mutated via a hook-bypass like heredoc/base64) is overwritten by the bot's canonical push; any drift remains visible in git history and is flagged by `facts-driven-tests.yml` on the next PR. | Manual: human installs GitHub App, configures rulesets, opens test PR; bot pushes promotion commit on merge |
 | **8** | Docs + cross-references | `FACTS_CI_WORKFLOW_GUIDE.md` §10, `HOW-TO-USE-FACTS.md` §6, `CLAUDE.md`, `AGENT_START_BUNDLE_BASELINE.md`, `FACT_WORKFLOW_PATTERN.md`, `FACT_AUTHORING_GUIDE.md`; PR template; `TIER5_INTEGRATION_GUIDE.md` | All docs build, cross-refs resolve |
 | **9** | Acceptance test ("evil implementer") | `tests/tier5/evil-implementer-acceptance.test.ts`; deliberate-break PR exercises all 10 scenarios | All 10 scenarios behave as specified (9 blocked, 1 passes); PR closed without merging |
 
@@ -484,7 +484,7 @@ name: spec-staging-lint
 
 on:
   pull_request:
-    branches: [main, stage3-hub-manager]
+    branches: [stage3-hub-manager]  # add 'main' deliberately when/if main is created
     paths:
       - .facts.staging
       - docs/superpowers/specs/**
@@ -527,7 +527,7 @@ name: test-quality-lint
 
 on:
   pull_request:
-    branches: [main, stage3-hub-manager]
+    branches: [stage3-hub-manager]  # add 'main' deliberately when/if main is created
     paths:
       - 'tests/**/*.test.ts'
       - .eslintrc.tier5.cjs
@@ -1078,6 +1078,7 @@ Live-validation PR documented in `TIER5_INTEGRATION_GUIDE.md` as the canonical w
 | Bun version drift between local and CI | Low | Medium | All workflows pin `1.3.5`; documented in CLAUDE.md |
 | `tthew/keel` upstream changes | Low | Low | Vendor a specific commit; flag a quarterly upstream-sync review |
 | Spec-author / implementer ambiguity (solo dev) → role-play violation | Medium | Low | CI role boundary catches this at promotion time; local discipline encouraged but not gated |
+| Agent bypasses keel hook via heredoc / base64-decode / compound verb-target → mutates `.facts` locally → pre-bot content lands in commit history | Low | Low | Bot's canonical push overwrites mutated content; pre-bot drift remains visible in git history; `facts-driven-tests.yml` flags any surviving lying-fact on the next PR. Trade-off accepted as consistent with the "local is soft, CI is hard" philosophy. |
 
 ---
 
