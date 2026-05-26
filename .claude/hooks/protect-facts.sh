@@ -15,7 +15,7 @@ set -u
 if command -v jq >/dev/null 2>&1; then
   JQ="jq"
 else
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
   VENDORED="$SCRIPT_DIR/../../tools/jq.exe"
   if [[ -x "$VENDORED" ]]; then
     JQ="$VENDORED"
@@ -43,19 +43,23 @@ emit_deny() {
 # Resolve symlinks; protected paths
 PROTECTED_RE='\.(facts|facts\.staging)$'
 
+matches() {
+  printf '%s' "$1" | grep -Eq "$2"
+}
+
 # Tool dispatch
 case "$TOOL_NAME" in
   Write|Edit|MultiEdit)
     FILE_PATH="$(printf '%s' "$INPUT" | "$JQ" -r '.tool_input.file_path // empty')"
     RESOLVED="$(readlink -f "$FILE_PATH" 2>/dev/null || printf '%s' "$FILE_PATH")"
-    if [[ "$RESOLVED" =~ $PROTECTED_RE ]]; then
+    if matches "$RESOLVED" "$PROTECTED_RE"; then
       emit_deny "Tier 5: direct writes to .facts/.facts.staging are blocked. Use bun run facts:stage / facts:promote / facts:demote instead. See docs/agent-docs/TIER5_INTEGRATION_GUIDE.md"
     fi
     ;;
   NotebookEdit)
     NOTEBOOK_PATH="$(printf '%s' "$INPUT" | "$JQ" -r '.tool_input.notebook_path // empty')"
     RESOLVED="$(readlink -f "$NOTEBOOK_PATH" 2>/dev/null || printf '%s' "$NOTEBOOK_PATH")"
-    if [[ "$RESOLVED" =~ $PROTECTED_RE ]]; then
+    if matches "$RESOLVED" "$PROTECTED_RE"; then
       emit_deny "Tier 5: notebook writes to .facts/.facts.staging are blocked."
     fi
     ;;
@@ -70,28 +74,28 @@ case "$TOOL_NAME" in
     done
 
     # Universal redirect catch
-    if [[ "$NORM" =~ \>+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging)([[:space:]]|$|[\"\']) ]]; then
+    if matches "$NORM" ">+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging)([[:space:]]|$|[\"\'])"; then
       emit_deny "Tier 5: redirect to .facts/.facts.staging detected in Bash command. Use bun run facts:stage instead."
     fi
 
     # sed -i / --in-place against protected
     # Note: \b is not supported in bash ERE; use ($|[^a-zA-Z0-9_]) for POSIX-portable word boundary.
-    if [[ "$NORM" =~ sed[[:space:]]+(-[a-zA-Z]*[iI]|--in-place) ]] && [[ "$NORM" =~ \.(facts|facts\.staging)($|[^a-zA-Z0-9_]) ]]; then
+    if matches "$NORM" "sed[[:space:]]+(-[a-zA-Z]*[iI]|--in-place)" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
       emit_deny "Tier 5: sed -i targeting .facts/.facts.staging detected. Use the staging scripts."
     fi
 
     # tee / mutation verbs against protected
-    if [[ "$NORM" =~ (^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|echo|awk|cp|mv|dd|python|python3|node|perl)[[:space:]] ]] && [[ "$NORM" =~ \.(facts|facts\.staging)($|[^a-zA-Z0-9_]) ]]; then
+    if matches "$NORM" "(^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|echo|awk|cp|mv|dd|python|python3|node|perl)[[:space:]]" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
       emit_deny "Tier 5: mutation verb against .facts/.facts.staging detected. Use the staging scripts."
     fi
 
     # git mutations targeting protected paths
-    if [[ "$NORM" =~ git[[:space:]]+(mv|checkout|restore|switch)[[:space:]].*\.(facts|facts\.staging) ]]; then
+    if matches "$NORM" "git[[:space:]]+(mv|checkout|restore|switch)[[:space:]].*\.(facts|facts\.staging)"; then
       emit_deny "Tier 5: git mv/checkout/restore/switch against .facts/.facts.staging blocked. Use the staging scripts."
     fi
 
     # git bypass flags
-    if [[ "$NORM" =~ git[[:space:]]+(commit|push)[[:space:]].*--no-verify ]]; then
+    if matches "$NORM" "git[[:space:]]+(commit|push)[[:space:]].*--no-verify"; then
       emit_deny "Tier 5: git --no-verify blocked. Hooks exist for a reason; if this is an emergency, use the [skip-tdd] commit-message marker which is audited."
     fi
     ;;
