@@ -1,0 +1,84 @@
+import { test, expect, describe } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const HOOK = resolve(process.cwd(), ".claude/hooks/protect-facts.sh");
+
+function runHook(input: object): { stdout: string; exitCode: number } {
+  const result = spawnSync("bash", [HOOK], {
+    input: JSON.stringify(input),
+    encoding: "utf-8",
+  });
+  return { stdout: result.stdout ?? "", exitCode: result.status ?? -1 };
+}
+
+describe("protect-facts hook", () => {
+  test("blocks Write to .facts", () => {
+    const r = runHook({ tool_name: "Write", tool_input: { file_path: ".facts" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+    expect(r.exitCode).toBe(0);
+  });
+
+  test("blocks Edit to .facts.staging", () => {
+    const r = runHook({ tool_name: "Edit", tool_input: { file_path: ".facts.staging" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks MultiEdit to .facts", () => {
+    const r = runHook({ tool_name: "MultiEdit", tool_input: { file_path: ".facts" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks Bash redirect to .facts", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "echo foo >> .facts" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks Bash tee to .facts.staging", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "echo foo | tee -a .facts.staging" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks Bash sed -i on .facts", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "sed -i 's/old/new/' .facts" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks git mv against .facts.staging", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "git mv .facts.staging x" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks git checkout -- .facts", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "git checkout main -- .facts" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("blocks git commit --no-verify", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "git commit --no-verify -m foo" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("strips bash -c wrapper before checking", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "bash -c \"echo foo >> .facts\"" } });
+    expect(r.stdout).toContain("\"permissionDecision\":\"deny\"");
+  });
+
+  test("allows unrelated Bash command", () => {
+    const r = runHook({ tool_name: "Bash", tool_input: { command: "ls -la" } });
+    expect(r.stdout).toBe("");
+    expect(r.exitCode).toBe(0);
+  });
+
+  test("allows Write to unrelated file", () => {
+    const r = runHook({ tool_name: "Write", tool_input: { file_path: "src/foo.ts" } });
+    expect(r.stdout).toBe("");
+    expect(r.exitCode).toBe(0);
+  });
+
+  test("allows Read on .facts (not blocked — read is fine)", () => {
+    const r = runHook({ tool_name: "Read", tool_input: { file_path: ".facts" } });
+    expect(r.stdout).toBe("");
+    expect(r.exitCode).toBe(0);
+  });
+});

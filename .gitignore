@@ -15,3 +15,9 @@ node_modules/
 .ash/
 .contract/
 loom.key
+
+# Claude Code per-user/per-session state (Tier 5 Phase 1)
+.claude/settings.local.json
+.claude/tdd-guard/
+.claude/last-stop-check.timestamp
+.claude/work-status-snapshots/

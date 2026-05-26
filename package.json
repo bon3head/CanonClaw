@@ -10,6 +10,7 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "tdd-guard": "^1.6.8",
     "tree-sitter-bash": "0.25.1",
     "web-tree-sitter": "0.25.10"
   }
