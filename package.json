@@ -6,10 +6,17 @@
   "type": "module",
   "module": "src/ash-core/index.ts",
   "scripts": {
-    "test": "bun test tests/ash tests/ui"
+    "test": "bun test tests/ash tests/ui",
+    "facts:check": "node_modules/@avcodes/facts/bin/facts.exe check",
+    "facts:stage": "bun run scripts/facts-stage.ts",
+    "facts:promote": "bun run scripts/facts-promote.ts",
+    "facts:demote": "bun run scripts/facts-demote.ts"
   },
-  "dependencies": {},
+  "dependencies": {
+    "yaml": "^2.9.0"
+  },
   "devDependencies": {
+    "@avcodes/facts": "^0.6.0",
     "tdd-guard": "^1.6.8",
     "tree-sitter-bash": "0.25.1",
     "web-tree-sitter": "0.25.10"
