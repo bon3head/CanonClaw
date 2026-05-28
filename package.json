@@ -18,6 +18,9 @@
   },
   "devDependencies": {
     "@avcodes/facts": "^0.6.0",
+    "@typescript-eslint/parser": "^8.60.0",
+    "eslint": "^10.4.0",
+    "eslint-plugin-proper-tests": "^2.1.0",
     "tdd-guard": "^1.6.8",
     "tree-sitter-bash": "0.25.1",
     "web-tree-sitter": "0.25.10"
