@@ -60,7 +60,7 @@ export function buildTddGuardReport(doc: JunitDoc): TddGuardReport {
     if (tc.state === "failed") anyFailed = true;
     const test: TddGuardTest = {
       name: tc.name,
-      fullName: `${tc.classname} > ${tc.name}`,
+      fullName: tc.classname ? `${tc.classname} > ${tc.name}` : tc.name,
       state: tc.state,
     };
     if (tc.state === "failed") {
@@ -101,11 +101,27 @@ function getAttr(attrs: string, name: string): string {
 
 export function parseJunitXml(xml: string): JunitDoc {
   const testcases: JunitTestcase[] = [];
-  const re = /<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g;
+  // Suite stack tracks the nested <testsuite> ancestry so we can reconstruct
+  // each test's describe() path. Bun's own `classname` attr is unreliable for
+  // nested describes (it double-escapes the separator, e.g. "a &gt; b"), so we
+  // derive classname from ancestry instead. `\b` keeps us from matching the
+  // root <testsuites> / </testsuites> wrapper.
+  const stack: { name: string; file: string }[] = [];
+  const tokenRe =
+    /<testsuite\b([^>]*)>|<\/testsuite>|<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) {
-    const attrs = m[1];
-    const body = m[3] ?? "";
+  while ((m = tokenRe.exec(xml)) !== null) {
+    if (m[0].startsWith("</testsuite")) {
+      stack.pop();
+      continue;
+    }
+    if (m[0].startsWith("<testsuite")) {
+      stack.push({ name: getAttr(m[1], "name"), file: getAttr(m[1], "file") });
+      continue;
+    }
+    // testcase
+    const attrs = m[2];
+    const body = m[4] ?? "";
     let state: TestState = "passed";
     let failureMessage: string | undefined;
     const failure = body.match(/<failure\b([^>]*)/);
@@ -115,9 +131,15 @@ export function parseJunitXml(xml: string): JunitDoc {
     } else if (/<skipped\b/.test(body)) {
       state = "skipped";
     }
+    // Describe path = ancestor suites, excluding the file-level suite whose
+    // name equals its file path.
+    const classname = stack
+      .filter((s) => s.name !== s.file)
+      .map((s) => s.name)
+      .join(" > ");
     testcases.push({
       name: getAttr(attrs, "name"),
-      classname: getAttr(attrs, "classname"),
+      classname,
       file: getAttr(attrs, "file"),
       state,
       ...(failureMessage ? { failureMessage } : {}),

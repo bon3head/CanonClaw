@@ -59,6 +59,21 @@ describe("parseJunitXml", () => {
       state: "skipped",
     });
   });
+
+  test("derives classname from describe ancestry (nested), not the testcase attr", () => {
+    const xml = `<testsuites>
+  <testsuite name="tests/n.test.ts" file="tests/n.test.ts">
+    <testsuite name="outer" file="tests/n.test.ts">
+      <testsuite name="inner" file="tests/n.test.ts">
+        <testcase name="does a thing" classname="WRONG &amp;gt; ATTR" file="tests/n.test.ts" line="9" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>`;
+    const doc = parseJunitXml(xml);
+    expect(doc.testcases).toHaveLength(1);
+    expect(doc.testcases[0].classname).toBe("outer > inner");
+  });
 });
 
 describe("buildTddGuardReport", () => {
@@ -98,6 +113,15 @@ describe("buildTddGuardReport", () => {
     expect(report.reason).toBe("failed");
     const badTest = report.testModules[0].tests.find((t) => t.name === "bad");
     expect(badTest?.errors).toEqual([{ message: "boom" }]);
+  });
+
+  test("fullName omits empty classname prefix (testcase with no describe)", () => {
+    const report = buildTddGuardReport({
+      testcases: [
+        { name: "top level test", classname: "", file: "tests/a.test.ts", state: "passed" },
+      ],
+    });
+    expect(report.testModules[0].tests[0].fullName).toBe("top level test");
   });
 });
 
