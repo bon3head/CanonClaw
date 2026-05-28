@@ -10,7 +10,8 @@
     "facts:check": "node_modules/@avcodes/facts/bin/facts.exe check",
     "facts:stage": "bun run scripts/facts-stage.ts",
     "facts:promote": "bun run scripts/facts-promote.ts",
-    "facts:demote": "bun run scripts/facts-demote.ts"
+    "facts:demote": "bun run scripts/facts-demote.ts",
+    "tdd-guard:report": "bun run scripts/tdd-guard-bun-reporter.ts"
   },
   "dependencies": {
     "yaml": "^2.9.0"
