@@ -1,0 +1,34 @@
+# contextlint config — Tier 5 SPEC structural quality.
+# Consumed by scripts/run-contextlint.ts (inline checker; no external CLI).
+# Applies to docs/superpowers/specs/*.md authored from the SPEC templates.
+#
+# Implemented rules: required-sections, no-placeholders.
+# Deferred (not yet enforced by the inline checker): cross-references,
+# unique-ids — re-add here once scripts/run-contextlint.ts supports them.
+
+rules:
+  required-sections:
+    enabled: true
+    severity: error
+    sections:
+      - "Intent"
+      - "Scope"
+      - "Facts to Stage"
+      - "Tests to Write (TDD Contract)"
+      - "Risks"
+      - "Review Checklist"
+  no-placeholders:
+    enabled: true
+    severity: error
+    patterns:
+      - "\\bTBD\\b"
+      - "\\bTODO\\b"
+      - "\\bFIXME\\b"
+      - "\\bXXX\\b"
+
+excludePaths:
+  # Templates intentionally contain placeholder/section scaffolding.
+  - docs/superpowers/specs/templates/**
+  # Design docs are not template-authored SPECs — different structure.
+  - docs/superpowers/specs/2026-05-25-tier5-agent-integration-design.md
+  - docs/superpowers/specs/2026-05-18-bash-parser-design.md
