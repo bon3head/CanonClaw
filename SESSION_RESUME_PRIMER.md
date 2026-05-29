@@ -19,17 +19,27 @@ boundaries). When this file disagrees with them on *current state*, this file wi
 
 ## TL;DR — where we are RIGHT NOW
 
-**Phases 0–4 done. tdd-guard reporter shim done. Phase 5 (local lint scripts)
-~70% done:** the **test-quality CI gate is complete** (both custom ESLint rules +
-the flat-config runner) and the **spec-staging-lint gate core is done** (rules 1–6).
-Remaining: spec-staging rule 7 + CI annotation format, chronology lint (5.7),
-contextlint (5.8). Then Phase 6 CI workflow YAML (which *invokes* these scripts),
-then Phase 7 bot promotion.
+**Phases 0–4 done. Shim done. Phase 5 lint scripts COMPLETE. Phase 6 CI
+workflows COMPLETE** — both PR gates wired: `test-quality-lint.yml` (→
+`test-quality:lint`) and `spec-staging-lint.yml` (→ `spec:lint` + `spec:chronology`
++ `spec:contextlint`). **NEXT: Phase 7** — bot-identity promotion workflow
+(`scripts/ci-promote-facts.ts` + `promote-facts.yml`) — the HARD trust boundary;
+includes human-only GitHub App + ruleset setup. Impl plan line 3539.
 
-- HEAD `e48b3ec`, **72 pass / 0 fail**, `{"guardEnabled":true}`, CWD
-  `/home/justin/projects/CanonClaw`, ahead ~20 of origin.
-- New this session: `4382fb2` (5.3 require-expect rule) · `7a51fd8` (5.4+5.5
-  test-quality gate, flat-config) · `e48b3ec` (5.6 spec-staging-lint rules 1–6).
+- HEAD `3c78152`, **79 pass / 0 fail**, `{"guardEnabled":true}`, CWD
+  `/home/justin/projects/CanonClaw`, ahead ~25 of origin.
+- New this session: `4382fb2` (5.3) · `7a51fd8` (5.4+5.5 test-quality gate) ·
+  `e48b3ec` (5.6 spec-staging rules 1–6) · `efd04d2` (5.7 chronology) ·
+  `98be317` (5.8 contextlint) · `3c78152` (Phase 6 CI workflows) · `fea0d1d` (primer).
+- **Major-phase gate (AGENTIC_CONTRACT):** Phases 5+6 are a major milestone —
+  recommend an independent subagent review before Phase 7 (user-initiated; don't
+  auto-spawn). Phase 7 also needs `scripts/lib/evidenceBundle.ts` (`computeBundleHash`)
+  — verify it exists before writing `ci-promote-facts.ts`.
+- **Deferred Phase 5 polish** (do before/with Phase 7): spec-staging rule 7
+  (chronology pending→warning) + the GitHub Actions `::error file=...::`
+  annotation format for spec-staging / chronology / contextlint (all currently
+  print to stderr + exit 1, so CI jobs still fail correctly — annotations are a
+  PR-UX enhancement, each to be test-driven with a `GITHUB_ACTIONS=true` test).
 - **WSL2 is authoritative.** Windows clone (`C:\PROJECTS\Loom-Dev\CanonClaw`, HEAD
   `271f722`) is a read-only baseline — diverged only by a `filter-branch` hash
   rewrite (content identical). Do NOT work there. Do NOT reconcile by merge.
@@ -49,9 +59,9 @@ pwd
 
 | Check | Expected |
 |---|---|
-| HEAD | `e48b3ec feat(tier5-phase-5): spec-staging-lint gate (rules 1-6)` |
-| Branch | `feature/tier5-agent-integration`, ahead ~20 |
-| Tests | **72 pass / 0 fail** across 12 files |
+| HEAD | `3c78152 feat(tier5-phase-6): CI workflows for spec-staging-lint + test-quality-lint` |
+| Branch | `feature/tier5-agent-integration`, ahead ~25 |
+| Tests | **79 pass / 0 fail** across 14 files |
 | tdd-guard | `{"guardEnabled":true}` |
 | CWD | `/home/justin/projects/CanonClaw` (NOT `/mnt/c/...` → relaunch via `cgc`) |
 
@@ -79,9 +89,9 @@ acceptance. **Each phase's artifacts are referenced by later phases.**
 | 3 | SPEC templates + agent role docs | ✅ done | `bde04a0` |
 | 4 | Agent skill files (spec-authoring, tdd-implementer) | ✅ done | `1af1b3f` |
 | — | **bun:test → tdd-guard reporter shim** (subphase; unblocked strict TDD) | ✅ done | `55c5f27`,`192c0fa`,`138ed33` |
-| **5** | **Local lint scripts (Layer 3 soft enforcement)** | 🔨 **IN PROGRESS** | `19a4ae3`,`9232ae3` |
-| 6 | CI workflows (non-bot): spec-staging-lint.yml + test-quality-lint.yml | ❌ not started | impl plan 3409 |
-| 7 | CI promotion workflow (bot identity) — hard trust boundary | ❌ not started | impl plan 3539 |
+| **5** | **Local lint scripts (Layer 3 soft enforcement)** | ✅ scripts done (5.9 facts-wrap + deferred polish remain) | `4382fb2`,`7a51fd8`,`e48b3ec`,`efd04d2`,`98be317` |
+| 6 | CI workflows (non-bot): spec-staging-lint.yml + test-quality-lint.yml | ✅ done | `3c78152` |
+| 7 | CI promotion workflow (bot identity) — hard trust boundary | ❌ NEXT | impl plan 3539 |
 | 8 | Documentation cross-references sweep | ❌ not started | impl plan 3916 |
 | 9 | "Evil Implementer" acceptance PR (9 fail / 1 promote) + GA | ❌ not started | impl plan 4302 |
 
@@ -95,10 +105,17 @@ no duplicated parsing). Order = plan order; each is the CI logic Phase 6 invokes
 - [x] 5.3 `scripts/eslint-rules/require-expect-in-bun-test.cjs` (uses `context.sourceCode`) — `4382fb2`
 - [x] 5.4 **FOLDED into the runner** — no `.eslintrc.tier5.cjs` (ESLint 10 removed eslintrc). Rule wiring lives in `test-quality-lint.ts` (single source of truth). **Phase 6 TODO:** update `test-quality-lint.yml` path-filter (it references `.eslintrc.tier5.cjs` literally) to point at the runner + `scripts/eslint-rules/**`.
 - [x] 5.5 `scripts/test-quality-lint.ts` (flat Linter API, @typescript-eslint/parser, verify without filename) + test + `test-quality:lint` — `7a51fd8`. proper-tests typed rules deferred (need type info).
-- [~] 5.6 `scripts/spec-staging-lint.ts` + test + `spec:lint` — **rules 1–6 done** (`e48b3ec`). REMAINING: rule 7 (chronology pending → warning) + GitHub Actions `::error file=...::` annotation format (`emit()`/`findLine` infra), both to be test-driven (add a `GITHUB_ACTIONS=true` test). Test runs the real script with `cwd=tmp` (absolute path) — plan's copy-into-sandbox breaks (factsStaging imports `yaml`).
-- [ ] 5.7 `scripts/check-staging-chronology.ts` (git log/merge-base) + `spec:chronology` ← **NEXT** (impl plan line 3160)
-- [ ] 5.8 `.contextlintrc.yml` + `scripts/run-contextlint.ts` (inline Markdown checker fallback — contextlint npm publication unconfirmed per prior Perplexity check) + `spec:contextlint` (impl plan line 3240)
+- [x] 5.6 `scripts/spec-staging-lint.ts` + test + `spec:lint` — rules 1–6 (`e48b3ec`). Test runs the real script with `cwd=tmp` (absolute path) — plan's copy-into-sandbox breaks (factsStaging imports `yaml`). Deferred: rule 7 + CI annotation format (see TL;DR).
+- [x] 5.7 `scripts/check-staging-chronology.ts` (git log --diff-filter=A + merge-base --is-ancestor) + `spec:chronology` — `efd04d2`. Real git-repo fixtures in tmp.
+- [x] 5.8 `.contextlintrc.yml` + `scripts/run-contextlint.ts` (inline checker — required-sections + no-placeholders + excludePaths; NO `bunx contextlint`) + `spec:contextlint` — `98be317`. Design docs excluded. Deferred: cross-references, unique-ids, CI annotation format.
 - [ ] 5.9 Phase 5 wrap (facts for each script; tag verified)
+
+**Phase 6 (NEXT) — CI workflows** (impl plan line 3409): two YAML in
+`.github/workflows/` (dir does not exist yet). Pin `bun-version: 1.3.5`;
+`on: pull_request` → `stage3-hub-manager`; concurrency cancel-in-progress;
+timeout 10m.
+- `spec-staging-lint.yml`: `bun run spec:lint` + `bun run scripts/check-staging-chronology.ts` + `bun run spec:contextlint`. Path filter already lists the scripts + `.contextlintrc.yml` + `scripts/lib/factsStaging.ts`.
+- `test-quality-lint.yml`: `bun run test-quality:lint`. **FIX the path filter:** plan lists `.eslintrc.tier5.cjs` (folded away) — replace with `scripts/test-quality-lint.ts` + `scripts/eslint-rules/**` (already present).
 
 **tdd-guard TDD-loop notes for these scripts (learned this session):** (a) for a
 NEW ESLint rule, a missing-module `require` crashes the whole test file →
