@@ -13,7 +13,8 @@
     "facts:demote": "bun run scripts/facts-demote.ts",
     "tdd-guard:report": "bun run scripts/tdd-guard-bun-reporter.ts",
     "test-quality:lint": "bun run scripts/test-quality-lint.ts",
-    "spec:lint": "bun run scripts/spec-staging-lint.ts"
+    "spec:lint": "bun run scripts/spec-staging-lint.ts",
+    "spec:chronology": "bun run scripts/check-staging-chronology.ts"
   },
   "dependencies": {
     "yaml": "^2.9.0"
