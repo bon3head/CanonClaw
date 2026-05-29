@@ -14,6 +14,15 @@ import { execSync } from "node:child_process";
 import { parseStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
+const IS_CI = !!process.env.GITHUB_ACTIONS;
+
+function emit(severity: "error" | "warning", msg: string): void {
+  if (IS_CI) {
+    console.log(`::${severity} file=.facts.staging,line=1,col=1::${msg}`);
+  } else {
+    console.error(`${severity.toUpperCase()} .facts.staging — ${msg}`);
+  }
+}
 
 if (!existsSync(STAGING)) {
   console.error("✓ no staging file; nothing to check.");
@@ -49,7 +58,8 @@ for (const entry of parsed.entries) {
   try {
     execSync(`git merge-base --is-ancestor ${staged} ${testAddedSha}`);
   } catch {
-    console.error(
+    emit(
+      "error",
       `chronology violation: fact '${entry.id}' staged in ${staged.slice(0, 8)} but test ${testFile} was added in ${testAddedSha.slice(0, 8)}, which is not a descendant. Retroactive backfill detected.`,
     );
     hasError = true;

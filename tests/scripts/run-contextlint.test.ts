@@ -67,6 +67,17 @@ describe("run-contextlint", () => {
     expect(r.stdout + r.stderr).toContain("TODO");
   });
 
+  test("emits GitHub Actions ::error annotations under CI", () => {
+    setup(tmp, "missing.md", "# Bad Spec\n\n## Intent\nOnly intent here.\n");
+    const r = spawnSync("bun", ["run", SCRIPT], {
+      cwd: tmp,
+      encoding: "utf-8",
+      env: { ...process.env, GITHUB_ACTIONS: "true" },
+    });
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).toContain("::error file=");
+  });
+
   test("skips files under an excludePaths glob (templates)", () => {
     writeFileSync(join(tmp, ".contextlintrc.yml"), config);
     mkdirSync(join(tmp, "docs/superpowers/specs/templates"), { recursive: true });

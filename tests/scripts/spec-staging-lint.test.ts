@@ -85,6 +85,24 @@ describe("spec-staging-lint", () => {
     expect(r.stdout + r.stderr).toContain("missing 'spec' tag");
   });
 
+  test("warns (non-failing) when chronology.staged_in_commit is still 'pending'", () => {
+    setup(tmp, valid); // valid fixture has staged_in_commit: pending
+    const r = run(tmp);
+    expect(r.status).toBe(0); // a warning must not fail the gate
+    expect(r.stdout + r.stderr).toContain("pending");
+  });
+
+  test("emits GitHub Actions ::error annotations under CI", () => {
+    setup(tmp, valid.replace("[spec, example]", "[spec, implemented]"));
+    const r = spawnSync("bun", ["run", SCRIPT], {
+      cwd: tmp,
+      encoding: "utf-8",
+      env: { ...process.env, GITHUB_ACTIONS: "true" },
+    });
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).toContain("::error file=.facts.staging");
+  });
+
   test("flags a duplicate id within staging", () => {
     const second = `- label: "Dup"
   id: valid-1

@@ -67,6 +67,26 @@ describe("check-staging-chronology", () => {
     expect(r.stdout + r.stderr).toContain("chronology");
   });
 
+  test("emits a GitHub Actions ::error annotation under CI", () => {
+    initRepo(tmp);
+    mkdirSync(join(tmp, "tests"));
+    writeFileSync(join(tmp, "tests/x.test.ts"), "// test");
+    git(tmp, "add tests/x.test.ts");
+    git(tmp, 'commit -q -m "add test"');
+    writeFileSync(join(tmp, "other.txt"), "x");
+    git(tmp, "add other.txt");
+    git(tmp, 'commit -q -m "later work"');
+    const c2 = git(tmp, "rev-parse HEAD");
+    writeFileSync(join(tmp, ".facts.staging"), staging(c2));
+    const r = spawnSync("bun", ["run", SCRIPT], {
+      cwd: tmp,
+      encoding: "utf-8",
+      env: { ...process.env, GITHUB_ACTIONS: "true" },
+    });
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).toContain("::error file=.facts.staging");
+  });
+
   test("passes when staged commit is an ancestor of the test-add commit", () => {
     initRepo(tmp);
     writeFileSync(join(tmp, "seed.txt"), "x");

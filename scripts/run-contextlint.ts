@@ -10,6 +10,15 @@ import { parse as parseYaml } from "yaml";
 
 const CONFIG = resolve(process.cwd(), ".contextlintrc.yml");
 const SPECS_DIR = resolve(process.cwd(), "docs/superpowers/specs");
+const IS_CI = !!process.env.GITHUB_ACTIONS;
+
+function emit(severity: "error" | "warning", file: string, line: number, msg: string): void {
+  if (IS_CI) {
+    console.log(`::${severity} file=${file},line=${line},col=1::${msg}`);
+  } else {
+    console.error(`${severity.toUpperCase()} ${file}:${line} — ${msg}`);
+  }
+}
 
 if (!existsSync(CONFIG)) {
   console.error("ERROR: .contextlintrc.yml not found");
@@ -57,7 +66,7 @@ for (const file of files) {
     const esc = section.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const heading = new RegExp(`^#{1,6}\\s+.*${esc}`, "m");
     if (!heading.test(content)) {
-      console.error(`${rel}: missing required section "${section}"`);
+      emit("error", rel, 1, `missing required section "${section}"`);
       hasError = true;
     }
   }
@@ -74,7 +83,7 @@ for (const file of files) {
     if (inFence) continue;
     for (const p of placeholderPatterns) {
       if (new RegExp(p).test(ln)) {
-        console.error(`${rel}:${i + 1}: placeholder marker matches /${p}/`);
+        emit("error", rel, i + 1, `placeholder marker matches /${p}/`);
         hasError = true;
       }
     }
