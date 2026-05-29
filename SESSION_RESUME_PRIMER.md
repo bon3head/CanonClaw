@@ -26,20 +26,22 @@ workflows COMPLETE** — both PR gates wired: `test-quality-lint.yml` (→
 (`scripts/ci-promote-facts.ts` + `promote-facts.yml`) — the HARD trust boundary;
 includes human-only GitHub App + ruleset setup. Impl plan line 3539.
 
-- HEAD `3c78152`, **79 pass / 0 fail**, `{"guardEnabled":true}`, CWD
-  `/home/justin/projects/CanonClaw`, ahead ~25 of origin.
+- HEAD `94e2827`, **83 pass / 0 fail**, `{"guardEnabled":true}`, CWD
+  `/home/justin/projects/CanonClaw`, ahead ~27 of origin.
 - New this session: `4382fb2` (5.3) · `7a51fd8` (5.4+5.5 test-quality gate) ·
   `e48b3ec` (5.6 spec-staging rules 1–6) · `efd04d2` (5.7 chronology) ·
-  `98be317` (5.8 contextlint) · `3c78152` (Phase 6 CI workflows) · `fea0d1d` (primer).
+  `98be317` (5.8 contextlint) · `3c78152` (Phase 6 CI workflows) ·
+  `94e2827` (Phase 5 polish: CI `::error` annotations + spec-staging rule 7) ·
+  `fea0d1d`/`f14516e` (primer).
 - **Major-phase gate (AGENTIC_CONTRACT):** Phases 5+6 are a major milestone —
   recommend an independent subagent review before Phase 7 (user-initiated; don't
   auto-spawn). Phase 7 also needs `scripts/lib/evidenceBundle.ts` (`computeBundleHash`)
   — verify it exists before writing `ci-promote-facts.ts`.
-- **Deferred Phase 5 polish** (do before/with Phase 7): spec-staging rule 7
-  (chronology pending→warning) + the GitHub Actions `::error file=...::`
-  annotation format for spec-staging / chronology / contextlint (all currently
-  print to stderr + exit 1, so CI jobs still fail correctly — annotations are a
-  PR-UX enhancement, each to be test-driven with a `GITHUB_ACTIONS=true` test).
+- **Remaining Phase 5 deferred** (low priority; do before/with Phase 7):
+  contextlint cross-references + unique-ids rules (only required-sections +
+  no-placeholders implemented), and the 5.9 facts-wrap (stage facts for each lint
+  script). The CI `::error` annotation format + spec-staging rule 7 are now DONE
+  (`94e2827`). See `CURRENT_WORK_STATUS.md` for the live deferred-task ledger.
 - **WSL2 is authoritative.** Windows clone (`C:\PROJECTS\Loom-Dev\CanonClaw`, HEAD
   `271f722`) is a read-only baseline — diverged only by a `filter-branch` hash
   rewrite (content identical). Do NOT work there. Do NOT reconcile by merge.
@@ -59,9 +61,9 @@ pwd
 
 | Check | Expected |
 |---|---|
-| HEAD | `3c78152 feat(tier5-phase-6): CI workflows for spec-staging-lint + test-quality-lint` |
-| Branch | `feature/tier5-agent-integration`, ahead ~25 |
-| Tests | **79 pass / 0 fail** across 14 files |
+| HEAD | `94e2827 fix(tier5-phase-5): CI ::error annotations + spec-staging rule 7` |
+| Branch | `feature/tier5-agent-integration`, ahead ~27 |
+| Tests | **83 pass / 0 fail** across 14 files |
 | tdd-guard | `{"guardEnabled":true}` |
 | CWD | `/home/justin/projects/CanonClaw` (NOT `/mnt/c/...` → relaunch via `cgc`) |
 
@@ -89,7 +91,7 @@ acceptance. **Each phase's artifacts are referenced by later phases.**
 | 3 | SPEC templates + agent role docs | ✅ done | `bde04a0` |
 | 4 | Agent skill files (spec-authoring, tdd-implementer) | ✅ done | `1af1b3f` |
 | — | **bun:test → tdd-guard reporter shim** (subphase; unblocked strict TDD) | ✅ done | `55c5f27`,`192c0fa`,`138ed33` |
-| **5** | **Local lint scripts (Layer 3 soft enforcement)** | ✅ scripts done (5.9 facts-wrap + deferred polish remain) | `4382fb2`,`7a51fd8`,`e48b3ec`,`efd04d2`,`98be317` |
+| **5** | **Local lint scripts (Layer 3 soft enforcement)** | ✅ scripts + CI annotations + rule 7 done (5.9 facts-wrap + contextlint cross-refs/unique-ids remain) | `4382fb2`,`7a51fd8`,`e48b3ec`,`efd04d2`,`98be317`,`94e2827` |
 | 6 | CI workflows (non-bot): spec-staging-lint.yml + test-quality-lint.yml | ✅ done | `3c78152` |
 | 7 | CI promotion workflow (bot identity) — hard trust boundary | ❌ NEXT | impl plan 3539 |
 | 8 | Documentation cross-references sweep | ❌ not started | impl plan 3916 |
@@ -105,9 +107,9 @@ no duplicated parsing). Order = plan order; each is the CI logic Phase 6 invokes
 - [x] 5.3 `scripts/eslint-rules/require-expect-in-bun-test.cjs` (uses `context.sourceCode`) — `4382fb2`
 - [x] 5.4 **FOLDED into the runner** — no `.eslintrc.tier5.cjs` (ESLint 10 removed eslintrc). Rule wiring lives in `test-quality-lint.ts` (single source of truth). **Phase 6 TODO:** update `test-quality-lint.yml` path-filter (it references `.eslintrc.tier5.cjs` literally) to point at the runner + `scripts/eslint-rules/**`.
 - [x] 5.5 `scripts/test-quality-lint.ts` (flat Linter API, @typescript-eslint/parser, verify without filename) + test + `test-quality:lint` — `7a51fd8`. proper-tests typed rules deferred (need type info).
-- [x] 5.6 `scripts/spec-staging-lint.ts` + test + `spec:lint` — rules 1–6 (`e48b3ec`). Test runs the real script with `cwd=tmp` (absolute path) — plan's copy-into-sandbox breaks (factsStaging imports `yaml`). Deferred: rule 7 + CI annotation format (see TL;DR).
-- [x] 5.7 `scripts/check-staging-chronology.ts` (git log --diff-filter=A + merge-base --is-ancestor) + `spec:chronology` — `efd04d2`. Real git-repo fixtures in tmp.
-- [x] 5.8 `.contextlintrc.yml` + `scripts/run-contextlint.ts` (inline checker — required-sections + no-placeholders + excludePaths; NO `bunx contextlint`) + `spec:contextlint` — `98be317`. Design docs excluded. Deferred: cross-references, unique-ids, CI annotation format.
+- [x] 5.6 `scripts/spec-staging-lint.ts` + test + `spec:lint` — rules 1–7 (`e48b3ec` + `94e2827`). Rule 7 (pending→warning) + CI `::error` annotations DONE. Test runs the real script with `cwd=tmp` (absolute path) — plan's copy-into-sandbox breaks (factsStaging imports `yaml`).
+- [x] 5.7 `scripts/check-staging-chronology.ts` (git log --diff-filter=A + merge-base --is-ancestor) + `spec:chronology` — `efd04d2` + CI annotations `94e2827`. Real git-repo fixtures in tmp.
+- [x] 5.8 `.contextlintrc.yml` + `scripts/run-contextlint.ts` (inline checker — required-sections + no-placeholders + excludePaths; NO `bunx contextlint`) + `spec:contextlint` — `98be317` + CI annotations `94e2827`. Design docs excluded. STILL DEFERRED: cross-references + unique-ids rules.
 - [ ] 5.9 Phase 5 wrap (facts for each script; tag verified)
 
 **Phase 6 (NEXT) — CI workflows** (impl plan line 3409): two YAML in
