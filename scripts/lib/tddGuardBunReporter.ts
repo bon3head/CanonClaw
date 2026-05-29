@@ -131,10 +131,13 @@ export function parseJunitXml(xml: string): JunitDoc {
     } else if (/<skipped\b/.test(body)) {
       state = "skipped";
     }
-    // Describe path = ancestor suites, excluding the file-level suite whose
-    // name equals its file path.
+    // Describe path = ancestor suites, excluding the file-level suite. The
+    // file-level <testsuite> is always the outermost (index 0), so drop it by
+    // position — robust even when a describe() is named identically to its file
+    // path. The stack resets between files (suites are balanced), so index 0 is
+    // always the current file's suite, including multi-file runs.
     const classname = stack
-      .filter((s) => s.name !== s.file)
+      .slice(1)
       .map((s) => s.name)
       .join(" > ");
     testcases.push({

@@ -74,6 +74,19 @@ describe("parseJunitXml", () => {
     expect(doc.testcases).toHaveLength(1);
     expect(doc.testcases[0].classname).toBe("outer > inner");
   });
+
+  test("keeps a describe whose name equals the file path (depth-based file-suite exclusion)", () => {
+    const xml = `<testsuites>
+  <testsuite name="tests/n.test.ts" file="tests/n.test.ts">
+    <testsuite name="tests/n.test.ts" file="tests/n.test.ts">
+      <testcase name="does a thing" file="tests/n.test.ts" line="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>`;
+    const doc = parseJunitXml(xml);
+    expect(doc.testcases).toHaveLength(1);
+    expect(doc.testcases[0].classname).toBe("tests/n.test.ts");
+  });
 });
 
 describe("buildTddGuardReport", () => {
