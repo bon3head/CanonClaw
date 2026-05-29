@@ -12,7 +12,8 @@
     "facts:promote": "bun run scripts/facts-promote.ts",
     "facts:demote": "bun run scripts/facts-demote.ts",
     "tdd-guard:report": "bun run scripts/tdd-guard-bun-reporter.ts",
-    "test-quality:lint": "bun run scripts/test-quality-lint.ts"
+    "test-quality:lint": "bun run scripts/test-quality-lint.ts",
+    "spec:lint": "bun run scripts/spec-staging-lint.ts"
   },
   "dependencies": {
     "yaml": "^2.9.0"
