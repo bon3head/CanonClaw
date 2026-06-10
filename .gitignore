@@ -1,4 +1,10 @@
 stack/.env
+.env
+**/.env
+.cookies_header.txt
+.gemini/settings.json
+.claude/settings.json
+*.key
 
 # PaperCoder outputs — regenerable via scripts/paper2code_generate.sh
 papers/agentic-stack/generated/*_repo/
