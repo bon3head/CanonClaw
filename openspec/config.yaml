@@ -1,0 +1,54 @@
+schema: spec-driven
+
+context: |
+  Project: Antonio Sovereign Harness (ASH) / CanonClaw — sovereign, 100% local-first
+  agentic harness. Active branch: feature/tier5-agent-integration.
+
+  Runtime: Bun (project pins 1.3.5; WSL2 runs 1.3.14 — benign drift). Test framework:
+  bun:test ONLY (never Jest/Vitest). Source tree: src/ash-core/<module>. Tests:
+  tests/ash/<module>/<name>.test.ts.
+
+  THE .facts LEDGER IS AUTHORITATIVE AND PROTECTED. Its format is @avcodes/facts YAML
+  objects with keys label, id, command, and tags ([implemented] or [spec]).
+  OpenSpec MUST NEVER write .facts or .facts.staging directly (no echo/append, no
+  writeFile, no custom script). The ONLY sanctioned writer is `bun run facts:stage`
+  (scripts/facts-stage.ts), which validates the schema, REQUIRES an existing --spec
+  back-ref file, and dedupes ids against both .facts and .facts.staging. Direct writes
+  corrupt the ledger and bypass the Tier 5 four-layer trust model (the CI bot is the
+  only canonical writer).
+
+  Fact lifecycle: facts:stage -> .facts.staging (tag spec) -> implement TDD-green ->
+  `bun run facts:promote <id>` -> CI bot ratifies canonical .facts (Layer 4). Never
+  hand-edit a fact tag from spec to implemented.
+
+  Real CI gates on this branch (do not invent others): spec-staging-lint.yml
+  (spec:lint + spec:chronology + spec:contextlint) and test-quality-lint.yml
+  (test-quality:lint). There is NO facts-driven-tests.yml, facts-consistency.yml, or
+  recompute_facts_baselines.ts on this branch — do not reference them.
+
+rules:
+  tasks:
+    - |
+      Every task introducing a new testable capability MUST include a sub-task that
+      stages a fact via the sanctioned script (never a direct file write), e.g.:
+      bun run facts:stage --id <id> --label "<claim>" --command "bun test tests/ash/<module>/<name>.test.ts" --tags "spec,<cluster>" --spec openspec/changes/<change>/specs/<x>.md
+    - |
+      The --command test file and the --spec back-ref file MUST both exist before the
+      fact is promoted (spec-staging-lint enforces this).
+    - |
+      Promotion is a SEPARATE later task, run only after the test passes:
+      bun run facts:promote <id>. Never edit a tag from spec to implemented by hand.
+  specs:
+    - |
+      Every requirement touching src/ash-core/ must name the affected module.
+    - |
+      Requirements must be verifiable via bun test (bun:test, not Jest/Vitest).
+    - |
+      A change's own specs/*.md file is a valid --spec back-ref target for facts:stage.
+  design:
+    - |
+      State the 100% local-first, no-cloud-telemetry, and 8GB-VRAM constraints when
+      relevant; note Bun 1.3.5 compatibility for any new npm package.
+    - |
+      Never propose writing .facts or .facts.staging directly or via a bespoke script;
+      the only bridge is bun run facts:stage.

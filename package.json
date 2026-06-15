@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@avcodes/facts": "^0.6.0",
+    "@fission-ai/openspec": "^1.4.1",
     "@typescript-eslint/parser": "^8.60.0",
     "eslint": "^10.4.0",
     "eslint-plugin-proper-tests": "^2.1.0",

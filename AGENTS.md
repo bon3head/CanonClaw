@@ -24,3 +24,35 @@ Step 4 only works if step 2 happened. If you skipped step 2, go back now — you
 - `facts-discover` — scan the codebase and sync facts to reality (only when explicitly asked)
 - `facts-implement` — implement `@spec` facts in code, verify, tag `@implemented`
 <!-- facts:end -->
+
+---
+
+## Agent Zero — worker node (MCP)
+
+Agent Zero (the framework on `localhost:5080`) is registered as the `agent-zero`
+MCP server in Claude Code (user scope, streamable-http). **KAME** is the LiteLLM
+key-rotation **plugin** running *inside* Agent Zero — not a separate server, no
+endpoints of its own. The MCP token lives in
+`~/.claude.json → mcpServers.agent-zero` and is **never committed** (it derives
+from local dummy creds; treat it as a secret).
+
+**Access** (token pulled from settings, never written here):
+- MCP tool calls — Claude Code tools `mcp__agent-zero__send_message` /
+  `mcp__agent-zero__finish_chat`.
+- A2A delegation — `POST http://localhost:5080/a2a/t-<TOKEN>` (append
+  `/p-<PROJECT>` for project-scoped context).
+- External API — `POST http://localhost:5080/api/api_message` (header
+  `X-API-KEY: <TOKEN>`).
+
+**Dispatch rules:**
+- MCP for single low-latency tool calls; A2A for multi-turn reasoning needing
+  Agent Zero's own context window; External API for batch/harness scripts.
+- Always `finish_chat` / `api_terminate_chat` after a task (512MB RAM envelope).
+- Agent Zero may **read** `.facts` but must **never write** it — proposed changes
+  return as prose for human authorization; the only writers are
+  `bun run facts:stage / facts:promote / facts:demote`.
+- No `git push`, no `--no-verify`, argv-only dispatch (`shell:false`). Agent
+  recursion depth ≤ 2 (Agent Zero is Depth-1 from the orchestrator).
+
+Operator manual (endpoints + token; kept OUT of the repo):
+`/home/justin/output/KAME_AGENT_ZERO_INTEGRATION_MANUAL.md`.
