@@ -226,3 +226,13 @@ The 2026-05-25 restructure (commit `de83414`) addressed all of these:
 - Hard timing assertion → deleted
 
 The shape after this work is what §8.2 describes. Any future divergence should restore those five principles, not negotiate around them.
+
+## Tier 5 Agent Integration layer
+
+This guide describes the general facts/CI workflow. The **Tier 5 GoldenClaw** framework layers
+procedural enforcement on top: pre-merge gates (`spec-staging-lint`, `test-quality-lint`) and a
+post-merge `facts-bot[bot]` promotion workflow (`promote-facts.yml` → `scripts/ci-promote-facts.ts`)
+that independently re-verifies every staged fact and is the **only** identity allowed to write
+canonical `.facts` on the protected branch. See `docs/agent-docs/TIER5_INTEGRATION_GUIDE.md` and
+`docs/specs/TIER5_EXECUTION_SPEC.md`. Note: `/opsx:verify` is a **local** pre-archive gate, not CI
+ratification — those are different things.

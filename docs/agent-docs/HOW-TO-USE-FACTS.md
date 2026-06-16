@@ -162,3 +162,17 @@ Whenever you write code, add a comment, or generate a `SESSION_RESUME_PRIMER`, y
 `fix(core): enforce snake_case ontology normalization (Resolves Fact ID: k0c-n)`
 
 This creates a bidirectional, cryptographically stable link between the code and the immutable facts ledger.
+
+## Tier 5 staging lifecycle
+
+Under **Tier 5**, new facts do not go straight to `.facts`. They are staged first and ratified by CI:
+
+1. `bun run facts:stage --id <id> --label "<claim>" --command "bun test …" --tags "spec,<cluster>" --spec <file>` →
+   writes `.facts.staging` (tag `spec`). This is the ONLY sanctioned writer — never hand-edit the ledger.
+2. Implement TDD-green, then `bun run facts:promote <id>` → `.facts` locally (tag `spec`→`implemented`,
+   `promoted_by: local-promote`).
+3. On merge, the `facts-bot[bot]` App (`promote-facts.yml`) independently re-verifies and ratifies the
+   fact into canonical `.facts` with an evidence block (`promoted_by: facts-bot[bot]`). That evidence
+   state is what "CI-ratified" means — it is **not** a literal tag.
+
+See `docs/agent-docs/TIER5_INTEGRATION_GUIDE.md` for the full lifecycle.
