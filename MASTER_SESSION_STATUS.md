@@ -180,6 +180,12 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
 - **Model selection is per-chat-context** (resolved at call time): existing/in-flight chats keep their
   old model; a switch applies to NEW chats. `get_plugin_config` reads config.json fresh (no cache) → a
   direct file edit + `docker cp` takes effect with no restart.
+- **Models CONFIRMED working — live generation test (2026-06-16, real API calls, not hallucinated):**
+  ✅ `cerebras/gpt-oss-120b` · ✅ `groq/llama-3.1-8b-instant` (→"OK") · ✅ `sambanova/DeepSeek-V3.1`
+  (→"Ok") · ✅ `nvidia_nim/meta/llama-3.1-8b-instruct` (→"OK") · ✅ `gemini/gemini-2.5-flash`.
+  All 5 returned HTTP 200 + valid `choices`. **`keys:check --kame-log` confirmed functioning** (exit 0;
+  shows live `Chat|gpt-oss-120b ✅` Cerebras + `Util|llama-3.1-8b-instruct ✅` NVIDIA rotor lines).
+  Re-run the check: `docker exec agent-zero` chat-completions probe per provider (keys stay in container).
 - **Consumption pattern:** assign coding→one provider, reasoning→another, utility→a third,
   big-context→Gemini — separate free limits multiply effective daily throughput. Watch `keys:check
   --kame-log` for a pool stuck cooling (= that model overloaded → switch or deepen).

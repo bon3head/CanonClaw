@@ -18,6 +18,10 @@ docker cp conf/model_providers.yaml agent-zero:/a0/usr/plugins/_custom_providers
 docker restart agent-zero   # ensure the active chat model is on a non-429'd pool first
 ```
 
+**Live generation confirmed (2026-06-16, not hallucinated):** ✅ Cerebras `gpt-oss-120b` and
+✅ NVIDIA `meta/llama-3.1-8b-instruct` both returned HTTP 200 + valid `choices` from their endpoints,
+and both rotated under KAME in A0 (`Chat|gpt-oss-120b ✅`, `Util|llama-3.1-8b-instruct ✅`).
+
 **Known follow-up (NVIDIA free models):** `keys:check` flags all 121 NVIDIA models as free, but only
 the **preview NIMs** (`nimType:nim_type_preview`, viewable at
 https://build.nvidia.com/models?filters=nimType%3Anim_type_preview) are actually free. The OpenAI
