@@ -113,11 +113,11 @@ groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models`
 
 ## 9. RESUME — what's next
 
-1. **`keys:check`** is done. Optional follow-ups: document it in `AGENTS.md` for agents; live-test `--patch --dry-run` against the key file; consider a periodic health-check loop.
-2. **Agent Zero** runs on Groq now; other providers wired for hotswap. To re-enable an OAuth model, re-login in the A0 UI. Funnel remains off (enable deliberately — public exposure).
+1. **`keys:check`** is the KAME introspection extension (Phases 1-5 all done — see the KAME-integration block in §10). Modes: default check, `--deep`, `--coding`, `--kame-log`, `--test-key`, `--patch [--dry-run]`, `--prune-dead`. Open follow-up: NVIDIA free-model filtering (preview NIMs only).
+2. **Agent Zero** runs **chat=`cerebras/gpt-oss-120b` (5 keys)**, utility=`groq/llama-3.1-8b` (3), embedding=hf. Cerebras + NVIDIA NIM are registered custom providers (plugin `/a0/usr/plugins/_custom_providers/`). 24 keys / 8 providers in rotation; Gemini now in the `google` pool. To change the active model: edit `_model_config/config.json` (no restart). Funnel off.
 3. **Tier 5 Phase 7** (bot promotion) is the next major epic phase — see `SESSION_RESUME_PRIMER.md` + `CURRENT_WORK_STATUS.md`.
 4. **OpenSpec** ready: `/opsx:propose "<feature>"` → review tasks.md → implement → `bun run facts:stage` → `facts:promote`.
-5. Verify on resume: `git log --oneline -3` (HEAD `eb8fffe`); `bun test tests/scripts/ tests/tier5/ | tail -3` (93 pass); `bun run keys:check --from-container`; `bun run keys:check -- --test-key groq` (single-provider test); `claude mcp get agent-zero` (✔ Connected); `cat .claude/tdd-guard/data/config.json` (`{"guardEnabled":true}`).
+5. Verify on resume: `git log --oneline -8` (KAME-integration Phases 1-5: `ba17ea3`→`2256099` + Phase-5-done commit); `bun test tests/scripts/ tests/tier5/hooks/ | tail -3` (106 pass / 0 fail); `bun run keys:check --from-container` (chat should show `cerebras:gpt-oss-120b` pool 5/5); `curl -s -o /dev/null -w "%{http_code}" http://localhost:5080/` (200); `cat .claude/tdd-guard/data/config.json` (`{"guardEnabled":true}`).
 
 ---
 
@@ -161,25 +161,25 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
 - **Live pool (container `/a0/usr/.env`, redacted):** groq 3, openrouter 6, mistral 3, sambanova 4,
   cerebras 5, google 1, nvidia_nim 1, huggingface 1. Recommendation: reasoning→`mistral/magistral-small`,
   coding→`openrouter/qwen3-coder:free`.
-- **Phase 5 DEFERRED** — register Cerebras + NVIDIA NIM as custom A0 providers. The provider-merge
-  mechanism is **verified** (`get_providers("chat")` includes both with the plugin present), but
-  deploying the conf-only plugin **hung A0's boot** (web server never bound to :80). Reverted; A0
-  healthy. Two hypotheses: plugin-structure insufficient (vs `_oauth`'s full layout) OR boot-time
-  Groq-429 stall (KAME was cooling all 3 Groq keys concurrently). **Refined, de-risked execution
-  plan + boot-hang isolation test:** `deploy/agent-zero/_custom_providers/STATUS.md`.
-- Router table emoji-width alignment still cosmetic.
+- **Phase 5 ✅ DONE** — Cerebras + NVIDIA NIM registered as custom A0 providers via the deployed
+  plugin `/a0/usr/plugins/_custom_providers/` (repo copy: `deploy/agent-zero/_custom_providers/`).
+  `get_providers("chat")` returns both; KAME rotates them live (`Chat|gpt-oss-120b ✅` Cerebras,
+  `Util|llama-3.1-8b-instruct ✅` NVIDIA). **The earlier boot hang was boot-time Groq-429, NOT the
+  plugin** — moving chat off the 429'd Groq pool let the same minimal plugin boot clean in ~28s.
+- **NVIDIA free-model caveat (follow-up):** `keys:check` flags all 121 NVIDIA models as free, but only
+  the **preview NIMs** (`nimType:nim_type_preview`, build.nvidia.com) are free. `/v1/models` exposes no
+  preview flag → needs the build catalog or a curated allowlist. See STATUS.md. Router emoji-width still cosmetic.
 
-**Live A0 model config (changed this session — leverage move #1):**
-- **chat → `sambanova/DeepSeek-V3.1`** (4-key pool), **utility → `groq/llama-3.1-8b-instant`** (3-key),
-  **embedding → `huggingface/all-MiniLM-L6-v2`**. Moved chat OFF the 429-saturated 3-key Groq pool onto
-  a fresh 4-key SambaNova pool; utility keeps Groq uncontested. Verified live: KAME log shows
-  `Chat|deepseek-v3.1 ✅` rotating `k180d5→k87bdc` + `Util|llama-3.1-8b-instant ✅` on all 3 Groq keys.
-  Applied by editing `/a0/usr/plugins/_model_config/config.json` (models resolve at call time → no
-  restart; new chats pick it up). Backup: `config.json.bak-20260616-150809` in the container.
-- **Model selection is per-chat-context** (resolved at creation): existing/in-flight chats keep their
-  old model; the switch applies to NEW chats. `get_plugin_config` reads config.json fresh (no cache).
-- **Next optimal config (after Phase 5):** chat → `cerebras/gpt-oss-120b` (5 keys, fast, ~5M tok/day) —
-  the biggest untapped free pool. Use `keys:check --coding` / `--from-container` to pick live.
+**Live A0 model config (FINAL, this session):**
+- **chat → `cerebras/gpt-oss-120b`** (5-key pool, fast, ~5M tok/day — biggest/best free pool),
+  **utility → `groq/llama-3.1-8b-instant`** (3-key, fast, separate), **embedding → `huggingface`**.
+  Path this session: chat moved Groq(3, 429-storming) → SambaNova(4) → **Cerebras(5, final)**; every
+  step verified in the KAME log (`Chat|gpt-oss-120b ✅`, etc.). Cerebras completes turns the throttled
+  Groq pool could not. Container backup: `config.json.bak-20260616-150809`; host copy of final:
+  `/tmp/a0_final_config.json`.
+- **Model selection is per-chat-context** (resolved at call time): existing/in-flight chats keep their
+  old model; a switch applies to NEW chats. `get_plugin_config` reads config.json fresh (no cache) → a
+  direct file edit + `docker cp` takes effect with no restart.
 - **Consumption pattern:** assign coding→one provider, reasoning→another, utility→a third,
   big-context→Gemini — separate free limits multiply effective daily throughput. Watch `keys:check
   --kame-log` for a pool stuck cooling (= that model overloaded → switch or deepen).

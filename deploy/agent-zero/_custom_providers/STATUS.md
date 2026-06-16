@@ -1,8 +1,32 @@
 # `_custom_providers` — Cerebras + NVIDIA NIM as A0 model providers
 
-**Status: DEFERRED (not deployed).** The provider-registration *mechanism* is verified, but
-deploying this as a conf-only plugin hung Agent Zero's boot. Do **not** `docker cp` these into a
-running container without following the completion steps below.
+**Status: ✅ DONE — deployed and live.** The minimal conf-only plugin (`plugin.yaml` +
+`conf/model_providers.yaml`) is deployed at `/a0/usr/plugins/_custom_providers/` in the running
+container. `get_providers("chat")` returns `cerebras` + `nvidia_nim`; both are KAME-rotated live
+(`Chat|gpt-oss-120b ✅` on Cerebras, `Util|llama-3.1-8b-instruct ✅` on NVIDIA). A0 HTTP 200.
+
+**Root cause of the earlier boot hang: NOT the plugin.** It was a boot-time chat-model call stalling
+on the 429-saturated Groq pool (KAME sleeping). Once the active chat model was moved to a fresh pool
+(SambaNova, then Cerebras), the same minimal plugin booted clean in ~28s. Hypothesis 1 (plugin
+structure) was wrong; hypothesis 2 (boot-time Groq-429) was correct.
+
+**Redeploy after a container rebuild:**
+```bash
+docker exec agent-zero sh -c 'mkdir -p /a0/usr/plugins/_custom_providers/conf'
+docker cp plugin.yaml             agent-zero:/a0/usr/plugins/_custom_providers/plugin.yaml
+docker cp conf/model_providers.yaml agent-zero:/a0/usr/plugins/_custom_providers/conf/model_providers.yaml
+docker restart agent-zero   # ensure the active chat model is on a non-429'd pool first
+```
+
+**Known follow-up (NVIDIA free models):** `keys:check` flags all 121 NVIDIA models as free, but only
+the **preview NIMs** (`nimType:nim_type_preview`, viewable at
+https://build.nvidia.com/models?filters=nimType%3Anim_type_preview) are actually free. The OpenAI
+`/v1/models` endpoint returns only `id/object/created/owned_by` — no preview flag — so accurate
+filtering needs NVIDIA's build catalog or a curated preview allowlist. Not yet implemented.
+
+---
+
+## Historical: refined execution plan (kept for reference)
 
 ## Goal
 Register `cerebras` and `nvidia_nim` as OpenAI-compatible chat providers so KAME can rotate their
