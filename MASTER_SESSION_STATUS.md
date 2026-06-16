@@ -161,8 +161,13 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
 - **Live pool (container `/a0/usr/.env`, redacted):** groq 3, openrouter 6, mistral 3, sambanova 4,
   cerebras 5, google 1, nvidia_nim 1, huggingface 1. Recommendation: reasoning→`mistral/magistral-small`,
   coding→`openrouter/qwen3-coder:free`.
-- Remaining: register Cerebras + NVIDIA NIM as custom A0 providers so KAME can rotate them (Phase 5);
-  router table emoji-width alignment still cosmetic.
+- **Phase 5 DEFERRED** — register Cerebras + NVIDIA NIM as custom A0 providers. The provider-merge
+  mechanism is **verified** (`get_providers("chat")` includes both with the plugin present), but
+  deploying the conf-only plugin **hung A0's boot** (web server never bound to :80). Reverted; A0
+  healthy. Two hypotheses: plugin-structure insufficient (vs `_oauth`'s full layout) OR boot-time
+  Groq-429 stall (KAME was cooling all 3 Groq keys concurrently). Artifact + completion steps:
+  `deploy/agent-zero/_custom_providers/STATUS.md`.
+- Router table emoji-width alignment still cosmetic.
 
 ---
 

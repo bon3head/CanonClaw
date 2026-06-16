@@ -1,0 +1,19 @@
+# Custom OpenAI-compatible providers for Agent Zero, merged over /a0/conf/model_providers.yaml
+# via helpers/providers.py get_enabled_plugin_paths(..., "conf", "model_providers.yaml").
+# Schema matches the live catalog (models_list + kwargs.api_base). Keys resolve as
+# API_KEY_<id.upper()> → API_KEY_CEREBRAS / API_KEY_NVIDIA_NIM (already in /a0/usr/.env).
+chat:
+  cerebras:
+    name: Cerebras
+    litellm_provider: openai
+    models_list:
+      endpoint_url: "https://api.cerebras.ai/v1/models"
+    kwargs:
+      api_base: https://api.cerebras.ai/v1
+  nvidia_nim:
+    name: NVIDIA NIM
+    litellm_provider: openai
+    models_list:
+      endpoint_url: "https://integrate.api.nvidia.com/v1/models"
+    kwargs:
+      api_base: https://integrate.api.nvidia.com/v1
