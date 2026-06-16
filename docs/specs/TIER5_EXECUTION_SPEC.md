@@ -21,8 +21,14 @@
 | Phases 0–6 | ✅ COMPLETE & committed — incl. the bun:test → tdd-guard reporter shim (`144c6dc`) that unblocked Phase 5 |
 | Phase 5 | ✅ functionally complete; 4 low-priority sub-tasks deferred (see ledger §6) |
 | Phase 6 | ✅ `spec-staging-lint.yml` + `test-quality-lint.yml` wired (`3c78152`) |
-| **Resume point** | **Phase 7 — CI promotion / bot identity** (impl plan line 3539) ← **MAIN GOAL** |
-| Tests | 106 pass / 0 fail across 15 files (`bun test tests/scripts/ tests/tier5/`) |
+| Phase R | ✅ `/opsx:verify` local gate + verify-vs-ratify doc reconciliation (`0b58235`) |
+| Phase 7a | ✅ `ci-promote-facts.ts` + `promote-facts.yml` + independent-review hardening (`a8725f8`) |
+| Phase 7b | ✅ `PROVISIONING.md` runbook written (`94bcb5b`); live App/ruleset/push = **human checkpoint, pending** |
+| Phase 8 | ✅ integration guide + PR template + `tier5:install` (`b1dc4ed`) |
+| Phase 9a | ✅ evil-implementer acceptance suite, 10 scenarios (`292c04f`) |
+| Phase 9b | ⏳ live deliberate-break PR = **human checkpoint, pending** (see `PROVISIONING.md` §6) |
+| **Status** | **All agent-completable in-loop phases DONE.** Remaining = Phases 7b/9b live human checkpoints + the deferred ledger (§6). |
+| Tests | 124 pass / 0 fail across 18 files (`bun test tests/scripts/ tests/tier5/`) |
 | tdd-guard | `{"guardEnabled":true}` — strict, ON |
 
 **Phase 7 is the categorical milestone:** the GitHub-App bot becomes the *only* identity that can
@@ -160,8 +166,9 @@ promotes with `[skip ci]` and does not recurse.
 Per impl plan lines 3916–4301.
 - **New:** `docs/agent-docs/TIER5_INTEGRATION_GUIDE.md` (operational guide incl. the reconciled OpenSpec
   lifecycle from §2.1 + a pointer to `PROVISIONING.md`); `.github/pull_request_template.md`
-  (cognitive-distance checklist); `scripts/install-tier5.ts` (`tier5:install`; smoke-tests `facts:check`,
-  `facts:tests`, `spec:lint` all exit 0).
+  (cognitive-distance checklist); `scripts/install-tier5.ts` (`tier5:install`; checks required files +
+  smoke-tests the runnable gates `spec:lint`, `spec:chronology`, `spec:contextlint`, `test-quality:lint`,
+  `tier5` tests — deliberately skips `facts:check` (Windows-only `facts.exe`) and `facts:tests` (absent here)).
 - **Modify:** `FACTS_CI_WORKFLOW_GUIDE.md`, `HOW-TO-USE-FACTS.md`, `CLAUDE.md` facts table, `package.json`
   (`tier5:install`).
 - **Commit:** `feat(tier5-phase-8): integration guide + PR template + tier5:install`.
