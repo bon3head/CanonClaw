@@ -150,8 +150,10 @@ push branch (explicit auth) → create `facts-bot` GitHub App (Contents R/W, Iss
 **single-repo** install) → download `.pem` (**never commit**) → set `FACTS_BOT_APP_ID` *variable* +
 `FACTS_BOT_PRIVATE_KEY` *secret* → **Ruleset A `tier5-hard-floor`** (block force-push + deletions, **empty
 bypass** — applies to everyone incl. bot) → **Ruleset B `tier5-pr-required`** (require PR + linear history +
-status checks: `spec-staging-lint`, `test-quality-lint`, `facts-consistency`, `facts-driven-tests`,
-`ash-core (bun)`, hub-manager + bridge; **bypass list = the facts-bot App only**) → verify a test PR
+status checks — **only the two that actually exist on this branch:** `spec-staging-lint` +
+`test-quality-lint` (per `openspec/config.yaml`: there is NO facts-consistency / facts-driven-tests /
+ash-core / hub-manager / bridge workflow here — do not require phantom checks). `promote-facts` is
+**post-merge**, not a PR check. **bypass list = the facts-bot App only**) → verify a test PR
 promotes with `[skip ci]` and does not recurse.
 
 ### Phase 8 — Docs cross-references + PR template + installer (in-loop)

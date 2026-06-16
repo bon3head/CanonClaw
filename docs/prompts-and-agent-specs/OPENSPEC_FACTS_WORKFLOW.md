@@ -30,25 +30,38 @@ Follow this chain exactly for any change exceeding 1 function:
 ```
 **Decision Rationale:** This creates `openspec/changes/feature-name/tasks.md`. These tasks are the **Atomic Unit of Truth**. We use this instead of manual checklists because it's machine-readable by both the agent and the CI bot.
 
-### Step 2: Mechanical Facts Staging
-**Invocation:**
+### Step 2: Facts Staging (sanctioned writer only)
+**Invocation (per capability task, as mandated by `openspec/config.yaml`):**
 ```bash
-./scripts/openspec-to-facts.sh <feature-name>
+bun run facts:stage --id <id> --label "<claim>" \
+  --command "bun test tests/ash/<module>/<name>.test.ts" \
+  --tags "spec,<cluster>" --spec openspec/changes/<feature>/specs/<x>.md
 ```
-**Decision Rationale:** This bridges the gap between Layer 1 (Authoring) and Layer 2 (Ledger Pipeline). It mechanically extracts the `[ ]` tasks and puts them into `.facts.staging` as `[SPECULATIVE]`. 
-**The Synergy:** The agent is now **Architecturally Committed**. The `protect-facts.sh` hook will now block any implementation that doesn't align with these staged Unit-of-Truth IDs.
+**Decision Rationale:** This bridges Layer 1 (Authoring) → Layer 2 (Ledger Pipeline). `facts:stage` is the
+**only** sanctioned writer — it validates the `@avcodes/facts` YAML schema, requires an existing `--spec`
+back-ref, and dedupes ids. **Never** use `openspec-to-facts.sh`/`[SPECULATIVE]` lines (that format
+corrupts the ledger — see the corrected banner above). `.facts.staging` is CanonClaw's Tier-2 layer, not a
+facts-CLI native file.
 
-### Step 3: Incremental Implementation
+### Step 3: Incremental Implementation + local promote
 **Invocation:**
 ```bash
 /opsx:apply
 ```
-**Decision Rationale:** The agent implements tasks in the order defined in `tasks.md`. 
-**Strict Synergy:** After every successful task, the agent MUST run:
+**Decision Rationale:** The agent implements tasks in the order defined in `tasks.md`.
+**Strict Synergy:** After a task's test is TDD-green, run:
 ```bash
 bun run facts:promote <task-id>
 ```
-This forces a **Verification Loop**. You cannot promote a fact if the `tdd-guard` or `rust-analyzer` diagnostics are failing.
+This moves `.facts.staging` → `.facts` (tag `spec`→`implemented`, evidence `promoted_by: local-promote`).
+You cannot promote while `tdd-guard` or the suite is failing. **Local promotion is not CI ratification**
+— the Phase 7 bot (`promote-facts.yml`) is the canonical writer of `.facts` on the protected branch.
+
+### Step 4: Verify (local gate) → Archive
+```bash
+/opsx:verify <feature-name>   # openspec validate --strict + scoped facts:check + bun test (mutates nothing canonical)
+/opsx:archive <feature-name>  # delta specs → openspec/specs/; change → openspec/changes/archive/<date>-<name>/
+```
 
 ---
 
@@ -56,7 +69,7 @@ This forces a **Verification Loop**. You cannot promote a fact if the `tdd-guard
 
 | Issue | Cause | Resolution |
 |---|---|---|
-| **`/opsx:verify` fails** | Tests didn't run. | OpenSpec's verify command is configured to run `bun test`. Ensure your tests are in `tests/`. |
+| **`/opsx:verify` fails** | A local gate is red. | `/opsx:verify` (`.claude/commands/opsx/verify.md`) is a CanonClaw-local pre-archive gate: `openspec validate --strict` + scoped `facts:check --tags <cluster>` + `bun test`. Fix whichever gate is 🔴. It is **not** CI ratification (that is the Phase 7 `promote-facts.yml` bot). |
 | **Fact promotion blocked** | TDD Guard. | You are trying to promote a fact while other tests are failing. Fix the suite FIRST. |
 | **`ENOENT` on `/opsx`** | Path drift. | We hardcoded the bunx path in `.claude/commands/opsx/` configs. Verify it points to `/home/justin/.bun/bin/bunx`. |
 
