@@ -105,6 +105,38 @@ export function providerFromHeader(name: string): string | null {
   return null;
 }
 
+/**
+ * Map our provider id to the Agent Zero service name used for the API_KEY_<SERVICE>
+ * env var KAME reads. Only Gemini differs: A0 names the provider "google"
+ * (litellm_provider gemini), so its keys live under API_KEY_GOOGLE.
+ */
+export function providerIdToA0Service(providerId: string): string {
+  return providerId === "gemini" ? "google" : providerId;
+}
+
+/**
+ * Reverse of providerIdToA0Service: map an A0 service name (as found in the
+ * container's API_KEY_<SERVICE>) back to our provider id, so the right probe
+ * spec/header is used. Only "google" differs (→ gemini); others pass through.
+ */
+export function a0ServiceToProviderId(service: string): string {
+  return service === "google" ? "gemini" : service;
+}
+
+/**
+ * Re-key a { a0Service: keys } map (from a container/shell API_KEY_<SERVICE> read)
+ * into { providerId: keys } so each pool probes with the correct provider spec.
+ */
+export function remapContainerKeys(
+  byA0Service: Record<string, string[]>,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [service, keys] of Object.entries(byA0Service)) {
+    out[a0ServiceToProviderId(service)] = keys;
+  }
+  return out;
+}
+
 export interface KeyFileEntry {
   provider: string;
   label: string;
@@ -151,7 +183,7 @@ export function mergeKeysIntoEnv(
   const lines = existingEnvText.split(/\r?\n/);
   const targets = new Map<string, string[]>(); // ENVVAR -> keys
   for (const [provider, keys] of Object.entries(newByProvider)) {
-    targets.set(`API_KEY_${provider.toUpperCase()}`, keys);
+    targets.set(`API_KEY_${providerIdToA0Service(provider).toUpperCase()}`, keys);
   }
   const seen = new Set<string>();
   const merged = lines.map((line) => {
@@ -428,10 +460,11 @@ async function main(): Promise<number> {
     fileEntries = parseKeysFile(readFileSync(String(args["keys-file"]), "utf-8"));
     for (const e of fileEntries) (keysByProvider[e.provider] ??= []).push(e.key);
   } else if (args.env) {
-    keysByProvider = parseProviderKeys(process.env as Record<string, string | undefined>);
+    // shell env follows A0's API_KEY_<SERVICE> naming → remap service ids to provider ids
+    keysByProvider = remapContainerKeys(parseProviderKeys(process.env as Record<string, string | undefined>));
   } else {
-    // default: --from-container
-    keysByProvider = parseProviderKeys(envTextToRecord(readContainerEnv()));
+    // default: --from-container (A0 service names, e.g. API_KEY_GOOGLE → gemini)
+    keysByProvider = remapContainerKeys(parseProviderKeys(envTextToRecord(readContainerEnv())));
   }
 
   // --- PATCH mode: add alive, unused candidate keys into the A0 rotation pool -

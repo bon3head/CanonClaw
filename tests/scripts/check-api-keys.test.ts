@@ -125,9 +125,43 @@ describe("check-api-keys pure core", () => {
     expect(out).toMatch(/API_KEY_CEREBRAS=c1/); // new provider added
   });
 
+  test("mergeKeysIntoEnv routes gemini keys to the A0 service slot API_KEY_GOOGLE", async () => {
+    const { mergeKeysIntoEnv } = await load();
+    const fn = mergeKeysIntoEnv ?? ((e: string) => e);
+    const out = fn("API_KEY_GOOGLE=g1\n", { gemini: ["g1", "g2"] });
+    expect(out).toMatch(/API_KEY_GOOGLE=g1,g2/); // merged into the slot KAME reads
+    expect(out).not.toMatch(/API_KEY_GEMINI=/); // never the wrong slot
+  });
+
+  test("remapContainerKeys turns A0 service names into provider ids (google→gemini)", async () => {
+    const { remapContainerKeys } = await load();
+    const fn = remapContainerKeys ?? ((x: Record<string, string[]>) => x);
+    // keys read from the container under API_KEY_GOOGLE must probe as gemini
+    expect(fn({ google: ["g1"], groq: ["k1"] })).toEqual({ gemini: ["g1"], groq: ["k1"] });
+  });
+
   test("DEFAULT_KEYS_FILE points to the operator key file path", async () => {
     const { DEFAULT_KEYS_FILE } = await load();
     expect(DEFAULT_KEYS_FILE).toBe("/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt");
+  });
+
+  test("providerIdToA0Service maps gemini→google for the env-var slot, others identity", async () => {
+    const { providerIdToA0Service } = await load();
+    const fn = providerIdToA0Service ?? ((s: string) => s);
+    // gemini keys live under API_KEY_GOOGLE (A0 names the provider "google")
+    expect(fn("gemini")).toBe("google");
+    // every other provider id is its own A0 service name
+    expect(fn("groq")).toBe("groq");
+    expect(fn("openrouter")).toBe("openrouter");
+  });
+
+  test("a0ServiceToProviderId maps google→gemini for container reads, others identity", async () => {
+    const { a0ServiceToProviderId } = await load();
+    const fn = a0ServiceToProviderId ?? ((s: string) => s);
+    // a container's API_KEY_GOOGLE pool must probe with the gemini spec
+    expect(fn("google")).toBe("gemini");
+    expect(fn("groq")).toBe("groq");
+    expect(fn("sambanova")).toBe("sambanova");
   });
 });
 
