@@ -73,7 +73,7 @@ recommends the best **reasoning** model (FREE prioritized, paid clearly marked).
 - **Free logic:** free-tier providers (groq/cerebras/sambanova/nvidia_nim/mistral) → all models free; OpenRouter → `:free` suffix or `pricing==0`; **HuggingFace = paid** (routes to paid providers).
 - **OpenRouter meta-routers surfaced (cost-tagged, not auto-picked):** `openrouter/auto` [PAID], `openrouter/pareto-code` [PAID, best for coding], `openrouter/fusion` [$$$ EXPENSIVE], `openrouter/free` [FREE]. `openrouter/bodybuilder` excluded (it's a request builder).
 - **Safety:** key values never printed (fingerprints only); recommendation is advisory (prints the apply one-liner; never auto-switches).
-- **Last live result:** 17/17 keys alive across 7 providers; recommended `mistral/magistral-small-latest [FREE]`.
+- **Last live result:** 22/22 keys alive across 7 providers (up from 17 — +2 OpenRouter, +1 Cerebras, +2 other); recommended `mistral/magistral-small-latest [FREE]`.
 - **Bugfix (this session):** added missing `import { readFileSync } from "node:fs"` — was used but never imported (latent bug in `--keys-file` path).
 
 ### Provider endpoints (for reference)
