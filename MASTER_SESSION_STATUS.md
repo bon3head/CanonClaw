@@ -170,7 +170,7 @@ Based on the 24 keys across 8 providers, here is the breakdown of the daily toke
 | **NVIDIA NIM** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Transitioned away from credit balance to 40 RPM + daily request volume limits. |
 | **SambaNova** | 4 | • 200,000 tokens/day (TPD) | **800,000 tokens/day** | Free tier hard TPD limit. Upgrades to 20M TPD with billing method. |
 | **HuggingFace** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Serverless Inference API is request-volume limited (~50-100 reqs/hr). |
-| **Gemini** | 1 | • 1,500 RPD / 1M TPM | **~75,000,000 tokens/day** | Extremely high 1,000,000 TPM limit on free tier, supporting long context. |
+| **Gemini** | 1 | • 1,500 RPD / 1M TPM | **~75,000,000 tokens/day** | 1M TPM free tier limit. **Note:** Use `gemini-2.5-flash` (older `gemini-2.0-flash` is quota-capped at 0 on this key). |
 
 ### Summary Totals
 
