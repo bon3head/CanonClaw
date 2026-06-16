@@ -1,4 +1,4 @@
-import { test, expect, describe } from "bun:test";
+import { test, expect, describe, beforeAll } from "bun:test";
 import { spawnSync } from "node:child_process";
 
 // Dynamic import with fallback so a not-yet-existing module yields a clean
@@ -79,6 +79,20 @@ describe("check-api-keys pure core", () => {
       model: "deepseek/deepseek-r1",
       free: false,
     });
+  });
+
+  test("recommendModel --coding profile prefers coding models over reasoning ones (free-first)", async () => {
+    const { recommendModel } = await load();
+    const fn = recommendModel ?? (() => null);
+    const live = { openrouter: ["deepseek/deepseek-r1:free", "qwen/qwen3-coder-480b:free"] };
+    const free = { openrouter: ["deepseek/deepseek-r1:free", "qwen/qwen3-coder-480b:free"] };
+    // coding profile ranks the coder above the reasoner...
+    expect(fn(live, free, { profile: "coding" })).toMatchObject({
+      model: "qwen/qwen3-coder-480b:free",
+      free: true,
+    });
+    // ...while the default (reasoning) profile still picks deepseek-r1
+    expect(fn(live, free)).toMatchObject({ model: "deepseek/deepseek-r1:free" });
   });
 
   test("fingerprint reveals only a short prefix + last 4, never the secret body", async () => {
@@ -183,29 +197,63 @@ describe("check-api-keys pure core", () => {
 // Live end-to-end: runs the real CLI against the real Agent Zero container keys and
 // real provider APIs (network-dependent by design — "tests test real func").
 describe("check-api-keys CLI (live)", () => {
-  test("--from-container --json reports providers, marks Groq alive, recommends a model, leaks no keys", () => {
+  // ONE shared probe of the real container + provider APIs (deep + coding). Re-probing
+  // per assertion tripped provider rate limits; cache the result and assert against it.
+  let J: any;
+  let RAW = "";
+  beforeAll(() => {
     const r = spawnSync(
       "bun",
-      ["run", "scripts/check-api-keys.ts", "--from-container", "--json"],
+      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep", "--coding", "--json"],
       { encoding: "utf-8", timeout: 120000 },
     );
     expect(r.status).toBe(0);
-    const j = JSON.parse(r.stdout);
-    expect(j.summary.alive).toBeGreaterThan(0);
-    expect(j.providers.groq.keys.some((k: any) => k.alive)).toBe(true);
-    expect(j.recommendation.model.length).toBeGreaterThan(0);
+    RAW = r.stdout;
+    J = JSON.parse(r.stdout);
+  }, 120000); // deep+coding probe spans every provider; override bun's default hook timeout
+
+  test("reports providers, marks Groq alive, recommends a free model, leaks no keys", () => {
+    expect(J.summary.alive).toBeGreaterThan(0);
+    expect(J.providers.groq.keys.some((k: any) => k.alive)).toBe(true);
+    expect(J.recommendation.model.length).toBeGreaterThan(0);
     // no raw key bodies in the output
-    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
-    expect(r.stdout).not.toMatch(/sk-or-v1-[A-Za-z0-9]{20,}/);
+    expect(RAW).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+    expect(RAW).not.toMatch(/sk-or-v1-[A-Za-z0-9]{20,}/);
     // OpenRouter meta-routers surfaced (pareto-code for coding) but NOT bodybuilder
-    const slugs = j.openrouter_routers.map((x: any) => x.slug);
+    const slugs = J.openrouter_routers.map((x: any) => x.slug);
     expect(slugs).toContain("openrouter/pareto-code");
     expect(slugs).toContain("openrouter/auto");
     expect(slugs).not.toContain("openrouter/bodybuilder");
     // free is prioritized → the recommendation must be a genuinely free model
-    expect(j.recommendation.free).toBe(true);
+    expect(J.recommendation.free).toBe(true);
     // HuggingFace routes to paid providers → it is NOT claimed as free
-    expect(j.providers.huggingface.free_models.length).toBe(0);
+    expect(J.providers.huggingface.free_models.length).toBe(0);
+  });
+
+  test("reports the active model pool + per-key served models (--deep)", () => {
+    // active-model awareness: chat model + its KAME pool depth (groq in this env)
+    expect(J.active).toBeDefined();
+    expect(J.active.chat.model).toContain("groq:");
+    expect(J.active.chat.pool).toMatch(/\d+\/\d+/);
+    // deep: each groq key carries its own served-models list (per-key verification)
+    expect(J.providers.groq.keys[0].models_list.length).toBeGreaterThan(0);
+  });
+
+  test("tags the recommendation with the coding profile (--coding)", () => {
+    expect(J.profile).toBe("coding");
+    expect(J.recommendation.model.length).toBeGreaterThan(0);
+  });
+
+  test("--from-container --deep (human) shows the active model and a per-key deep section", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep"],
+      { encoding: "utf-8", timeout: 120000 },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/ACTIVE MODEL/i); // KAME pool awareness, dev-facing
+    expect(r.stdout).toMatch(/DEEP — per-key/i); // per-key served-model counts
+    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
   });
 
   test("--test-key groq --json probes Groq keys from the default key file with per-key detail", () => {
@@ -226,36 +274,6 @@ describe("check-api-keys CLI (live)", () => {
     expect(j.alive).toBeGreaterThan(0);
     expect(j.available_models.length).toBeGreaterThan(0);
     // no raw key bodies in output
-    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
-  });
-
-  test("--from-container --deep --json reports the active model pool + per-key served models", () => {
-    const r = spawnSync(
-      "bun",
-      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep", "--json"],
-      { encoding: "utf-8", timeout: 120000 },
-    );
-    expect(r.status).toBe(0);
-    const j = JSON.parse(r.stdout);
-    // active-model awareness: chat model + its KAME pool depth (groq in this env)
-    expect(j.active).toBeDefined();
-    expect(j.active.chat.model).toContain("groq:");
-    expect(j.active.chat.pool).toMatch(/\d+\/\d+/);
-    // deep: each groq key carries its own served-models list (per-key verification)
-    expect(j.providers.groq.keys[0].models_list.length).toBeGreaterThan(0);
-    // still no key leakage
-    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
-  });
-
-  test("--from-container --deep (human) shows the active model and a per-key deep section", () => {
-    const r = spawnSync(
-      "bun",
-      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep"],
-      { encoding: "utf-8", timeout: 120000 },
-    );
-    expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/ACTIVE MODEL/i); // KAME pool awareness, dev-facing
-    expect(r.stdout).toMatch(/DEEP — per-key/i); // per-key served-model counts
     expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
   });
 

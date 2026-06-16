@@ -52,12 +52,34 @@ export const REASONING_PRIORITY = [
   "glm-4",
 ];
 
+/**
+ * Coding-capability priority (substring match, highest first) for agentic coding
+ * workflows. Selected via recommendModel(..., { profile: "coding" }).
+ */
+export const CODING_PRIORITY = [
+  "qwen3-coder-480b",
+  "qwen3-coder",
+  "deepseek-v3",
+  "kimi-k2",
+  "gpt-oss-120b",
+  "glm-4.6",
+  "glm-4",
+  "devstral",
+  "codestral",
+  "deepseek-r1",
+  "qwen3-235b",
+  "qwen-3-235b",
+  "llama-3.3-70b",
+  "mistral-large",
+];
+
 function rankBest(
   live: Record<string, string[]>,
   ok: (provider: string, model: string) => boolean,
+  priority: string[] = REASONING_PRIORITY,
 ): { provider: string; model: string; rank: number } | null {
-  for (let rank = 0; rank < REASONING_PRIORITY.length; rank++) {
-    const needle = REASONING_PRIORITY[rank].toLowerCase();
+  for (let rank = 0; rank < priority.length; rank++) {
+    const needle = priority[rank].toLowerCase();
     for (const [provider, models] of Object.entries(live)) {
       const hit = models.find((m) => ok(provider, m) && m.toLowerCase().includes(needle));
       if (hit) return { provider, model: hit, rank };
@@ -78,14 +100,16 @@ function rankBest(
 export function recommendModel(
   liveModelsByProvider: Record<string, string[]>,
   freeModelsByProvider?: Record<string, string[]>,
+  opts?: { profile?: "reasoning" | "coding" },
 ): { provider: string; model: string; free: boolean; rank: number } | null {
+  const priority = opts?.profile === "coding" ? CODING_PRIORITY : REASONING_PRIORITY;
   const isFree = (p: string, m: string) =>
     !!freeModelsByProvider && (freeModelsByProvider[p] ?? []).includes(m);
   if (freeModelsByProvider) {
-    const free = rankBest(liveModelsByProvider, (p, m) => isFree(p, m));
+    const free = rankBest(liveModelsByProvider, (p, m) => isFree(p, m), priority);
     if (free) return { ...free, free: true };
   }
-  const any = rankBest(liveModelsByProvider, () => true);
+  const any = rankBest(liveModelsByProvider, () => true, priority);
   if (any) return { ...any, free: isFree(any.provider, any.model) };
   return null;
 }
@@ -541,7 +565,8 @@ async function main(): Promise<number> {
 
   // --- CHECK mode ------------------------------------------------------------
   const deep = !!args.deep;
-  const report: any = { checked_at: new Date().toISOString(), providers: {}, openrouter_routers: [], recommendation: null, summary: {}, active: undefined };
+  const profile: "reasoning" | "coding" = args.coding ? "coding" : "reasoning";
+  const report: any = { checked_at: new Date().toISOString(), profile, providers: {}, openrouter_routers: [], recommendation: null, summary: {}, active: undefined };
   const liveModels: Record<string, string[]> = {};
   const freePool: Record<string, string[]> = {};
   let totalKeys = 0;
@@ -583,7 +608,7 @@ async function main(): Promise<number> {
     };
   }
 
-  report.recommendation = recommendModel(liveModels, freePool);
+  report.recommendation = recommendModel(liveModels, freePool, { profile });
   if (report.providers.openrouter?.alive) report.openrouter_routers = OPENROUTER_ROUTERS;
   report.summary = { providers_up: providersUp, total_keys: totalKeys, alive: totalAlive, dead: totalKeys - totalAlive };
 
@@ -657,7 +682,7 @@ async function main(): Promise<number> {
 
   if (report.recommendation) {
     const rec = report.recommendation;
-    console.log(`\n  ★ RECOMMENDED (reasoning, free-first): ${rec.provider} / ${rec.model}  [${rec.free ? "FREE" : "PAID 💲"}]`);
+    console.log(`\n  ★ RECOMMENDED (${profile}, free-first): ${rec.provider} / ${rec.model}  [${rec.free ? "FREE" : "PAID 💲"}]`);
     console.log(`    apply manually: provider="${rec.provider}", name="${rec.model}"  →  /a0/usr/plugins/_model_config/config.json`);
   } else {
     console.log("\n  No live models found — provide/patch a working key.");
