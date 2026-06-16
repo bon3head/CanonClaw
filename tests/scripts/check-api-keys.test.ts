@@ -140,6 +140,21 @@ describe("check-api-keys pure core", () => {
     expect(fn({ google: ["g1"], groq: ["k1"] })).toEqual({ gemini: ["g1"], groq: ["k1"] });
   });
 
+  test("activeModels extracts chat/utility/embedding as provider:name from _model_config", async () => {
+    const { activeModels } = await load();
+    const fn = activeModels ?? (() => ({}));
+    const cfg = {
+      chat_model: { provider: "groq", name: "llama-3.3-70b-versatile" },
+      utility_model: { provider: "groq", name: "llama-3.1-8b-instant" },
+      embedding_model: { provider: "huggingface", name: "all-MiniLM-L6-v2" },
+    };
+    expect(fn(cfg)).toEqual({
+      chat: "groq:llama-3.3-70b-versatile",
+      utility: "groq:llama-3.1-8b-instant",
+      embedding: "huggingface:all-MiniLM-L6-v2",
+    });
+  });
+
   test("DEFAULT_KEYS_FILE points to the operator key file path", async () => {
     const { DEFAULT_KEYS_FILE } = await load();
     expect(DEFAULT_KEYS_FILE).toBe("/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt");
@@ -212,5 +227,46 @@ describe("check-api-keys CLI (live)", () => {
     expect(j.available_models.length).toBeGreaterThan(0);
     // no raw key bodies in output
     expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+  });
+
+  test("--from-container --deep --json reports the active model pool + per-key served models", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep", "--json"],
+      { encoding: "utf-8", timeout: 120000 },
+    );
+    expect(r.status).toBe(0);
+    const j = JSON.parse(r.stdout);
+    // active-model awareness: chat model + its KAME pool depth (groq in this env)
+    expect(j.active).toBeDefined();
+    expect(j.active.chat.model).toContain("groq:");
+    expect(j.active.chat.pool).toMatch(/\d+\/\d+/);
+    // deep: each groq key carries its own served-models list (per-key verification)
+    expect(j.providers.groq.keys[0].models_list.length).toBeGreaterThan(0);
+    // still no key leakage
+    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+  });
+
+  test("--from-container --deep (human) shows the active model and a per-key deep section", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--from-container", "--deep"],
+      { encoding: "utf-8", timeout: 120000 },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/ACTIVE MODEL/i); // KAME pool awareness, dev-facing
+    expect(r.stdout).toMatch(/DEEP — per-key/i); // per-key served-model counts
+    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+  });
+
+  test("--kame-log tails KAME container log lines, not the health table", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--kame-log", "40"],
+      { encoding: "utf-8", timeout: 30000 },
+    );
+    expect(r.status).toBe(0);
+    // a dedicated log-tail mode, NOT the default health check
+    expect(r.stdout).not.toContain("API KEY HEALTH");
   });
 });

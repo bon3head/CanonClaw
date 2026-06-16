@@ -137,6 +137,23 @@ export function remapContainerKeys(
   return out;
 }
 
+/**
+ * Extract the active chat/utility/embedding models from A0's _model_config as
+ * "provider:name" strings (provider is the A0 service name, e.g. google/groq).
+ * These name the KAME pools actually exercised by the running agent.
+ */
+export function activeModels(
+  cfg: any,
+): { chat?: string; utility?: string; embedding?: string } {
+  const fmt = (m: any): string | undefined =>
+    m?.provider && m?.name ? `${m.provider}:${m.name}` : undefined;
+  return {
+    chat: fmt(cfg?.chat_model),
+    utility: fmt(cfg?.utility_model),
+    embedding: fmt(cfg?.embedding_model),
+  };
+}
+
 export interface KeyFileEntry {
   provider: string;
   label: string;
@@ -358,6 +375,20 @@ function writeContainerEnv(text: string): void {
   });
 }
 
+/** Read A0's active model selection (_model_config/config.json) from the container. */
+function readModelConfig(): any {
+  const r = spawnSync(
+    "docker",
+    ["exec", "agent-zero", "sh", "-c", "cat /a0/usr/plugins/_model_config/config.json 2>/dev/null || true"],
+    { encoding: "utf-8" },
+  );
+  try {
+    return JSON.parse(r.stdout ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
 function parseArgs(argv: string[]): Record<string, string | boolean> {
   const a: Record<string, string | boolean> = {};
   for (let i = 0; i < argv.length; i++) {
@@ -377,6 +408,16 @@ function parseArgs(argv: string[]): Record<string, string | boolean> {
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
   const json = !!args.json;
+
+  // --- KAME-LOG mode: raw tail of KAME's runtime log lines (rotations/cooldowns) ---
+  if (args["kame-log"]) {
+    const n = typeof args["kame-log"] === "string" ? String(args["kame-log"]) : "60";
+    const r = spawnSync("docker", ["logs", "--tail", n, "agent-zero"], { encoding: "utf-8" });
+    const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+    const lines = out.split(/\r?\n/).filter((l) => /kame|🐢/i.test(l));
+    console.log(lines.length ? lines.join("\n") : `  (no KAME lines in the last ${n} log lines)`);
+    return 0;
+  }
 
   // --- TEST-KEY mode: probe all keys for a single provider -------------------
   if (args["test-key"]) {
@@ -499,7 +540,8 @@ async function main(): Promise<number> {
   }
 
   // --- CHECK mode ------------------------------------------------------------
-  const report: any = { checked_at: new Date().toISOString(), providers: {}, openrouter_routers: [], recommendation: null, summary: {} };
+  const deep = !!args.deep;
+  const report: any = { checked_at: new Date().toISOString(), providers: {}, openrouter_routers: [], recommendation: null, summary: {}, active: undefined };
   const liveModels: Record<string, string[]> = {};
   const freePool: Record<string, string[]> = {};
   let totalKeys = 0;
@@ -515,6 +557,12 @@ async function main(): Promise<number> {
     totalAlive += aliveKeys.length;
     if (aliveKeys.length) providersUp++;
 
+    // --deep: fetch each alive key's served-model list independently (catches a key
+    // that authenticates but is quota-capped to 0 usable models).
+    const perKeyModels = deep
+      ? await Promise.all(keys.map((k, i) => (probes[i].alive ? fetchModels(spec, k) : Promise.resolve([]))))
+      : [];
+
     const models = aliveKeys.length ? await fetchModels(spec, aliveKeys[0]) : [];
     // HuggingFace routes to paid inference providers → not claimed as free.
     const free = spec.id === "huggingface" ? [] : freeModelsOf(spec.id, models);
@@ -523,7 +571,11 @@ async function main(): Promise<number> {
 
     report.providers[spec.id] = {
       label: spec.label,
-      keys: probes.map((p) => ({ fp: p.fp, alive: p.alive, status: p.status, latency_ms: p.latency_ms, models: p.models, ...(p.error ? { error: p.error } : {}) })),
+      keys: probes.map((p, i) => ({
+        fp: p.fp, alive: p.alive, status: p.status, latency_ms: p.latency_ms, models: p.models,
+        ...(deep ? { models_list: (perKeyModels[i] ?? []).map((m: any) => m.id).filter(Boolean) } : {}),
+        ...(p.error ? { error: p.error } : {}),
+      })),
       alive: aliveKeys.length,
       total: keys.length,
       available: liveModels[spec.id] ?? [],
@@ -534,6 +586,20 @@ async function main(): Promise<number> {
   report.recommendation = recommendModel(liveModels, freePool);
   if (report.providers.openrouter?.alive) report.openrouter_routers = OPENROUTER_ROUTERS;
   report.summary = { providers_up: providersUp, total_keys: totalKeys, alive: totalAlive, dead: totalKeys - totalAlive };
+
+  // --- active-model (KAME pool) awareness: only when reading from the container ---
+  if (!args["keys-file"] && !args.env) {
+    const active = activeModels(readModelConfig());
+    const withPool: any = {};
+    for (const slot of ["chat", "utility", "embedding"] as const) {
+      const pm = active[slot];
+      if (!pm) continue;
+      const a0prov = pm.split(":")[0];
+      const pool = report.providers[a0ServiceToProviderId(a0prov)];
+      withPool[slot] = { model: pm, pool: pool ? `${pool.alive}/${pool.total}` : "0/0 (not in pool)" };
+    }
+    report.active = withPool;
+  }
 
   if (json) {
     console.log(JSON.stringify(report, null, 2));
@@ -557,6 +623,27 @@ async function main(): Promise<number> {
   console.log(
     `  ${pad("TOTAL", 13)}${pad(`${report.summary.alive}/${report.summary.total_keys}`, 7)}${pad("", 8)}${pad("", 6)}${report.summary.providers_up} provider(s) up`,
   );
+
+  // active KAME pools (the models the running agent actually rotates)
+  if (report.active && Object.keys(report.active).length) {
+    console.log(`\n  ACTIVE MODEL (KAME rotates these pools):`);
+    for (const slot of ["chat", "utility", "embedding"] as const) {
+      const a = report.active[slot];
+      if (a) console.log(`    ${pad(slot + ":", 11)} ${pad(a.model, 44)} pool ${a.pool}`);
+    }
+  }
+
+  // deep: per-key served-model counts (catches a key that auths but serves 0 models)
+  if (deep) {
+    console.log(`\n  DEEP — per-key served models:`);
+    for (const [, p] of Object.entries<any>(report.providers)) {
+      for (const k of p.keys) {
+        const n = k.models_list ? k.models_list.length : 0;
+        const mark = k.alive ? (n ? `${n} models` : "0 models ⚠") : `✗ ${k.status}`;
+        console.log(`    ${pad(p.label, 12)} ${pad(k.fp, 14)} ${mark}`);
+      }
+    }
+  }
 
   // free models — ALL for OpenRouter (the curated :free set); capped for others
   console.log(`\n  FREE MODELS (no cost — rate-limited):`);
