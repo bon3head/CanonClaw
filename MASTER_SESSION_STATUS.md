@@ -14,7 +14,7 @@ how to resume. Secret-free — credentials are referenced by **location**, never
 | C | **Agent Zero + KAME** integration (MCP + keys + working LLM) | ✅ done, working | container + `9a6e69a` (docs) |
 | D | **`keys:check`** multi-provider key/​model tool | ✅ done, committed | `a0f0a33` |
 
-Repo HEAD: **`a0f0a33`** on `feature/tier5-agent-integration`. Full suite **91 pass / 0 fail**.
+Repo HEAD: **`a0f0a33`** on `feature/tier5-agent-integration`. Full suite **93 pass / 0 fail**.
 `.facts` integrity hash `9fba7769…` unchanged all session.
 
 ---
@@ -62,17 +62,19 @@ OpenSpec is the **pre-implementation proposal layer**; `.facts` stays authoritat
 
 ---
 
-## 5. Workstream D — `keys:check` tool (commit `a0f0a33`)
+## 5. Workstream D — `keys:check` tool (commit `a0f0a33` → updated)
 
 `bun run keys:check` — smoke-tests every provider key, lists available + free models,
 recommends the best **reasoning** model (FREE prioritized, paid clearly marked).
 - File: `scripts/check-api-keys.ts` (+ tests `tests/scripts/check-api-keys.test.ts`). No new deps (Bun `fetch`). Hexagonal: pure core unit-tested, I/O shell live-integration-tested with real keys.
 - **Modes:** default check (`--from-container` default | `--keys-file <path>` | `--env`); `--json` for agents; `--patch [--keys-file …] [--dry-run] [--restart]` adds **alive, unused** keys into `/a0/usr/.env` (additive, never prunes).
+- **`--test-key <provider>` (NEW):** probes **all** keys for a single named provider (e.g. `--test-key openrouter`). Reads from `--keys-file` if provided, otherwise falls back to the hardcoded default operator key file (`/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt`, exported as `DEFAULT_KEYS_FILE`). Per-key detailed output: label, fingerprint, alive/dead, HTTP status, latency, model count. If alive, lists free models + total available models. Supports `--json`. Example: `bun run keys:check -- --test-key cerebras --json`.
 - **Providers (verified registry, OpenAI-compatible `/v1/models` + Bearer; HF via `whoami-v2`):** Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM, SambaNova, HuggingFace.
 - **Free logic:** free-tier providers (groq/cerebras/sambanova/nvidia_nim/mistral) → all models free; OpenRouter → `:free` suffix or `pricing==0`; **HuggingFace = paid** (routes to paid providers).
 - **OpenRouter meta-routers surfaced (cost-tagged, not auto-picked):** `openrouter/auto` [PAID], `openrouter/pareto-code` [PAID, best for coding], `openrouter/fusion` [$$$ EXPENSIVE], `openrouter/free` [FREE]. `openrouter/bodybuilder` excluded (it's a request builder).
 - **Safety:** key values never printed (fingerprints only); recommendation is advisory (prints the apply one-liner; never auto-switches).
 - **Last live result:** 17/17 keys alive across 7 providers; recommended `mistral/magistral-small-latest [FREE]`.
+- **Bugfix (this session):** added missing `import { readFileSync } from "node:fs"` — was used but never imported (latent bug in `--keys-file` path).
 
 ### Provider endpoints (for reference)
 groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models` (+ `/api/v1/key`) · cerebras `api.cerebras.ai/v1/models` · mistral `api.mistral.ai/v1/models` · nvidia_nim `integrate.api.nvidia.com/v1/models` · sambanova `api.sambanova.ai/v1/models` · huggingface `router.huggingface.co/v1/models` (validate `huggingface.co/api/whoami-v2`).
@@ -115,7 +117,7 @@ groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models`
 2. **Agent Zero** runs on Groq now; other providers wired for hotswap. To re-enable an OAuth model, re-login in the A0 UI. Funnel remains off (enable deliberately — public exposure).
 3. **Tier 5 Phase 7** (bot promotion) is the next major epic phase — see `SESSION_RESUME_PRIMER.md` + `CURRENT_WORK_STATUS.md`.
 4. **OpenSpec** ready: `/opsx:propose "<feature>"` → review tasks.md → implement → `bun run facts:stage` → `facts:promote`.
-5. Verify on resume: `git log --oneline -3` (HEAD `eb8fffe`); `bun test tests/scripts/ tests/tier5/ | tail -3` (91 pass); `bun run keys:check --from-container`; `claude mcp get agent-zero` (✔ Connected); `cat .claude/tdd-guard/data/config.json` (`{"guardEnabled":true}`).
+5. Verify on resume: `git log --oneline -3` (HEAD `eb8fffe`); `bun test tests/scripts/ tests/tier5/ | tail -3` (93 pass); `bun run keys:check --from-container`; `bun run keys:check -- --test-key groq` (single-provider test); `claude mcp get agent-zero` (✔ Connected); `cat .claude/tdd-guard/data/config.json` (`{"guardEnabled":true}`).
 
 ---
 

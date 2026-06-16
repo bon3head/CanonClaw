@@ -203,6 +203,7 @@ export function envTextToRecord(text: string): Record<string, string> {
 // ---------------------------------------------------------------------------
 
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 interface ProviderSpec {
   id: string;
@@ -244,6 +245,9 @@ export const OPENROUTER_ROUTERS = [
   { slug: "openrouter/fusion", purpose: "multi-model panel + judge; highest quality", cost: "EXPENSIVE (sum of all panel completions)" },
   { slug: "openrouter/free", purpose: "auto-routes to a free model", cost: "free (low rate limits)" },
 ];
+
+/** Default path to the operator key file (WSL mount of C:\_DEVELOPMENT\.secret\). */
+export const DEFAULT_KEYS_FILE = "/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt";
 
 interface KeyProbe {
   fp: string;
@@ -323,6 +327,81 @@ function parseArgs(argv: string[]): Record<string, string | boolean> {
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
   const json = !!args.json;
+
+  // --- TEST-KEY mode: probe all keys for a single provider -------------------
+  if (args["test-key"]) {
+    const targetProvider = String(args["test-key"]).toLowerCase();
+    const spec = PROVIDERS.find((p) => p.id === targetProvider);
+    if (!spec) {
+      console.error(`Unknown provider "${targetProvider}". Known: ${PROVIDERS.map((p) => p.id).join(", ")}`);
+      return 1;
+    }
+    const keysFilePath = args["keys-file"] ? String(args["keys-file"]) : DEFAULT_KEYS_FILE;
+    let fileText: string;
+    try {
+      fileText = readFileSync(keysFilePath, "utf-8");
+    } catch (e: any) {
+      console.error(`Cannot read key file: ${keysFilePath}\n  ${e.message}`);
+      return 1;
+    }
+    const entries = parseKeysFile(fileText).filter((e) => e.provider === targetProvider);
+    if (!entries.length) {
+      console.error(`No keys found for provider "${targetProvider}" in ${keysFilePath}`);
+      return 1;
+    }
+    const probes: Array<KeyProbe & { label: string }> = [];
+    for (const entry of entries) {
+      const probe = await probeKey(spec, entry.key);
+      probes.push({ ...probe, label: entry.label });
+    }
+    const aliveKey = entries.find((_, i) => probes[i].alive);
+    const models = aliveKey ? await fetchModels(spec, aliveKey.key) : [];
+    const free = spec.id === "huggingface" ? [] : freeModelsOf(spec.id, models);
+    const freeList = spec.freeAuto ? [spec.freeAuto, ...free] : free;
+    const aliveCount = probes.filter((p) => p.alive).length;
+
+    if (json) {
+      console.log(JSON.stringify({
+        provider: spec.id,
+        label: spec.label,
+        keys: probes.map((p) => ({
+          label: p.label, fp: p.fp, alive: p.alive, status: p.status,
+          latency_ms: p.latency_ms, models: p.models,
+          ...(p.error ? { error: p.error } : {}),
+        })),
+        alive: aliveCount,
+        total: probes.length,
+        available_models: models.map((m: any) => m.id).filter(Boolean),
+        free_models: freeList,
+      }, null, 2));
+      return aliveCount > 0 ? 0 : 1;
+    }
+
+    const pad = (s: any, n: number) => String(s).padEnd(n);
+    console.log(`\n  ${spec.label.toUpperCase()} — single-provider key test`);
+    console.log(`  ${"─".repeat(64)}`);
+    console.log(`  ${pad("LABEL", 18)}${pad("FINGERPRINT", 14)}${pad("STATUS", 10)}${pad("LATENCY", 10)}MODELS`);
+    console.log(`  ${"─".repeat(64)}`);
+    for (const p of probes) {
+      const status = p.alive ? "✓ alive" : `✗ ${p.status}`;
+      console.log(
+        `  ${pad(p.label, 18)}${pad(p.fp, 14)}${pad(status, 10)}${pad(p.latency_ms + "ms", 10)}${p.models || "-"}`,
+      );
+    }
+    console.log(`  ${"─".repeat(64)}`);
+    console.log(`  ${aliveCount}/${probes.length} keys alive\n`);
+    if (freeList.length) {
+      const showAll = spec.id === "openrouter";
+      const display = showAll ? freeList : freeList.slice(0, 10);
+      const extra = !showAll && freeList.length > 10 ? ` …(+${freeList.length - 10} more)` : "";
+      console.log(`  FREE MODELS: ${display.join(", ")}${extra}`);
+    }
+    if (models.length) {
+      console.log(`  TOTAL MODELS AVAILABLE: ${models.length}`);
+    }
+    console.log("");
+    return aliveCount > 0 ? 0 : 1;
+  }
 
   // --- source the keys -------------------------------------------------------
   let keysByProvider: Record<string, string[]> = {};

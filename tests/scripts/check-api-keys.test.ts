@@ -124,6 +124,11 @@ describe("check-api-keys pure core", () => {
     expect(out).toMatch(/API_KEY_GROQ=g1,g2,g3/); // g2 deduped, g3 appended
     expect(out).toMatch(/API_KEY_CEREBRAS=c1/); // new provider added
   });
+
+  test("DEFAULT_KEYS_FILE points to the operator key file path", async () => {
+    const { DEFAULT_KEYS_FILE } = await load();
+    expect(DEFAULT_KEYS_FILE).toBe("/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt");
+  });
 });
 
 // Live end-to-end: runs the real CLI against the real Agent Zero container keys and
@@ -152,5 +157,26 @@ describe("check-api-keys CLI (live)", () => {
     expect(j.recommendation.free).toBe(true);
     // HuggingFace routes to paid providers → it is NOT claimed as free
     expect(j.providers.huggingface.free_models.length).toBe(0);
+  });
+
+  test("--test-key groq --json probes Groq keys from the default key file with per-key detail", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--test-key", "groq", "--json"],
+      { encoding: "utf-8", timeout: 30000 },
+    );
+    expect(r.status).toBe(0);
+    const j = JSON.parse(r.stdout);
+    expect(j.provider).toBe("groq");
+    expect(j.label).toBe("Groq");
+    expect(j.keys.length).toBeGreaterThan(0);
+    expect(j.keys[0]).toHaveProperty("label");
+    expect(j.keys[0]).toHaveProperty("fp");
+    expect(j.keys[0]).toHaveProperty("alive");
+    expect(j.keys[0]).toHaveProperty("latency_ms");
+    expect(j.alive).toBeGreaterThan(0);
+    expect(j.available_models.length).toBeGreaterThan(0);
+    // no raw key bodies in output
+    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
   });
 });
