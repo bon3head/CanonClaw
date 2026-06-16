@@ -157,7 +157,7 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
 
 ## 11. Daily Token Quota Analysis
 
-Based on the 22 keys across 7 providers, here is the breakdown of the daily token capacities you can utilize. Because the keys map to separate email addresses (accounts/organizations), limits are calculated **per-key** rather than being pooled under a single account.
+Based on the 24 keys across 8 providers, here is the breakdown of the daily token capacities you can utilize. Because the keys map to separate email addresses (accounts/organizations), limits are calculated **per-key** rather than being pooled under a single account.
 
 ### Quota Breakdown by Provider
 
@@ -168,13 +168,14 @@ Based on the 22 keys across 7 providers, here is the breakdown of the daily toke
 | **Cerebras** | 5 | • 1,000,000 tokens/day (TPD) | **5,000,000 tokens/day** | Token bucket algorithm with continuous replenishment. |
 | **Mistral** | 3 | • Rate limit: 1 RPS | **259,200 reqs/day max**<br>(~300k+ tokens practical) | No hard daily token limit on La Plateforme free tier. Subject to TPM/stability. |
 | **NVIDIA NIM** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Transitioned away from credit balance to 40 RPM + daily request volume limits. |
-| **SambaNova** | 3 | • 200,000 tokens/day (TPD) | **600,000 tokens/day** | Free tier hard TPD limit. Upgrades to 20M TPD with billing method. |
+| **SambaNova** | 4 | • 200,000 tokens/day (TPD) | **800,000 tokens/day** | Free tier hard TPD limit. Upgrades to 20M TPD with billing method. |
 | **HuggingFace** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Serverless Inference API is request-volume limited (~50-100 reqs/hr). |
+| **Gemini** | 1 | • 1,500 RPD / 1M TPM | **~75,000,000 tokens/day** | Extremely high 1,000,000 TPM limit on free tier, supporting long context. |
 
 ### Summary Totals
 
-* **Standard / Conservative Daily Capacity:** **~27.1 Million tokens / day**
-  *(Assumes large models on Groq, unfunded OpenRouter accounts, and average ~4k tokens per request prompt/completion loop).*
-* **Maximum / High-Throughput Daily Capacity:** **~260.4+ Million tokens / day**
+* **Standard / Conservative Daily Capacity:** **~102.3 Million tokens / day**
+  *(Assumes large models on Groq, unfunded OpenRouter accounts, and Gemini used at standard high-context capacity).*
+* **Maximum / High-Throughput Daily Capacity:** **~360.6+ Million tokens / day**
   *(Assumes small models on Groq, funded OpenRouter accounts, and high-frequency requests on Mistral/HuggingFace).*
 
