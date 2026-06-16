@@ -101,6 +101,7 @@ export function providerFromHeader(name: string): string | null {
   if (/nvidia/.test(n)) return "nvidia_nim";
   if (/sambanova/.test(n)) return "sambanova";
   if (/hugging\s*face/.test(n)) return "huggingface";
+  if (/gemini/.test(n)) return "gemini";
   return null;
 }
 
@@ -211,6 +212,7 @@ interface ProviderSpec {
   modelsUrl: string;
   validateUrl?: string; // defaults to modelsUrl
   freeAuto?: string; // e.g. "openrouter/free"
+  headers?: (key: string) => Record<string, string>;
 }
 
 export const PROVIDERS: ProviderSpec[] = [
@@ -232,7 +234,18 @@ export const PROVIDERS: ProviderSpec[] = [
     modelsUrl: "https://router.huggingface.co/v1/models",
     validateUrl: "https://huggingface.co/api/whoami-v2",
   },
+  {
+    id: "gemini",
+    label: "Gemini",
+    modelsUrl: "https://generativelanguage.googleapis.com/v1beta/models",
+    headers: (key) => ({ "x-goog-api-key": key }),
+  },
 ];
+
+export function getHeaders(spec: ProviderSpec, key: string): Record<string, string> {
+  if (spec.headers) return spec.headers(key);
+  return { Authorization: `Bearer ${key}` };
+}
 
 /**
  * OpenRouter meta-routers worth surfacing to an agent when an OpenRouter key is
@@ -264,7 +277,7 @@ async function probeKey(spec: ProviderSpec, key: string): Promise<KeyProbe> {
   const t0 = Date.now();
   try {
     const r = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}` },
+      headers: getHeaders(spec, key),
       signal: AbortSignal.timeout(15000),
     });
     const latency_ms = Date.now() - t0;
@@ -272,7 +285,8 @@ async function probeKey(spec: ProviderSpec, key: string): Promise<KeyProbe> {
     let models = 0;
     if (alive && url === spec.modelsUrl) {
       const j: any = await r.json().catch(() => ({}));
-      models = Array.isArray(j?.data) ? j.data.length : 0;
+      const list = Array.isArray(j?.data) ? j.data : Array.isArray(j?.models) ? j.models : [];
+      models = list.length;
     }
     return { fp, alive, status: r.status, latency_ms, models };
   } catch (e: any) {
@@ -283,12 +297,16 @@ async function probeKey(spec: ProviderSpec, key: string): Promise<KeyProbe> {
 async function fetchModels(spec: ProviderSpec, key: string): Promise<any[]> {
   try {
     const r = await fetch(spec.modelsUrl, {
-      headers: { Authorization: `Bearer ${key}` },
+      headers: getHeaders(spec, key),
       signal: AbortSignal.timeout(15000),
     });
     if (r.status !== 200) return [];
     const j: any = await r.json().catch(() => ({}));
-    return Array.isArray(j?.data) ? j.data : [];
+    const list = Array.isArray(j?.data) ? j.data : Array.isArray(j?.models) ? j.models : [];
+    return list.map((m: any) => ({
+      ...m,
+      id: m.id ?? m.name,
+    }));
   } catch {
     return [];
   }
