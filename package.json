@@ -15,7 +15,8 @@
     "test-quality:lint": "bun run scripts/test-quality-lint.ts",
     "spec:lint": "bun run scripts/spec-staging-lint.ts",
     "spec:chronology": "bun run scripts/check-staging-chronology.ts",
-    "spec:contextlint": "bun run scripts/run-contextlint.ts"
+    "spec:contextlint": "bun run scripts/run-contextlint.ts",
+    "keys:check": "bun run scripts/check-api-keys.ts"
   },
   "dependencies": {
     "yaml": "^2.9.0"

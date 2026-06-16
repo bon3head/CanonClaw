@@ -1,0 +1,156 @@
+import { test, expect, describe } from "bun:test";
+import { spawnSync } from "node:child_process";
+
+// Dynamic import with fallback so a not-yet-existing module yields a clean
+// assertion RED instead of crashing the file (TDD scaffold).
+async function load(): Promise<any> {
+  try {
+    return await import("../../scripts/check-api-keys.ts");
+  } catch {
+    return {};
+  }
+}
+
+describe("check-api-keys pure core", () => {
+  test("parseProviderKeys reads API_KEY_<SERVICE>, splits on comma, trims, dedupes, omits empty", async () => {
+    const { parseProviderKeys } = await load();
+    const fn = parseProviderKeys ?? (() => ({}));
+    const out = fn({
+      API_KEY_GROQ: "a, b ,a",
+      API_KEY_OPENROUTER: "x",
+      API_KEY_MISTRAL: "",
+      UNRELATED: "z",
+    });
+    expect(out.groq).toEqual(["a", "b"]);
+    expect(out.openrouter).toEqual(["x"]);
+    expect(out.mistral).toBeUndefined();
+  });
+
+  test("freeModelsOf flags OpenRouter :free + zero-priced; lists all ids for others", async () => {
+    const { freeModelsOf } = await load();
+    const fn = freeModelsOf ?? (() => []);
+    const orModels = [
+      { id: "deepseek/deepseek-r1:free" },
+      { id: "x/y", pricing: { prompt: "0", completion: "0" } },
+      { id: "a/b", pricing: { prompt: "0.0001", completion: "0" } },
+    ];
+    expect(fn("openrouter", orModels)).toEqual(["deepseek/deepseek-r1:free", "x/y"]);
+    expect(fn("groq", [{ id: "llama-3.3-70b-versatile" }, { id: "gpt-oss-120b" }])).toEqual([
+      "llama-3.3-70b-versatile",
+      "gpt-oss-120b",
+    ]);
+  });
+
+  test("recommendModel picks the highest-priority reasoning model among live providers", async () => {
+    const { recommendModel } = await load();
+    const fn = recommendModel ?? (() => null);
+    const live = {
+      groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
+      openrouter: ["deepseek/deepseek-r1:free", "x/y"],
+    };
+    // deepseek-r1 outranks llama-3.3-70b in the priority list
+    expect(fn(live)).toMatchObject({
+      provider: "openrouter",
+      model: "deepseek/deepseek-r1:free",
+    });
+    // no priority match -> fall back to the first available live model
+    expect(fn({ groq: ["some-random-model"] })).toMatchObject({
+      provider: "groq",
+      model: "some-random-model",
+    });
+    // nothing live -> null
+    expect(fn({})).toBeNull();
+  });
+
+  test("recommendModel prefers a FREE model over a higher-priority PAID one, and flags cost", async () => {
+    const { recommendModel } = await load();
+    const fn = recommendModel ?? (() => null);
+    const live = {
+      openrouter: ["deepseek/deepseek-r1", "meta-llama/llama-3.3-70b-instruct:free"],
+    };
+    const free = { openrouter: ["meta-llama/llama-3.3-70b-instruct:free"] };
+    // deepseek-r1 outranks llama-3.3-70b, but here it's PAID while llama is FREE → pick free
+    expect(fn(live, free)).toMatchObject({
+      model: "meta-llama/llama-3.3-70b-instruct:free",
+      free: true,
+    });
+    // nothing free → best paid is returned, explicitly flagged free:false
+    expect(fn({ openrouter: ["deepseek/deepseek-r1"] }, { openrouter: [] })).toMatchObject({
+      model: "deepseek/deepseek-r1",
+      free: false,
+    });
+  });
+
+  test("fingerprint reveals only a short prefix + last 4, never the secret body", async () => {
+    const { fingerprint } = await load();
+    const fn = fingerprint ?? (() => "");
+    const fp = fn("sk-or-v1-abcdefghijklmnop1234");
+    expect(fp).toContain("1234");
+    expect(fp).not.toContain("abcdefghij");
+    expect(fp.length).toBeLessThan(16);
+    // short keys are fully masked
+    expect(fn("short")).not.toContain("short");
+  });
+
+  test("parseKeysFile extracts provider/label/key + usedOnA0, ignoring emails & EXTRA/MISC", async () => {
+    const { parseKeysFile } = await load();
+    const fn = parseKeysFile ?? (() => []);
+    const text = [
+      "emails:",
+      "Justin: a@b.com",
+      "## GROQ ##",
+      "Groq1: gsk_aaa -- used on: A0 (main API page)",
+      "Groq2: gsk_bbb -- used on: HF",
+      "## OPEN ROUTER ##",
+      "Open1: sk-or-ccc",
+      "## EXTRA/MISC ##",
+      "NewPaltz: sk-fff",
+    ].join("\n");
+    const out = fn(text);
+    expect(out).toContainEqual({ provider: "groq", label: "Groq1", key: "gsk_aaa", usedOnA0: true });
+    expect(out).toContainEqual({ provider: "groq", label: "Groq2", key: "gsk_bbb", usedOnA0: false });
+    expect(out).toContainEqual({ provider: "openrouter", label: "Open1", key: "sk-or-ccc", usedOnA0: false });
+    // emails (pre-section) and EXTRA/MISC (OpenWebUI) are excluded
+    expect(out.find((e: any) => e.key === "sk-fff")).toBeUndefined();
+    expect(out.find((e: any) => e.label === "Justin")).toBeUndefined();
+  });
+
+  test("mergeKeysIntoEnv appends new keys to API_KEY_<SERVICE>, deduped, preserving other lines", async () => {
+    const { mergeKeysIntoEnv } = await load();
+    const fn = mergeKeysIntoEnv ?? ((e: string) => e);
+    const existing = "ROOT_PASSWORD=x\nAPI_KEY_GROQ=g1,g2\n";
+    const out = fn(existing, { groq: ["g2", "g3"], cerebras: ["c1"] });
+    expect(out).toContain("ROOT_PASSWORD=x"); // untouched line preserved
+    expect(out).toMatch(/API_KEY_GROQ=g1,g2,g3/); // g2 deduped, g3 appended
+    expect(out).toMatch(/API_KEY_CEREBRAS=c1/); // new provider added
+  });
+});
+
+// Live end-to-end: runs the real CLI against the real Agent Zero container keys and
+// real provider APIs (network-dependent by design — "tests test real func").
+describe("check-api-keys CLI (live)", () => {
+  test("--from-container --json reports providers, marks Groq alive, recommends a model, leaks no keys", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--from-container", "--json"],
+      { encoding: "utf-8", timeout: 120000 },
+    );
+    expect(r.status).toBe(0);
+    const j = JSON.parse(r.stdout);
+    expect(j.summary.alive).toBeGreaterThan(0);
+    expect(j.providers.groq.keys.some((k: any) => k.alive)).toBe(true);
+    expect(j.recommendation.model.length).toBeGreaterThan(0);
+    // no raw key bodies in the output
+    expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+    expect(r.stdout).not.toMatch(/sk-or-v1-[A-Za-z0-9]{20,}/);
+    // OpenRouter meta-routers surfaced (pareto-code for coding) but NOT bodybuilder
+    const slugs = j.openrouter_routers.map((x: any) => x.slug);
+    expect(slugs).toContain("openrouter/pareto-code");
+    expect(slugs).toContain("openrouter/auto");
+    expect(slugs).not.toContain("openrouter/bodybuilder");
+    // free is prioritized → the recommendation must be a genuinely free model
+    expect(j.recommendation.free).toBe(true);
+    // HuggingFace routes to paid providers → it is NOT claimed as free
+    expect(j.providers.huggingface.free_models.length).toBe(0);
+  });
+});
