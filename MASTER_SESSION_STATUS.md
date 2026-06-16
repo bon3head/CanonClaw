@@ -186,6 +186,12 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
   All 5 returned HTTP 200 + valid `choices`. **`keys:check --kame-log` confirmed functioning** (exit 0;
   shows live `Chat|gpt-oss-120b ✅` Cerebras + `Util|llama-3.1-8b-instruct ✅` NVIDIA rotor lines).
   Re-run the check: `docker exec agent-zero` chat-completions probe per provider (keys stay in container).
+- **Rotator VERIFIED working (2026-06-16, from live KAME log, `--kame-log 600`):** all 4 behaviors
+  observed. Multi-key rotation — Groq `llama-3.1-8b-instant` cycled all 3 keys (`k007d1`/`k08bbb`/`k24203`),
+  Groq `llama-3.3-70b` 3 keys, SambaNova `deepseek-v3.1` 2 keys (`k180d5`→`k87bdc`). 429 failover: **36**
+  `429→next key` events. Pool-exhaustion sleeps: **28** "cooling" (sleeps instead of hammering).
+  Recovery: **14** successful `✅` calls post-rotation. 1-key pools (NVIDIA/Gemini/HF) can't rotate by
+  definition. Conclusion: RPM-aware rotation + 429 failover + adaptive backoff + pool-sick sleep all work.
 - **Consumption pattern:** assign coding→one provider, reasoning→another, utility→a third,
   big-context→Gemini — separate free limits multiply effective daily throughput. Watch `keys:check
   --kame-log` for a pool stuck cooling (= that model overloaded → switch or deepen).
