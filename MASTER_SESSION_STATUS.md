@@ -69,21 +69,21 @@ recommends the best **reasoning** model (FREE prioritized, paid clearly marked).
 - File: `scripts/check-api-keys.ts` (+ tests `tests/scripts/check-api-keys.test.ts`). No new deps (Bun `fetch`). Hexagonal: pure core unit-tested, I/O shell live-integration-tested with real keys.
 - **Modes:** default check (`--from-container` default | `--keys-file <path>` | `--env`); `--json` for agents; `--patch [--keys-file …] [--dry-run] [--restart]` adds **alive, unused** keys into `/a0/usr/.env` (additive, never prunes).
 - **`--test-key <provider>` (NEW):** probes **all** keys for a single named provider (e.g. `--test-key openrouter`). Reads from `--keys-file` if provided, otherwise falls back to the hardcoded default operator key file (`/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt`, exported as `DEFAULT_KEYS_FILE`). Per-key detailed output: label, fingerprint, alive/dead, HTTP status, latency, model count. If alive, lists free models + total available models. Supports `--json`. Example: `bun run keys:check -- --test-key cerebras --json`.
-- **Providers (verified registry, OpenAI-compatible `/v1/models` + Bearer; HF via `whoami-v2`):** Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM, SambaNova, HuggingFace.
-- **Free logic:** free-tier providers (groq/cerebras/sambanova/nvidia_nim/mistral) → all models free; OpenRouter → `:free` suffix or `pricing==0`; **HuggingFace = paid** (routes to paid providers).
+- **Providers (verified registry, OpenAI-compatible `/v1/models` + Bearer; HF via `whoami-v2`; Gemini via `x-goog-api-key`):** Groq, OpenRouter, Cerebras, Mistral, NVIDIA NIM, SambaNova, HuggingFace, Gemini.
+- **Free logic:** free-tier providers (groq/cerebras/sambanova/nvidia_nim/mistral/gemini) → all models free; OpenRouter → `:free` suffix or `pricing==0`; **HuggingFace = paid** (routes to paid providers).
 - **OpenRouter meta-routers surfaced (cost-tagged, not auto-picked):** `openrouter/auto` [PAID], `openrouter/pareto-code` [PAID, best for coding], `openrouter/fusion` [$$$ EXPENSIVE], `openrouter/free` [FREE]. `openrouter/bodybuilder` excluded (it's a request builder).
 - **Safety:** key values never printed (fingerprints only); recommendation is advisory (prints the apply one-liner; never auto-switches).
-- **Last live result:** 22/22 keys alive across 7 providers (up from 17 — +2 OpenRouter, +1 Cerebras, +2 other); recommended `mistral/magistral-small-latest [FREE]`.
+- **Last live result:** 23/23 keys alive across 8 providers (up from 22 — added Gemini); recommended `mistral/magistral-small-latest [FREE]`.
 - **Bugfix (this session):** added missing `import { readFileSync } from "node:fs"` — was used but never imported (latent bug in `--keys-file` path).
 
 ### Provider endpoints (for reference)
-groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models` (+ `/api/v1/key`) · cerebras `api.cerebras.ai/v1/models` · mistral `api.mistral.ai/v1/models` · nvidia_nim `integrate.api.nvidia.com/v1/models` · sambanova `api.sambanova.ai/v1/models` · huggingface `router.huggingface.co/v1/models` (validate `huggingface.co/api/whoami-v2`).
+groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models` (+ `/api/v1/key`) · cerebras `api.cerebras.ai/v1/models` · mistral `api.mistral.ai/v1/models` · nvidia_nim `integrate.api.nvidia.com/v1/models` · sambanova `api.sambanova.ai/v1/models` · huggingface `router.huggingface.co/v1/models` (validate `huggingface.co/api/whoami-v2`) · gemini `generativelanguage.googleapis.com/v1beta/models`.
 
 ---
 
 ## 6. Secrets & credentials — WHERE (never values)
 
-- **Operator key file:** `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (Windows). Annotated `## PROVIDER ##` + `Label: key -- used on: …`. 7 providers, 17 keys + 1 OpenWebUI (excluded). Keys marked `used on: A0` are in rotation; others are "unused/available".
+- **Operator key file:** `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (Windows). Annotated `## PROVIDER ##` + `Label: key -- used on: …`. 8 providers, 23 keys + 1 OpenWebUI (excluded). Keys marked `used on: A0` are in rotation; others are "unused/available".
 - **Agent Zero rotation pool:** `/a0/usr/.env` inside the `agent-zero` container (`API_KEY_<SERVICE>`).
 - **MCP token:** `~/.claude.json` → `mcpServers.agent-zero` (derives from `justin123/justin123` dummy creds).
 - **Never** commit any of the above to git.
