@@ -95,6 +95,21 @@ describe("check-api-keys pure core", () => {
     expect(fn(live, free)).toMatchObject({ model: "deepseek/deepseek-r1:free" });
   });
 
+  test("isConfirmedDead is true only for repeated auth failures (401/403), never transient", async () => {
+    const { isConfirmedDead } = await load();
+    const fn = isConfirmedDead ?? (() => false);
+    // two consecutive auth failures → genuinely dead key
+    expect(fn([{ alive: false, status: 401 }, { alive: false, status: 403 }])).toBe(true);
+    // ANY transient signal (429 rate-limit, 5xx, timeout=0) → NOT dead, never pruned
+    expect(fn([{ alive: false, status: 401 }, { alive: false, status: 429 }])).toBe(false);
+    expect(fn([{ alive: false, status: 500 }, { alive: false, status: 503 }])).toBe(false);
+    expect(fn([{ alive: false, status: 0 }, { alive: false, status: 0 }])).toBe(false);
+    // alive on either probe → keep
+    expect(fn([{ alive: true, status: 200 }, { alive: false, status: 401 }])).toBe(false);
+    // a single probe is never enough to confirm
+    expect(fn([{ alive: false, status: 401 }])).toBe(false);
+  });
+
   test("fingerprint reveals only a short prefix + last 4, never the secret body", async () => {
     const { fingerprint } = await load();
     const fn = fingerprint ?? (() => "");
@@ -145,6 +160,17 @@ describe("check-api-keys pure core", () => {
     const out = fn("API_KEY_GOOGLE=g1\n", { gemini: ["g1", "g2"] });
     expect(out).toMatch(/API_KEY_GOOGLE=g1,g2/); // merged into the slot KAME reads
     expect(out).not.toMatch(/API_KEY_GEMINI=/); // never the wrong slot
+  });
+
+  test("pruneKeysFromEnv removes only named keys from the A0 service slot, keeping the rest", async () => {
+    const { pruneKeysFromEnv } = await load();
+    const fn = pruneKeysFromEnv ?? ((e: string) => e);
+    const env = "ROOT=x\nAPI_KEY_GOOGLE=g1,g2,g3\nAPI_KEY_GROQ=k1\n";
+    const out = fn(env, { gemini: ["g2"] }); // provider id → API_KEY_GOOGLE slot
+    expect(out).toContain("ROOT=x"); // untouched line preserved
+    expect(out).toContain("API_KEY_GROQ=k1"); // untouched slot preserved
+    expect(out).toMatch(/API_KEY_GOOGLE=g1,g3/); // only g2 removed
+    expect(out).not.toMatch(/g2/);
   });
 
   test("remapContainerKeys turns A0 service names into provider ids (google→gemini)", async () => {
@@ -275,6 +301,18 @@ describe("check-api-keys CLI (live)", () => {
     expect(j.available_models.length).toBeGreaterThan(0);
     // no raw key bodies in output
     expect(r.stdout).not.toMatch(/gsk_[A-Za-z0-9]{20,}/);
+  });
+
+  test("--prune-dead --dry-run keeps all-alive pools intact and writes nothing", () => {
+    const r = spawnSync(
+      "bun",
+      ["run", "scripts/check-api-keys.ts", "--prune-dead", "--dry-run"],
+      { encoding: "utf-8", timeout: 120000 },
+    );
+    expect(r.status).toBe(0);
+    const out = r.stdout + r.stderr;
+    expect(out).toMatch(/prune/i); // ran the prune path, not the health table
+    expect(out).toMatch(/nothing|\(nothing\)/i); // every pool key is alive → nothing removed
   });
 
   test("--kame-log tails KAME container log lines, not the health table", () => {

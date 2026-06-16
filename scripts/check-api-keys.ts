@@ -241,6 +241,45 @@ export function mergeKeysIntoEnv(
   return merged.join("\n");
 }
 
+/**
+ * Rigorous "confirmed dead" predicate for --prune-dead. A key is dead ONLY if
+ * EVERY probe (≥2 required) is an auth failure (401/403). Any transient signal —
+ * 429 rate-limit, 5xx server error, timeout/network (status 0), or a single live
+ * probe — means keep it. KAME already cools down transiently-failing keys.
+ */
+export function isConfirmedDead(probes: Array<{ alive: boolean; status: number }>): boolean {
+  if (probes.length < 2) return false;
+  return probes.every((p) => !p.alive && (p.status === 401 || p.status === 403));
+}
+
+/**
+ * Remove specific keys from a dotenv's API_KEY_<SERVICE> comma lists (the inverse
+ * of mergeKeysIntoEnv). deadByProvider is keyed by our provider id; the slot is
+ * resolved via providerIdToA0Service. Non-target lines are preserved verbatim.
+ */
+export function pruneKeysFromEnv(
+  envText: string,
+  deadByProvider: Record<string, string[]>,
+): string {
+  const targets = new Map<string, Set<string>>(); // ENVVAR -> dead keys
+  for (const [provider, keys] of Object.entries(deadByProvider)) {
+    targets.set(`API_KEY_${providerIdToA0Service(provider).toUpperCase()}`, new Set(keys));
+  }
+  return envText
+    .split(/\r?\n/)
+    .map((line) => {
+      const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+      if (!m || !targets.has(m[1])) return line;
+      const dead = targets.get(m[1])!;
+      const kept = m[2]
+        .split(",")
+        .map((k) => k.trim())
+        .filter((k) => k && !dead.has(k));
+      return `${m[1]}=${kept.join(",")}`;
+    })
+    .join("\n");
+}
+
 /** Redacted key id for logs: short prefix + last 4. Short keys are fully masked. */
 export function fingerprint(key: string): string {
   if (key.length <= 8) return "****";
@@ -558,6 +597,39 @@ async function main(): Promise<number> {
         console.error("agent-zero restarted to reload .env");
       } else {
         console.error("(restart agent-zero to load the new keys, or pass --restart)");
+      }
+    }
+    return 0;
+  }
+
+  // --- PRUNE-DEAD mode: remove ONLY confirmed-dead (repeated auth-fail) keys ---
+  if (args["prune-dead"]) {
+    const containerKeys = remapContainerKeys(parseProviderKeys(envTextToRecord(readContainerEnv())));
+    const deadByProvider: Record<string, string[]> = {};
+    for (const [provider, keys] of Object.entries(containerKeys)) {
+      const spec = PROVIDERS.find((p) => p.id === provider);
+      if (!spec) continue;
+      for (const key of keys) {
+        const p1 = await probeKey(spec, key);
+        // alive, or any non-auth failure (429/5xx/timeout) → keep; only auth-fail is suspect
+        if (p1.alive || (p1.status !== 401 && p1.status !== 403)) continue;
+        const p2 = await probeKey(spec, key); // second probe required to confirm
+        if (isConfirmedDead([p1, p2])) {
+          (deadByProvider[provider] ??= []).push(key);
+          console.error(`  ${provider.padEnd(11)} ${fingerprint(key)} confirmed dead (${p1.status}/${p2.status})`);
+        }
+      }
+    }
+    const deadCount = Object.values(deadByProvider).reduce((n, k) => n + k.length, 0);
+    const summary = Object.entries(deadByProvider).map(([p, k]) => `${p}-${k.length}`).join(", ") || "(nothing)";
+    if (args["dry-run"]) {
+      console.error(`[dry-run] prune-dead would remove: ${summary}`);
+    } else {
+      if (deadCount) writeContainerEnv(pruneKeysFromEnv(readContainerEnv(), deadByProvider));
+      console.error(`prune-dead removed: ${summary}`);
+      if (args.restart && deadCount) {
+        spawnSync("docker", ["restart", "agent-zero"], { encoding: "utf-8" });
+        console.error("agent-zero restarted");
       }
     }
     return 0;
