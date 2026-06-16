@@ -73,7 +73,7 @@ recommends the best **reasoning** model (FREE prioritized, paid clearly marked).
 - **Free logic:** free-tier providers (groq/cerebras/sambanova/nvidia_nim/mistral/gemini) → all models free; OpenRouter → `:free` suffix or `pricing==0`; **HuggingFace = paid** (routes to paid providers).
 - **OpenRouter meta-routers surfaced (cost-tagged, not auto-picked):** `openrouter/auto` [PAID], `openrouter/pareto-code` [PAID, best for coding], `openrouter/fusion` [$$$ EXPENSIVE], `openrouter/free` [FREE]. `openrouter/bodybuilder` excluded (it's a request builder).
 - **Safety:** key values never printed (fingerprints only); recommendation is advisory (prints the apply one-liner; never auto-switches).
-- **Last live result:** 23/23 keys alive across 8 providers (up from 22 — added Gemini); recommended `mistral/magistral-small-latest [FREE]`.
+- **Last live result:** 25/25 keys alive across 8 providers (up from 23 — added Gemini key); recommended `mistral/magistral-small-latest [FREE]`.
 - **Bugfix (this session):** added missing `import { readFileSync } from "node:fs"` — was used but never imported (latent bug in `--keys-file` path).
 
 ### Provider endpoints (for reference)
@@ -83,7 +83,7 @@ groq `api.groq.com/openai/v1/models` · openrouter `openrouter.ai/api/v1/models`
 
 ## 6. Secrets & credentials — WHERE (never values)
 
-- **Operator key file:** `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (Windows). Annotated `## PROVIDER ##` + `Label: key -- used on: …`. 8 providers, 23 keys + 1 OpenWebUI (excluded). Keys marked `used on: A0` are in rotation; others are "unused/available".
+- **Operator key file:** `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (Windows). Annotated `## PROVIDER ##` + `Label: key -- used on: …`. 8 providers, 25 keys + 1 OpenWebUI (excluded). Keys marked `used on: A0` are in rotation; others are "unused/available".
 - **Agent Zero rotation pool:** `/a0/usr/.env` inside the `agent-zero` container (`API_KEY_<SERVICE>`).
 - **MCP token:** `~/.claude.json` → `mcpServers.agent-zero` (derives from `justin123/justin123` dummy creds).
 - **Never** commit any of the above to git.
@@ -157,7 +157,7 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
 
 ## 11. Daily Token Quota Analysis
 
-Based on the 24 keys across 8 providers, here is the breakdown of the daily token capacities you can utilize. Because the keys map to separate email addresses (accounts/organizations), limits are calculated **per-key** rather than being pooled under a single account.
+Based on the 25 keys across 8 providers, here is the breakdown of the daily token capacities you can utilize. Because the keys map to separate email addresses (accounts/organizations), limits are calculated **per-key** rather than being pooled under a single account.
 
 ### Quota Breakdown by Provider
 
@@ -170,12 +170,12 @@ Based on the 24 keys across 8 providers, here is the breakdown of the daily toke
 | **NVIDIA NIM** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Transitioned away from credit balance to 40 RPM + daily request volume limits. |
 | **SambaNova** | 4 | • 200,000 tokens/day (TPD) | **800,000 tokens/day** | Free tier hard TPD limit. Upgrades to 20M TPD with billing method. |
 | **HuggingFace** | 1 | • ~1,000 reqs/day | **~1,000 reqs/day**<br>(~4M tokens) | Serverless Inference API is request-volume limited (~50-100 reqs/hr). |
-| **Gemini** | 1 | • 1,500 RPD / 1M TPM | **~75,000,000 tokens/day** | 1M TPM free tier limit. **Note:** Use `gemini-2.5-flash` (older `gemini-2.0-flash` is quota-capped at 0 on this key). |
+| **Gemini** | 2 | • 1,500 RPD / 1M TPM | **~150,000,000 tokens/day** | 1M TPM free tier limit. **Note:** Use `gemini-2.5-flash` (older `gemini-2.0-flash` is quota-capped at 0 on these keys). |
 
 ### Summary Totals
 
-* **Standard / Conservative Daily Capacity:** **~102.3 Million tokens / day**
-  *(Assumes large models on Groq, unfunded OpenRouter accounts, and Gemini used at standard high-context capacity).*
-* **Maximum / High-Throughput Daily Capacity:** **~360.6+ Million tokens / day**
+* **Standard / Conservative Daily Capacity:** **~177.3 Million tokens / day**
+  *(Assumes large models on Groq, unfunded OpenRouter accounts, and Gemini keys used at standard high-context capacity).*
+* **Maximum / High-Throughput Daily Capacity:** **~460.6+ Million tokens / day**
   *(Assumes small models on Groq, funded OpenRouter accounts, and high-frequency requests on Mistral/HuggingFace).*
 
