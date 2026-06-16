@@ -257,11 +257,12 @@ describe("check-api-keys CLI (live)", () => {
   });
 
   test("reports the active model pool + per-key served models (--deep)", () => {
-    // active-model awareness: chat model + its KAME pool depth (groq in this env)
+    // active-model awareness: chat surfaced as provider:name + pool depth (assert
+    // structure, not a specific provider — the active model is operator-chosen)
     expect(J.active).toBeDefined();
-    expect(J.active.chat.model).toContain("groq:");
+    expect(J.active.chat.model).toMatch(/^[a-z0-9_]+:.+/);
     expect(J.active.chat.pool).toMatch(/\d+\/\d+/);
-    // deep: each groq key carries its own served-models list (per-key verification)
+    // deep: groq keys (always present in the pool) each carry their served-models list
     expect(J.providers.groq.keys[0].models_list.length).toBeGreaterThan(0);
   });
 
