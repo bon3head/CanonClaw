@@ -192,6 +192,21 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
   `429→next key` events. Pool-exhaustion sleeps: **28** "cooling" (sleeps instead of hammering).
   Recovery: **14** successful `✅` calls post-rotation. 1-key pools (NVIDIA/Gemini/HF) can't rotate by
   definition. Conclusion: RPM-aware rotation + 429 failover + adaptive backoff + pool-sick sleep all work.
+- **Proving a key works — evidence ladder (weakest→irrefutable):** (1) format/prefix match → proves
+  nothing; (2) auth 200 on `GET /v1/models` (`keys:check` `probeKey`) → key AUTHENTICATES only, NOT that
+  it can generate — passes even at zero completion quota (the `gemini-2.0-flash limit:0` case); (3) real
+  generation: `POST /chat/completions` → HTTP 200 + well-formed body with non-empty
+  `choices[].message.content`/`finish_reason` and NO error JSON ← **the bar**; (4) in-situ via the real
+  consumer: KAME picks the key by fingerprint and the turn succeeds (`[KAME] Chat|<model> ✅ <fp>`);
+  (5) **irrefutable = isolation + real work + valid output + per-key fingerprint attribution + ≥2 repeats**.
+  False positives defeated only at L3+: 200-on-`/models` with no gen quota, cached model lists, model 404,
+  or 200 wrapping an error body. This session reached L4 for all 5 active models (see the live-generation
+  + rotator records above; `keys:check probeKey`=L2, `--deep`=L2 per-key, the generation test=L3, KAME
+  `✅ <fp>` logs=L4–5).
+- **Relevant docs:** `MASTER_SESSION_STATUS.md` §10 (this block + model-confirmation + rotator + live
+  config) · `deploy/agent-zero/_custom_providers/STATUS.md` (Phase-5 + Cerebras/NVIDIA live-gen proof) ·
+  `AGENTS.md` (keys:check runbook) · `scripts/check-api-keys.ts` (`probeKey`/`fetchModels`/`--deep`) ·
+  `tests/scripts/check-api-keys.test.ts` (no-key-leak + live tests).
 - **Consumption pattern:** assign coding→one provider, reasoning→another, utility→a third,
   big-context→Gemini — separate free limits multiply effective daily throughput. Watch `keys:check
   --kame-log` for a pool stuck cooling (= that model overloaded → switch or deepen).
