@@ -29,21 +29,40 @@ Two unresolved hypotheses (not isolated — required interrupting the live insta
    was **429-saturated** (KAME logs showed all 3 keys cooling, sleeping 20→40s). If A0 makes a chat
    call at boot, KAME's sleep would stall `run_ui` exactly as observed — making the plugin innocent.
 
-## Completion steps (do when ready)
-1. Give the chat pool quota headroom: either wait for Groq to recover, or temporarily set the active
-   chat model to a fresh pool (e.g. `google/gemini-2.5-flash`, now in rotation) via
-   `POST /api/plugins/_model_config/model_config_set` or by editing `_model_config/config.json`.
-2. Deploy the plugin — modeled on `_oauth`'s **full** structure, OR scaffolded by A0's own
-   `a0-create-plugin` skill (run it when A0 is NOT throttled):
-   ```bash
-   docker exec agent-zero sh -c 'mkdir -p /a0/usr/plugins/_custom_providers/conf'
-   docker cp plugin.yaml agent-zero:/a0/usr/plugins/_custom_providers/plugin.yaml
-   docker cp conf/model_providers.yaml agent-zero:/a0/usr/plugins/_custom_providers/conf/model_providers.yaml
-   docker restart agent-zero
-   ```
-3. Verify boot reaches `Uvicorn running on http://0.0.0.0:80` and HTTP 200 within ~60s. If it hangs,
-   remove the plugin and restart (it recovers), and the cause is the plugin structure (hypothesis 1).
-4. Verify providers: `get_providers("chat")` includes `cerebras` + `nvidia_nim`.
-5. Smoke-test rotation: set the **utility** model to `cerebras/<model>` then `nvidia_nim/<model>`,
-   trigger a turn (MCP `send_message`), and watch `bun run keys:check --kame-log 80` for
-   `[KAME] ...cerebras...` / `...nvidia_nim...` rotation lines. Restore the model config afterward.
+## Refined execution plan (de-risked)
+
+The active **chat model is now `sambanova/DeepSeek-V3.1`** (not the 429-prone Groq), which removes the
+boot-time Groq-429 confound. This lets us cleanly decide between the two hypotheses with one controlled
+restart, and bounds the risk with an auto-revert (A0 ends healthy either way).
+
+**Step 0 — pre-flight (no restart):** confirm `keys:check --from-container` shows chat = `sambanova:...`;
+back up `/a0/usr/plugins/_model_config/config.json` and note `/a0/usr/.env` pool counts.
+
+**Step 1 — boot-hang isolation test (the decisive step):** deploy the minimal conf-only plugin and
+restart, with a safety harness — poll HTTP for ≤90s; if not ready, auto-remove the plugin and restart
+to recover.
+```bash
+docker exec agent-zero sh -c 'mkdir -p /a0/usr/plugins/_custom_providers/conf'
+docker cp plugin.yaml             agent-zero:/a0/usr/plugins/_custom_providers/plugin.yaml
+docker cp conf/model_providers.yaml agent-zero:/a0/usr/plugins/_custom_providers/conf/model_providers.yaml
+docker restart agent-zero   # then poll :5080 for HTTP 200; on failure rm -rf the plugin + restart
+```
+- **Boots clean (HTTP 200 + `Uvicorn running on :80`)** → the minimal plugin is fine; the earlier hang
+  was boot-time Groq-429 (hypothesis 2). Go to Step 3.
+- **Hangs again** → plugin-structure is the cause (hypothesis 1). Auto-revert, go to Step 2.
+
+**Step 2 — full-structure plugin (only if Step 1 hangs):** scaffold via A0's own `a0-create-plugin`
+skill (A0 chat is on SambaNova now, so the skill task won't stall on Groq-429), OR copy `_oauth`'s full
+layout (`api/`, `extensions/`, `helpers/`, `default_config.yaml`) and bisect which file is required.
+Redeploy + restart with the same safety harness.
+
+**Step 3 — verify registration:**
+`/opt/venv-a0/bin/python -c "from helpers import providers as p; ids=[x['value'] for x in p.get_providers('chat')]; print('cerebras' in ids, 'nvidia_nim' in ids)"` → both `True`.
+
+**Step 4 — smoke-test KAME rotation:** point the **utility** model at `cerebras/gpt-oss-120b` (edit
+`_model_config/config.json` — resolves at call time, no restart), trigger a turn, and watch
+`bun run keys:check --kame-log 80` for `[KAME] Util|gpt-oss-120b ✅ k...` rotating the 5-key Cerebras
+pool. Repeat for `nvidia_nim/<model>`. Restore the config afterward.
+
+**Step 5 — make durable:** if it works, mark this STATUS DONE, commit, and consider switching chat to
+`cerebras/gpt-oss-120b` (5 keys, fast, ~5M tok/day) — the biggest free pool.
