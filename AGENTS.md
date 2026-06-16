@@ -56,3 +56,26 @@ from local dummy creds; treat it as a secret).
 
 Operator manual (endpoints + token; kept OUT of the repo):
 `/home/justin/output/KAME_AGENT_ZERO_INTEGRATION_MANUAL.md`.
+
+### `keys:check` — provider key/model health (for rotation)
+
+`bun run keys:check` smoke-tests every API key per provider (Groq, OpenRouter,
+Cerebras, Mistral, NVIDIA NIM, SambaNova, HuggingFace), lists available + free
+models, and recommends the best **reasoning** model — **FREE prioritized, paid
+clearly marked**. Recommendation is advisory (never auto-switches the model).
+
+```bash
+bun run keys:check                 # default: read live keys from the A0 container .env (table)
+bun run keys:check --json          # machine-readable, for agents (parse summary/recommendation)
+bun run keys:check --env           # use API_KEY_* from the shell env instead
+bun run keys:check --keys-file <p> # check the operator key file
+# hot-swap: add only ALIVE, UNUSED keys into the A0 rotation (additive, never prunes)
+bun run keys:check --patch --keys-file <p> --dry-run     # preview
+bun run keys:check --patch --keys-file <p> --restart     # apply + reload A0
+```
+
+Free logic: free-tier providers list all models; OpenRouter shows every `:free`
+model (+ the `openrouter/free` auto-router); HuggingFace is treated as paid.
+OpenRouter meta-routers surfaced with cost tags: `openrouter/auto`/`pareto-code`
+[PAID], `openrouter/fusion` [$$$], `openrouter/free` [FREE]. Key values are never
+printed (fingerprints only). Source: `scripts/check-api-keys.ts`.

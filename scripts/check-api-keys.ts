@@ -410,28 +410,49 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  // human-readable
-  console.log(`\nAPI key health — ${report.checked_at}`);
-  for (const [id, p] of Object.entries<any>(report.providers)) {
-    const ks = p.keys.map((k: any) => `${k.fp}:${k.alive ? "✓" + (k.models ? `(${k.models}m)` : "") : "✗" + k.status}`).join("  ");
-    console.log(`  ${p.label.padEnd(12)} ${p.alive}/${p.total} alive   ${ks}`);
-    if (p.free_models.length) console.log(`       free: ${p.free_models.slice(0, 6).join(", ")}${p.free_models.length > 6 ? ` …(+${p.free_models.length - 6})` : ""}`);
+  // ---- human-readable table ----
+  const pad = (s: any, n: number) => String(s).padEnd(n);
+  console.log(`\n  API KEY HEALTH — ${report.checked_at}`);
+  console.log(`  ${"─".repeat(64)}`);
+  console.log(`  ${pad("PROVIDER", 13)}${pad("KEYS", 7)}${pad("MODELS", 8)}${pad("FREE", 6)}STATUS`);
+  console.log(`  ${"─".repeat(64)}`);
+  for (const [, p] of Object.entries<any>(report.providers)) {
+    const dead = p.keys.filter((k: any) => !k.alive).map((k: any) => `${k.fp}(${k.status})`);
+    const status = dead.length ? `✗ dead: ${dead.join(", ")}` : "✓ all alive";
+    console.log(
+      `  ${pad(p.label, 13)}${pad(`${p.alive}/${p.total}`, 7)}${pad(p.available.length || "-", 8)}${pad(p.free_models.length || "-", 6)}${status}`,
+    );
   }
-  console.log(`\n  Summary: ${report.summary.alive}/${report.summary.total_keys} keys alive across ${report.summary.providers_up} provider(s).`);
+  console.log(`  ${"─".repeat(64)}`);
+  console.log(
+    `  ${pad("TOTAL", 13)}${pad(`${report.summary.alive}/${report.summary.total_keys}`, 7)}${pad("", 8)}${pad("", 6)}${report.summary.providers_up} provider(s) up`,
+  );
+
+  // free models — ALL for OpenRouter (the curated :free set); capped for others
+  console.log(`\n  FREE MODELS (no cost — rate-limited):`);
+  for (const [id, p] of Object.entries<any>(report.providers)) {
+    if (!p.free_models.length) continue;
+    const showAll = id === "openrouter";
+    const list = showAll ? p.free_models : p.free_models.slice(0, 10);
+    const extra = !showAll && p.free_models.length > 10 ? ` …(+${p.free_models.length - 10} more)` : "";
+    console.log(`    ${pad(p.label + ":", 12)} ${list.join(", ")}${extra}`);
+  }
+
   if (report.recommendation) {
     const rec = report.recommendation;
-    console.log(`  Recommended reasoning model: ${rec.provider} / ${rec.model}  [${rec.free ? "FREE" : "PAID 💲"}]`);
-    console.log(`  # to apply (NOT auto-applied): chat_model.provider="${rec.provider}", name="${rec.model}" in /a0/usr/plugins/_model_config/config.json`);
+    console.log(`\n  ★ RECOMMENDED (reasoning, free-first): ${rec.provider} / ${rec.model}  [${rec.free ? "FREE" : "PAID 💲"}]`);
+    console.log(`    apply manually: provider="${rec.provider}", name="${rec.model}"  →  /a0/usr/plugins/_model_config/config.json`);
   } else {
-    console.log("  No live models found — provide/patch a working key.");
+    console.log("\n  No live models found — provide/patch a working key.");
   }
   if (report.openrouter_routers.length) {
-    console.log("  OpenRouter meta-routers (alive — not auto-picked):");
+    console.log(`\n  OPENROUTER META-ROUTERS (not auto-picked):`);
     for (const rt of report.openrouter_routers) {
-      const tag = /free/i.test(rt.cost) ? "FREE" : rt.cost.includes("EXPENSIVE") ? "$$$ EXPENSIVE" : "PAID 💲";
-      console.log(`    ${rt.slug.padEnd(24)} [${tag}]  ${rt.purpose}`);
+      const tag = /free/i.test(rt.cost) ? "FREE" : rt.cost.includes("EXPENSIVE") ? "$$$" : "PAID 💲";
+      console.log(`    ${pad(rt.slug, 24)}${pad(`[${tag}]`, 9)}${rt.purpose}`);
     }
   }
+  console.log("");
   return totalAlive > 0 ? 0 : 1;
 }
 
