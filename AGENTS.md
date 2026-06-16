@@ -57,25 +57,46 @@ from local dummy creds; treat it as a secret).
 Operator manual (endpoints + token; kept OUT of the repo):
 `/home/justin/output/KAME_AGENT_ZERO_INTEGRATION_MANUAL.md`.
 
-### `keys:check` — provider key/model health (for rotation)
+### `keys:check` — KAME's key/model introspection extension
 
-`bun run keys:check` smoke-tests every API key per provider (Groq, OpenRouter,
-Cerebras, Mistral, NVIDIA NIM, SambaNova, HuggingFace), lists available + free
-models, and recommends the best **reasoning** model — **FREE prioritized, paid
-clearly marked**. Recommendation is advisory (never auto-switches the model).
+**KAME** (the `api_rotation_by_kame` plugin in Agent Zero) is the *runtime rotor*:
+it reads keys from `API_KEY_<PROVIDER>` in `/a0/usr/.env` (comma-separated),
+rotates per call with RPM-aware health tracking scoped by `provider:model`, cools
+down 429'd keys, and logs every rotation. **`keys:check` does not rotate** — it is
+the *introspection/diagnostic* layer over KAME (for devs and the orchestrator) plus
+the **operator-triggered** way to wire newly-provided keys into KAME's pools.
+
+`bun run keys:check` smoke-tests every key per provider (Groq, OpenRouter, Cerebras,
+Mistral, NVIDIA NIM, SambaNova, HuggingFace, **Gemini**), lists available + free
+models, names the **active** model and its pool depth, and recommends the best model
+— **FREE prioritized, paid clearly marked**. Recommendation is advisory (never
+auto-switches).
 
 ```bash
-bun run keys:check                 # default: read live keys from the A0 container .env (table)
-bun run keys:check --json          # machine-readable, for agents (parse summary/recommendation)
+bun run keys:check                 # default: read live keys from the A0 container .env (table + ACTIVE MODEL)
+bun run keys:check --json          # machine-readable for agents (summary, providers, active, recommendation)
+bun run keys:check --deep          # per-key: probe AND fetch each key's served models (catches auth-ok/0-models)
+bun run keys:check --coding        # recommend a coding model (qwen3-coder, deepseek-v3, …) instead of reasoning
+bun run keys:check --kame-log 60   # raw tail of KAME's runtime log (rotations/cooldowns) from docker logs
 bun run keys:check --env           # use API_KEY_* from the shell env instead
 bun run keys:check --keys-file <p> # check the operator key file
-# hot-swap: add only ALIVE, UNUSED keys into the A0 rotation (additive, never prunes)
-bun run keys:check --patch --keys-file <p> --dry-run     # preview
-bun run keys:check --patch --keys-file <p> --restart     # apply + reload A0
+bun run keys:check --test-key <provider> [--json]   # probe ALL keys for one provider (Cerebras/OpenRouter/…)
+# supply (operator-triggered — agents cannot source keys you have not provided):
+bun run keys:check --patch --keys-file <p> --dry-run     # preview which ALIVE, UNUSED keys would be added
+bun run keys:check --patch --keys-file <p>               # apply (additive, deduped; KAME hot-reloads, no restart)
+bun run keys:check --prune-dead --dry-run                # show CONFIRMED-dead keys (repeated 401/403 only)
+bun run keys:check --prune-dead                          # remove them (never touches 429/5xx/timeout keys)
 ```
 
-Free logic: free-tier providers list all models; OpenRouter shows every `:free`
-model (+ the `openrouter/free` auto-router); HuggingFace is treated as paid.
-OpenRouter meta-routers surfaced with cost tags: `openrouter/auto`/`pareto-code`
-[PAID], `openrouter/fusion` [$$$], `openrouter/free` [FREE]. Key values are never
-printed (fingerprints only). Source: `scripts/check-api-keys.ts`.
+**Supply-side loop:** operator drops keys in the key file → `keys:check --deep` to
+introspect → `--patch` to wire the alive ones into the right `API_KEY_<provider>`
+slot → KAME rotates them at runtime → `--prune-dead` for hygiene when a key truly dies.
+
+**Provider↔A0 mapping:** Gemini's A0 service is `google`, so its keys live under
+`API_KEY_GOOGLE` (the script maps `gemini↔google` on both patch and read). Cerebras
+and NVIDIA NIM are registered as custom A0 providers (`API_KEY_CEREBRAS` /
+`API_KEY_NVIDIA_NIM`). Free logic: free-tier providers list all models; OpenRouter
+shows every `:free` model (+ `openrouter/free`); HuggingFace is treated as paid.
+OpenRouter meta-routers are cost-tagged: `auto`/`pareto-code` [PAID], `fusion` [$$$],
+`free` [FREE]. Key values are never printed (fingerprints only).
+Source: `scripts/check-api-keys.ts`.

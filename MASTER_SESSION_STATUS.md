@@ -147,11 +147,22 @@ agentic** — the harness/Agent Zero self-heals its own LLM access without human
    Design TBD: per-provider signup automation, email/anti-bot handling, secure storage,
    provenance tagging in `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt`.
 
-**Known polish items in `keys:check` (HEAD `eb8fffe`):**
-- Router table alignment is off by emoji display-width (`[PAID 💲]` butts into the purpose
-  text) — `padEnd` counts code units, not columns. Cheap fix: width-aware pad or drop the emoji.
-- `--patch` not yet exercised against the live container.
-- Current recommendation: `mistral / magistral-small-latest [FREE]`.
+**KAME-integration pass (HEAD `7816d24`) — `keys:check` is now KAME's introspection extension:**
+- **Provider↔A0 mapping fix** (Phase 1, `ba17ea3`): Gemini's A0 service is `google`, so keys are
+  written to / read from `API_KEY_GOOGLE` (`gemini↔google` mapped on both patch and `--from-container`).
+  Before this the Gemini keys were invisible to the rotor.
+- **`--deep`** (Phase 2, `0cc0767`): per-key probe + served-model list (catches auth-ok/0-models).
+  **Active-model awareness**: report names the active `provider:model` (from `_model_config`) + pool depth.
+  **`--kame-log <n>`**: raw tail of KAME's runtime rotation/cooldown log lines.
+- **`--coding`** (Phase 3, `3dd1359`): coding-tuned recommendation (qwen3-coder/deepseek-v3/…), advisory.
+- **`--prune-dead`** (Phase 4, `7816d24`): removes ONLY confirmed-dead keys (repeated 401/403; never
+  429/5xx/timeout). **`--patch` now exercised live** — landed the alive Gemini key into `API_KEY_GOOGLE`
+  (pool 0→1; dead `Gemini2Goog` excluded); KAME hot-reloads, no restart.
+- **Live pool (container `/a0/usr/.env`, redacted):** groq 3, openrouter 6, mistral 3, sambanova 4,
+  cerebras 5, google 1, nvidia_nim 1, huggingface 1. Recommendation: reasoning→`mistral/magistral-small`,
+  coding→`openrouter/qwen3-coder:free`.
+- Remaining: register Cerebras + NVIDIA NIM as custom A0 providers so KAME can rotate them (Phase 5);
+  router table emoji-width alignment still cosmetic.
 
 ---
 
