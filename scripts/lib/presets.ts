@@ -50,3 +50,12 @@ export function rankPresets(
 
   return [...filtered].sort((a, b) => codingRank(a.mainModel) - codingRank(b.mainModel));
 }
+
+export function fleetOrder(rankedPresets: Preset[], n: number): Preset[] {
+  if (rankedPresets.length === 0 || n <= 0) return [];
+  const result: Preset[] = [];
+  for (let i = 0; i < n; i++) {
+    result.push(rankedPresets[i % rankedPresets.length]);
+  }
+  return result;
+}
