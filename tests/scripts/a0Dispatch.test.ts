@@ -3,7 +3,15 @@
 // agent_profile are accepted ONLY on the first message; on a continuation you send
 // context_id and must NOT resend them.
 import { test, expect } from "bun:test";
-import { buildDispatchBody, parseApiResponse } from "../../scripts/lib/a0Dispatch";
+import { buildDispatchBody, parseApiResponse, parseLogProgress } from "../../scripts/lib/a0Dispatch";
+
+test("parseLogProgress extracts log.progress from an api_log_get response", () => {
+  expect(parseLogProgress(JSON.stringify({ context_id: "c", log: { progress: 0.5, items: [] } }))).toBe(0.5);
+});
+
+test("parseLogProgress returns undefined when log.progress is absent", () => {
+  expect(parseLogProgress(JSON.stringify({ log: {} }))).toBeUndefined();
+});
 
 test("parseApiResponse returns contextId + response on success", () => {
   const r = parseApiResponse(JSON.stringify({ context_id: "c1", response: "done", error: null }));
