@@ -66,3 +66,17 @@ export function parseApiResponse(raw: string): { contextId: string; response: st
     }
     return { contextId: parsed.context_id, response: parsed.response };
 }
+
+/**
+ * Parse the `/api/api_log_get` response and extract the log progress.
+ * The raw string is JSON‑parsed and the function returns the value at
+ * `parsed.log.progress`. If either `log` or `progress` is missing, the
+ * function returns `undefined` (using optional chaining).
+ *
+ * @param raw - Raw JSON string returned from the log endpoint.
+ * @returns The progress value or `undefined` if not present.
+ */
+export function parseLogProgress(raw: string): unknown {
+    const parsed = JSON.parse(raw);
+    return parsed?.log?.progress;
+}
