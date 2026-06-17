@@ -27,3 +27,6 @@ loom.key
 .claude/tdd-guard/
 .claude/last-stop-check.timestamp
 .claude/work-status-snapshots/
+
+# Agent Zero project metadata (worktree-local; never commit upstream)
+.a0proj/
