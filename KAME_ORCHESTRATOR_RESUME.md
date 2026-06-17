@@ -24,9 +24,16 @@ mistral:canonclaw-mistral (mistral:codestral-latest)]` — 2 distinct providers.
 **Independent subagent review:** APPROVE (10/10 checks: commit order, capacity logic, 19/0 suite,
 tsc clean, no secrets in tracked code, no `.py`/KAME edits, no paid model pinned).
 
-**Remaining (optional, user/ops — NOT a code task):** expose `:8723` over the Tailscale funnel via
-`tailscale serve` (funnel currently routes to A0:5080). The HTTP service itself is proven; funnel
-routing is a deployment config requiring the user's tailnet + authorization.
+**Funnel exposure — DONE (2026-06-17).** `sudo tailscale funnel --bg 8723` on the host node →
+`https://justin-pc-gpu.tail76011c.ts.net/` proxies `127.0.0.1:8723`. Proven over the public funnel:
+`/healthz`=200, `/recommend?n=2` = `[gptoss, mistral]`, `/presets` honest. A0 also reachable over its
+own container funnel `https://ccb0e06028b3.tail76011c.ts.net` (PONG dispatched). Full topology +
+commands + the persistence caveat (the sandbox reaps the listener — Justin must run the health server
+as a systemd/nohup service for live funnel data) are in the `[[kame_orchestrator_funnel]]` memory.
+
+**Open user actions:** (1) run `a0-health-server.ts` persistently so the funnel serves live data;
+(2) rotate `NUExHoPUWIyMszC_` (in chat history); (3) optional: `tailscale serve` instead of `funnel`
+on :8723 for tailnet-only (more aligned with ASH local-first).
 
 ---
 
