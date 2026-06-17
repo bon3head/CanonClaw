@@ -48,3 +48,21 @@ export function buildDispatchBody(task: DispatchTask): Record<string, unknown> {
 
     return body;
 }
+
+// ---------------------------------------------------------------------------
+// API response parsing utility
+// ---------------------------------------------------------------------------
+/**
+ * Parse a raw JSON string from the A0 `/api/api_message` endpoint.
+ * If the parsed object contains a non‑null, non‑empty `error` field, an
+ * Error is thrown with a message that includes the error text.
+ * Otherwise the function returns an object containing the `context_id`
+ * and `response` fields.
+ */
+export function parseApiResponse(raw: string): { contextId: string; response: string } {
+    const parsed = JSON.parse(raw);
+    if (parsed.error) {
+        throw new Error(`API error: ${parsed.error}`);
+    }
+    return { contextId: parsed.context_id, response: parsed.response };
+}
