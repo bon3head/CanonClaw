@@ -2,7 +2,7 @@
 // + util pair, whose key pool KAME rotates. A preset is "live" only when its main
 // model has an alive key AND a fresh generated smoke (genProbe cache).
 import { test, expect } from "bun:test";
-import { isPresetLive, rankPresets, type Preset } from "../../scripts/lib/presets";
+import { isPresetLive, rankPresets, fleetOrder, type Preset } from "../../scripts/lib/presets";
 import type { GenProbe } from "../../scripts/lib/genProbe";
 
 function gp(at = 1000): GenProbe {
@@ -80,4 +80,11 @@ test("rankPresets drops a live model that is not in the free set", () => {
   const free = { openrouter: [] as string[] }; // auto is NOT free
   const cache: Record<string, GenProbe> = { "openrouter:openrouter/auto": gp() };
   expect(rankPresets([paid], live, free, cache, 1500, 1000)).toEqual([]);
+});
+
+test("fleetOrder spreads N jobs across the ranked presets round-robin", () => {
+  const ranked = [coderP, groqP, deadP]; // names: coder, groq, dead
+  expect(fleetOrder(ranked, 5).map((p) => p.name)).toEqual(["coder", "groq", "dead", "coder", "groq"]);
+  expect(fleetOrder([], 3)).toEqual([]);
+  expect(fleetOrder(ranked, 0)).toEqual([]);
 });
