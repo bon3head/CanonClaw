@@ -21,3 +21,14 @@ export function classifyGen(status: number): GenKind {
   if ([500, 502, 503, 504].includes(status)) return "server";
   return "dead";
 }
+
+export interface GenProbe {
+  ok: boolean;
+  kind: GenKind;
+  status: number;
+  at: number;
+}
+
+export function isFresh(probe: GenProbe | undefined, now: number, ttlMs: number): boolean {
+  return !!probe && now - probe.at < ttlMs;
+}
