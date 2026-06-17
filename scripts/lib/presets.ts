@@ -1,4 +1,5 @@
 import { isFresh, type GenProbe } from "./genProbe";
+import { CODING_PRIORITY } from "../check-api-keys";
 
 export interface Preset {
   name: string;
@@ -23,4 +24,29 @@ export function isPresetLive(
 
   const probe = genCache[`${preset.provider}:${preset.mainModel}`];
   return !!probe && isFresh(probe, now, ttlMs) && probe.kind === "generated";
+}
+
+export function rankPresets(
+  presets: Preset[],
+  liveModelsByProvider: Record<string, string[]>,
+  freeModelsByProvider: Record<string, string[]>,
+  genCache: Record<string, GenProbe>,
+  now: number,
+  ttlMs: number,
+): Preset[] {
+  const codingRank = (modelId: string): number => {
+    const lower = modelId.toLowerCase();
+    for (let i = 0; i < CODING_PRIORITY.length; i++) {
+      if (lower.includes(CODING_PRIORITY[i].toLowerCase())) return i;
+    }
+    return CODING_PRIORITY.length;
+  };
+
+  const filtered = presets.filter((preset) => {
+    if (!isPresetLive(preset, liveModelsByProvider, genCache, now, ttlMs)) return false;
+    const freeList = freeModelsByProvider[preset.provider] ?? [];
+    return freeList.includes(preset.mainModel);
+  });
+
+  return [...filtered].sort((a, b) => codingRank(a.mainModel) - codingRank(b.mainModel));
 }
