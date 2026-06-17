@@ -80,3 +80,11 @@ export function parseLogProgress(raw: string): unknown {
     const parsed = JSON.parse(raw);
     return parsed?.log?.progress;
 }
+
+/**
+ * Build the continuation message sent back to A0 when the host gate still fails.
+ * Contains the failure output verbatim plus the minimal-change + don't-edit-test rules.
+ */
+export function nextRepairMessage(failureOutput: string): string {
+    return `The host gate is still failing. Fix EXACTLY this with a minimal change. Do not edit the test or any .facts file:\n\n${failureOutput}`;
+}
