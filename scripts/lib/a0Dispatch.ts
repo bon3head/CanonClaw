@@ -1,0 +1,50 @@
+// a0Dispatch.ts – minimal implementation for a0Dispatch.test.ts
+
+/**
+ * DispatchTask defines the payload sent to the A0 /api/api_message endpoint.
+ *
+ * @property {string} message        – the chat message to send.
+ * @property {string?} contextId    – if present, this is a continuation and we include only ``context_id``.
+ * @property {string?} projectName – included only on the first message (when ``contextId`` is absent).
+ * @property {string?} agentProfile – included only on the first message.
+ * @property {number?} lifetimeHours – defaults to 24 if omitted.
+ */
+export interface DispatchTask {
+    message: string;
+    contextId?: string;
+    projectName?: string;
+    agentProfile?: string;
+    lifetimeHours?: number;
+}
+
+/**
+ * Builds the JSON body expected by the A0 ``/api/api_message`` endpoint.
+ *
+ * - ``message`` and ``lifetime_hours`` are always present.
+ * - When ``contextId`` is provided, we include ``context_id`` and omit
+ *   ``project_name`` / ``agent_profile``.
+ * - Otherwise we include ``project_name`` (if given) and ``agent_profile``
+ *   (if given).
+ *
+ * @param {DispatchTask} task - The dispatch task specification.
+ * @returns {Record<string, unknown>} The payload object.
+ */
+export function buildDispatchBody(task: DispatchTask): Record<string, unknown> {
+    const body: Record<string, unknown> = {
+        message: task.message,
+        lifetime_hours: task.lifetimeHours ?? 24,
+    };
+
+    if (task.contextId) {
+        body.context_id = task.contextId;
+    } else {
+        if (task.projectName !== undefined) {
+            body.project_name = task.projectName;
+        }
+        if (task.agentProfile !== undefined) {
+            body.agent_profile = task.agentProfile;
+        }
+    }
+
+    return body;
+}
