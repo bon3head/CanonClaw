@@ -1,0 +1,45 @@
+// Phase 1 bridge proof: a real helper the Phase 2 a0-dispatch driver needs.
+// buildDispatchBody encodes the A0 /api/api_message invariant that project_name +
+// agent_profile are accepted ONLY on the first message; on a continuation you send
+// context_id and must NOT resend them.
+import { test, expect } from "bun:test";
+import { buildDispatchBody } from "../../scripts/lib/a0Dispatch";
+
+test("buildDispatchBody puts project_name + agent_profile on the FIRST message", () => {
+  const body = buildDispatchBody({
+    message: "implement X",
+    projectName: "canonclaw",
+    agentProfile: "facts-tdd-implementer",
+  });
+  expect(body).toEqual({
+    message: "implement X",
+    lifetime_hours: 24,
+    project_name: "canonclaw",
+    agent_profile: "facts-tdd-implementer",
+  });
+});
+
+test("buildDispatchBody uses context_id and OMITS project_name/agent_profile on continuation", () => {
+  const body = buildDispatchBody({
+    message: "fix the failure",
+    contextId: "ctx-123",
+    projectName: "canonclaw",
+    agentProfile: "facts-tdd-implementer",
+  });
+  expect(body).toEqual({
+    message: "fix the failure",
+    lifetime_hours: 24,
+    context_id: "ctx-123",
+  });
+});
+
+test("buildDispatchBody respects a custom lifetimeHours and defaults to 24", () => {
+  expect(buildDispatchBody({ message: "hi", lifetimeHours: 6 })).toEqual({
+    message: "hi",
+    lifetime_hours: 6,
+  });
+  expect(buildDispatchBody({ message: "hi" })).toEqual({
+    message: "hi",
+    lifetime_hours: 24,
+  });
+});
