@@ -3,7 +3,18 @@
 // agent_profile are accepted ONLY on the first message; on a continuation you send
 // context_id and must NOT resend them.
 import { test, expect } from "bun:test";
-import { buildDispatchBody } from "../../scripts/lib/a0Dispatch";
+import { buildDispatchBody, parseApiResponse } from "../../scripts/lib/a0Dispatch";
+
+test("parseApiResponse returns contextId + response on success", () => {
+  const r = parseApiResponse(JSON.stringify({ context_id: "c1", response: "done", error: null }));
+  expect(r).toEqual({ contextId: "c1", response: "done" });
+});
+
+test("parseApiResponse throws including the error text when error is present", () => {
+  expect(() =>
+    parseApiResponse(JSON.stringify({ context_id: "c1", response: null, error: "boom" })),
+  ).toThrow("boom");
+});
 
 test("buildDispatchBody puts project_name + agent_profile on the FIRST message", () => {
   const body = buildDispatchBody({
