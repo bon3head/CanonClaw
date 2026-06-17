@@ -43,3 +43,10 @@ test("runDispatch: never passes → gives up after maxRepairs, passed=false", as
   expect(r.passed).toBe(false);
   expect(r.repairs).toBe(2);
 });
+
+test("runDispatch: clamps an absurd maxRepairs to the [0,5] ceiling (clampMaxRepairs wired in)", async () => {
+  const { deps } = harness([{ ok: false, output: "FAIL" }]);
+  const r = await runDispatch({ message: "impl X", projectName: "canonclaw" }, { ...deps, maxRepairs: 99 });
+  expect(r.passed).toBe(false);
+  expect(r.repairs).toBe(5);
+});
