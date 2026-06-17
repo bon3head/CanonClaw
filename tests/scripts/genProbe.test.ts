@@ -2,7 +2,7 @@
 // generates (not just authenticates). This first task is pure (no network): the
 // minimal request-body builder + the HTTP-status → generation-kind classifier.
 import { test, expect } from "bun:test";
-import { buildGenBody, classifyGen } from "../../scripts/lib/genProbe";
+import { buildGenBody, classifyGen, isFresh, type GenProbe } from "../../scripts/lib/genProbe";
 
 test("buildGenBody asks for a single token on the given model", () => {
   const b = buildGenBody("openai/gpt-oss-120b:free");
@@ -20,4 +20,11 @@ test("classifyGen maps HTTP status to a generation kind", () => {
   expect(classifyGen(503)).toBe("server");
   expect(classifyGen(500)).toBe("server");
   expect(classifyGen(418)).toBe("dead");
+});
+
+test("isFresh respects the TTL window using an injected clock", () => {
+  const p: GenProbe = { ok: true, kind: "generated", status: 200, at: 1_000 };
+  expect(isFresh(p, 1_500, 1_000)).toBe(true); // 500ms old, ttl 1000ms → fresh
+  expect(isFresh(p, 2_500, 1_000)).toBe(false); // 1500ms old → stale
+  expect(isFresh(undefined, 0, 1_000)).toBe(false); // nothing cached
 });
