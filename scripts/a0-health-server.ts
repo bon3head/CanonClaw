@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { envTextToRecord, parseProviderKeys, remapContainerKeys } from "./check-api-keys";
-import { probeGen, isFresh, type GenProbe } from "./lib/genProbe";
+import { probeCapacity, isFresh, type GenProbe } from "./lib/genProbe";
 import { buildHealthReport } from "./lib/healthReport";
 import { fleetOrder, type Preset } from "./lib/presets";
 
 const KEYS_ENV_PATH = process.env.A0_ENV_PATH ?? "/home/justin/agent-zero/agent-zero/usr/.env";
 const PORT = Number(process.env.A0_HEALTH_PORT ?? "8723");
 const TTL_MS = Number(process.env.A0_GEN_TTL_MS ?? String(10 * 60_000));
+// A0-scale capacity probe: large input (no output-quota burn) trips per-request
+// token caps (groq 413) and stalls (sambanova timeout) that a 1-token smoke misses.
+const CAP_TOKENS = Number(process.env.A0_CAP_TOKENS ?? "15000");
+const CAP_TIMEOUT_MS = Number(process.env.A0_CAP_TIMEOUT_MS ?? "20000");
 
 const CHAT_URL: Record<string, string> = {
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
@@ -72,10 +76,11 @@ async function getReport() {
     if (!isFresh(genCache[cacheKey], now, TTL_MS)) {
       const key = keysByProvider[p.provider]?.[0];
       if (key) {
-        genCache[cacheKey] = await probeGen(
+        genCache[cacheKey] = await probeCapacity(
           { id: p.provider, chatUrl: CHAT_URL[p.provider] },
           p.mainModel,
-          key
+          key,
+          { approxTokens: CAP_TOKENS, timeoutMs: CAP_TIMEOUT_MS }
         );
       }
     }
