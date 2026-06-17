@@ -9,7 +9,10 @@ const PORT = Number(process.env.A0_HEALTH_PORT ?? "8723");
 const TTL_MS = Number(process.env.A0_GEN_TTL_MS ?? String(10 * 60_000));
 // A0-scale capacity probe: large input (no output-quota burn) trips per-request
 // token caps (groq 413) and stalls (sambanova timeout) that a 1-token smoke misses.
-const CAP_TOKENS = Number(process.env.A0_CAP_TOKENS ?? "15000");
+// 30k approximates A0's real first-turn context (~21k tok): empirically trips
+// groq's per-request 413 and outlasts sambanova's stall, while the two proven
+// free pools (gpt-oss-120b, codestral) still return 200. Honest A0-scale gate.
+const CAP_TOKENS = Number(process.env.A0_CAP_TOKENS ?? "30000");
 const CAP_TIMEOUT_MS = Number(process.env.A0_CAP_TIMEOUT_MS ?? "20000");
 
 const CHAT_URL: Record<string, string> = {
