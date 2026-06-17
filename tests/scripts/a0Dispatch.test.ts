@@ -3,7 +3,19 @@
 // agent_profile are accepted ONLY on the first message; on a continuation you send
 // context_id and must NOT resend them.
 import { test, expect } from "bun:test";
-import { buildDispatchBody, parseApiResponse, parseLogProgress } from "../../scripts/lib/a0Dispatch";
+import {
+  buildDispatchBody,
+  parseApiResponse,
+  parseLogProgress,
+  nextRepairMessage,
+} from "../../scripts/lib/a0Dispatch";
+
+test("nextRepairMessage embeds the failure output and the minimal-change + no-edit-test rules", () => {
+  const m = nextRepairMessage("FAIL tests/x.test.ts: expected 5, got 4");
+  expect(m).toContain("FAIL tests/x.test.ts: expected 5, got 4");
+  expect(m.toLowerCase()).toContain("minimal");
+  expect(m.toLowerCase()).toContain("do not edit the test");
+});
 
 test("parseLogProgress extracts log.progress from an api_log_get response", () => {
   expect(parseLogProgress(JSON.stringify({ context_id: "c", log: { progress: 0.5, items: [] } }))).toBe(0.5);
