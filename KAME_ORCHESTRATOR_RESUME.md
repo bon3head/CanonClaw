@@ -32,7 +32,7 @@ commands + the persistence caveat (the sandbox reaps the listener — Justin mus
 as a systemd/nohup service for live funnel data) are in the `[[kame_orchestrator_funnel]]` memory.
 
 **Open user actions:** (1) run `a0-health-server.ts` persistently so the funnel serves live data;
-(2) rotate `NUExHoPUWIyMszC_` (in chat history); (3) optional: `tailscale serve` instead of `funnel`
+(2) rotate the A0 `X-API-KEY` (the live value is in `~/.a0_api_key`, not here); (3) optional: `tailscale serve` instead of `funnel`
 on :8723 for tailnet-only (more aligned with ASH local-first).
 
 ---
@@ -102,7 +102,7 @@ free tiers cannot carry A0's large context (413 / timeout) — they pass the 1-t
 - **tdd-guard strict** `{"guardEnabled":true}`. No `.facts` edits. No push. Co-Authored-By: `Claude Opus 4.8`.
 
 ## USER action items (open, non-blocking)
-- **Rotate the `X-API-KEY` `NUExHoPUWIyMszC_`** — it is in chat history + the contract MD.
+- **Rotate the A0 `X-API-KEY`** — the prior value leaked to chat history + the contract MD; treat it as compromised. The live value lives only in `~/.a0_api_key` (chmod 600), never in a tracked file.
 - Optionally quit/fix Docker Desktop to restore `docker exec` (then keys:check `--from-container` + docker-logs proof work).
 - Paid tiers **NOT required** for the goal (mistral+openrouter free = 2 working pools), per the diagnosis above.
 
