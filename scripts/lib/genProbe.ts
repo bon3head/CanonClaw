@@ -32,3 +32,28 @@ export interface GenProbe {
 export function isFresh(probe: GenProbe | undefined, now: number, ttlMs: number): boolean {
   return !!probe && now - probe.at < ttlMs;
 }
+
+export async function probeGen(
+  spec: { id: string; chatUrl: string },
+  model: string,
+  key: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<GenProbe> {
+  const res = await fetchFn(spec.chatUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify(buildGenBody(model)),
+  });
+
+  const status = res.status;
+
+  return {
+    ok: status === 200,
+    kind: classifyGen(status),
+    status,
+    at: Date.now(),
+  };
+}
