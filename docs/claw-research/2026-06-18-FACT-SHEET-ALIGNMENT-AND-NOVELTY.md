@@ -46,6 +46,9 @@ Each task review (in addition to spec-compliance + code-quality) checks:
    trust an agent's self-claim? (Must validate, not trust.)
 4. **No silent upgrade:** can any code path turn a non-pass into an overall pass? (Must not.)
 5. **Evidence-carrying:** does the `LayerResult.reason`/`evidence` name *why*, auditable post-hoc?
+6. **Tool-failure-closed:** if an adapter/tool the layer depends on fails, crashes, or returns
+   unparseable output, does the layer **abstain** (`needs-human-review`) rather than `pass`? A crashed
+   or empty-output verifier must NEVER be read as "clean." (Added 2026-06-18 from the Layer-D adapter review.)
 
 ---
 
@@ -178,7 +181,21 @@ never the sole authority. Track for layer G implementation.
   beginning… avoiding errors at compile time."* tsc resolution is the unforgeable compile-time guarantee
   Layer D borrows its authority from.
 
-*(Layers E–H + adapter entries appended as each task lands.)*
+### Layer D adapter / Task 7 — tsc TypeChecker (commits `4c32b90`..`58d9d67`)  ✅ ALIGNED (review-hardened)
+- **Process win (records the anti-hallucination workflow working on ITSELF):** the task review caught a
+  real **fail-OPEN** vector in the headline layer's adapter — the tsc exit `code` was discarded, so a tsc
+  internal failure with unparseable output returned `[]`, indistinguishable from "clean / zero errors" ⇒
+  Layer D would `pass` ⇒ a hallucination could escape. Fixed fail-CLOSED: `code !== 0 && diags.length === 0`
+  ⇒ emit a `TSC_NONZERO_UNPARSED` sentinel (`missingSymbol:false`) ⇒ Layer D abstains (`needs-human-review`).
+- **Second catch:** the greedy-regex regression test was *non-guarding* (`(x86)` has no digits, so it
+  passed under the buggy lazy regex too); re-review caught it; test path changed to numeric-paren
+  (`rev (12,3)`) so it genuinely fails-under-lazy / passes-under-greedy.
+- **Alignment lesson (record in §1):** "fail-closed" must extend to **adapter/tool failure**, not just
+  domain verdicts — an unparseable/crashed verifier must abstain, never silently pass. Added to the rubric.
+- **Decline recorded:** the plan listed fixture `.txt` files; the tests use injected `fakeRun` and never
+  read them — adding dead fixtures rejected as anti-YAGNI (controller decision, no council needed).
+
+*(Layers E–H entries appended as each task lands.)*
 
 ---
 
