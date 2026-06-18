@@ -77,7 +77,7 @@ test("non-zero exit with parseable diagnostics => real diags only, NO sentinel",
 test("parses diagnostic line whose path contains parenthesised segments (greedy regex fix)", () => {
   const tc = makeTscTypeChecker((_cmd: string) => ({
     code: 2,
-    stdout: "C:\\Program Files (x86)\\src\\a.ts(7,1): error TS2304: Cannot find name 'frobnicate'.",
+    stdout: "C:\\builds\\rev (12,3)\\src\\a.ts(7,1): error TS2304: Cannot find name 'frobnicate'.",
     stderr: "",
   }));
   const diags = tc.check(files);
