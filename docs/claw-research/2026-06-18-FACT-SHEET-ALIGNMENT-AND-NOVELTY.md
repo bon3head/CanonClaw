@@ -114,6 +114,26 @@ never the sole authority. Track for layer G implementation.
 
 ---
 
+## §6 — Architecture decisions (Perplexity-council + Gentleman-book arbitrated)
+
+Decisions I make agentically at pivotal review points are arbitrated by a 3-call Perplexity
+"council" + a Gentleman-book architecture basis (so the build continues without pausing the user).
+
+### ADR-1 (2026-06-18) — Adapter port async vs sync
+**Decision:** the uniform async boundary is `LayerVerifier.verify()` (already `Promise`-returning) —
+the port the pipeline composes. **Leaf deterministic adapters stay SYNCHRONOUS** (`fs.exists`,
+`cmd.run`, `TypeChecker.check`), matching the true nature of the operation (`existsSync`/`spawnSync`)
+and the fail-fast, short-circuit, cheap-deterministic-first execution model of a sequential CLI
+gate. The future LLM/network adapter (layers E/F/G) is async and `await`ed *inside* its `verify()` —
+no contract change, because `verify()` is already async.
+**Council:** call-1 (uniform async) + call-2 (domain-driven uniform port) are satisfied *at the
+`verify()` boundary*; call-3 (sync deterministic + YAGNI for a verification gate) governs the leaves.
+**Book:** *"Ports define WHAT, not HOW; adapters translate"* + *"Define what 'too long' is and fail
+fast."* **Effect:** resolves the Task-1 reviewer's sync-`TypeChecker` forward-compat note as
+**no-change-by-design**; Task-1 findings reduce to one test-coverage add (required-fail+optional-fail).
+
+---
+
 ## §5 — Research-recording discipline (the rule this doc enforces)
 
 For **every** layer built: (a) ground it with a Gentleman-book consult + ≥1 Perplexity pass on the
