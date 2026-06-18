@@ -23,13 +23,16 @@ test("a missing-symbol diagnostic => fail naming the symbol (hallucinated identi
   );
   expect(r.verdict).toBe("fail");
   expect(r.reason).toMatch(/frobnicate/);
+  expect(r.evidence).toMatch(/frobnicate/);
 });
 
-test("a non-missing-symbol diagnostic => needs-human-review", async () => {
+test("a non-missing-symbol diagnostic => needs-human-review with evidence", async () => {
   const r = await symbolVerifyLayer.verify(
     fact,
     diff,
     ctxDiags([{ file: "src/a.ts", line: 3, code: "TS2322", message: "Type mismatch.", missingSymbol: false }]),
   );
   expect(r.verdict).toBe("needs-human-review");
+  expect(r.evidence).toBeDefined();
+  expect(r.evidence).toMatch(/Type mismatch/);
 });

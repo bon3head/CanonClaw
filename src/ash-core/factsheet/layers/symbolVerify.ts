@@ -12,10 +12,12 @@ export const symbolVerifyLayer: LayerVerifier = {
       return { layer: "D", verdict: "fail", reason: `unresolved symbol(s): ${names}`, evidence: names };
     }
     if (diags.length > 0) {
+      const diagSummary = diags.map((d) => `${d.file}:${d.line} ${d.message}`).join("; ");
       return {
         layer: "D",
         verdict: "needs-human-review",
-        reason: `type diagnostics present (non-missing-symbol): ${diags.length}`,
+        reason: `type diagnostics present (non-missing-symbol): ${diags.length}; ${diagSummary}`,
+        evidence: diagSummary,
       };
     }
     return { layer: "D", verdict: "pass", reason: "all changed symbols resolve" };
