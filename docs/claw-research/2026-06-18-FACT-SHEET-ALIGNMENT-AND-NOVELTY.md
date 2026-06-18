@@ -219,6 +219,54 @@ fast."* **Effect:** resolves the Task-1 reviewer's sync-`TypeChecker` forward-co
 
 ---
 
+## §7 — Final SP1 Phase 1 audit (2026-06-18) — arch · novelty · bleeding-edge · test-integrity
+
+Boundary-free book + Perplexity audit of the assembled deterministic gate (layers A–D + pipeline +
+adapter + composition). **Verdict: PASS** on all four axes.
+
+### Architecture — SOUND ✅
+The fail-closed, ordered, short-circuit, cheap-deterministic-first → (later) neural design is **2026
+best practice**, not a guess: Perplexity places it squarely in "verify-gated completion" / "shift-left
+verification." Validated against: Verify-Gated Completion as Admission Control (arXiv:2605.17998);
+Agentic Execution Grounding "plan-execute-verify, a single execution-grounded stage measurably improves
+reliability" (arXiv:2604.10800); HAAG fail-closed audit gate; IETF `draft-krausz-verification-state`.
+Clean-Architecture-correct per the book (pure domain, injected adapters, `verify()` async boundary —
+ADR-1). The 3-valued verdict (pass/fail/**needs-human-review**) is the literature's recommended
+abstention pattern.
+
+### Novelty — INTACT (bleeding-edge) ✅
+Closest 2026 prior art is **concurrent** work, with a *different* layer set:
+- *Governing Generated Software Through Invariants and Continuous Verification* (arXiv:2605.12981) —
+  its **"Evidence Chain → Dynamic Evidence Ledger"** is the nearest analog to our fact-sheet ledger, but
+  it is invariant/continuous-verification-centric, not our **spec-provenance + test-first-ordering +
+  execution + symbol-verify** 4-layer deterministic-first composition.
+- *Verifiable Modular Pipeline Contracts* (deterministic fail-closed certification, observable-only) and
+  SLSA provenance validate the *direction* without the coding-agent lifecycle composition.
+**Still-unique combination:** TDD-commit-ordinality as a provenance signal + structural∘neural gating +
+abstention-as-ledger-state + per-claim merge-gate, for autonomous coding agents. (No single source does all.)
+
+### Functional — PROVEN ✅
+DOD-1 end-to-end regression passes: a fact whose changed code contains a `missingSymbol:true` diag is
+rejected by the assembled `runDeterministicGate` with overall `fail` (commit `8f4723e`, test
+`deterministicGate.test.ts`). The gate demonstrably blocks a hallucinated symbol.
+
+### Test integrity — NOT FLAKY, NOT BOGUS ✅ (evidence, not assertion)
+- **Determinism:** factsheet suite ran **35/0 identical across 3 consecutive runs**.
+- **Trivial-assertion lint:** `test-quality:lint` → **8 files clean**.
+- **Mutation spot-checks (gold standard):** breaking the fail-closed aggregation (missing-required ⇒
+  `pass`) → **mutant KILLED** (aggregate tests failed); breaking the headline layer (missing-symbol ⇒
+  `pass`) → **mutant KILLED**, including the DOD-1 e2e test. Both restored clean; module back to 35/0.
+  → the alignment-critical tests genuinely catch regressions; they are not tautological.
+- Full mutation-score sweep (Stryker/all paths) is **Layer G / Phase 2** — this is the spot-check that
+  the *deterministic* layers' tests are real.
+
+### Standing caveat for Phase 2
+LLM-judge (G) is attackable (arXiv:2506.09443); neural layers E/F/G must stay *behind* the deterministic
+gate with cross-model jury + mutation oracle, never sole authority (already in the design). Tool-failure
+must abstain (rubric item 6, added from the Layer-D adapter review).
+
+---
+
 ## §5 — Research-recording discipline (the rule this doc enforces)
 
 For **every** layer built: (a) ground it with a Gentleman-book consult + ≥1 Perplexity pass on the
