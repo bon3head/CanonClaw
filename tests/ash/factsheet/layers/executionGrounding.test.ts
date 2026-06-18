@@ -16,6 +16,7 @@ test("command exits non-zero => fail with stderr in reason", async () => {
   const r = await executionGroundingLayer.verify(fact("bun test x"), diff, ctxRun(1, "boom"));
   expect(r.verdict).toBe("fail");
   expect(r.reason).toMatch(/boom/);
+  expect(r.evidence).toBe("boom");
 });
 
 test("command-less (manual) fact => needs-human-review", async () => {
