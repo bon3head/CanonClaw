@@ -46,3 +46,14 @@ test("verifyFact short-circuits: a required fail stops later layers from running
   expect(rec.overall).toBe("fail");
   expect(rec.results).toHaveLength(1);
 });
+
+test("verifyFact does NOT short-circuit on an optional layer fail", async () => {
+  const calls: string[] = [];
+  const rec = await verifyFact(fact, diff, ctx, [
+    layer("A", false, "fail", calls),  // optional fail
+    layer("C", true,  "pass", calls),  // required pass — must still run
+  ]);
+  expect(calls).toEqual(["A", "C"]);   // both ran
+  expect(rec.overall).toBe("pass");    // optional fail does not gate
+  expect(rec.results).toHaveLength(2);
+});
