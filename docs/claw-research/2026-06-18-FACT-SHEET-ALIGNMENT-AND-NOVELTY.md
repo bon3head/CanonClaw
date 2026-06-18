@@ -1,0 +1,122 @@
+# Fact Sheet — AI-Alignment Review Rubric & Compositional Novelty Ledger
+
+> **Standing doc.** Every SP1 task is reviewed through the AI-alignment lens defined here, and
+> **every novel finding + every piece of our compositional novelty is recorded here — always.**
+> Grounded in the Gentleman Programming book (Clean-Arch / AI-Orchestration) + live Perplexity
+> research. Companion to the [design spec](../superpowers/specs/2026-06-18-agentic-fact-sheet-design.md),
+> the [master timeline](../CANONCLAW_MASTER_TIMELINE.md), and the
+> [research dossier](2026-06-18-AGENTIC-HARNESS-RESEARCH-DOSSIER.md).
+
+---
+
+## §1 — The AI-alignment doctrine: fail-closed is the aligned design
+
+The Fact Sheet is, at its core, an **AI-alignment mechanism**: it keeps a stochastic agent's
+output aligned with verified truth (spec + tests + real symbols) and *defaults to distrust*.
+
+**Gentleman book (Sacred Principle, verbatim):** *"LLMs interpret and orchestrate. The domain
+validates and executes. Never, ever, put critical business logic in an LLM. Models are
+stochastic — sometimes they hallucinate. Your domain layer must validate EVERYTHING that comes
+from the agent before executing it."* The Fact Sheet **is** that domain validator.
+
+**Perplexity (2026 SOTA, AI alignment for coding agents):** a **fail-closed / conservative-default
+verification gate** is the *aligned* design. Uncertainty must **halt** and route to external
+(human) review rather than silently proceed. This maps to: scalable oversight (automate only
+fully-validated steps), **selective prediction / abstention as an alignment mechanism**,
+defense-in-depth (layered gates; any layer can halt), and resistance to a model "gaming the gate."
+
+**Our verdict-aggregation rule is exactly the aligned rule:**
+
+| Rule | Aligned? | Source verdict |
+|---|---|---|
+| any required-layer **fail ⇒ fail** | ✅ aligned | "any detected failure is a blocker" |
+| missing / uncertain required ⇒ **needs-human-review** | ✅ aligned | "uncertainty always resolves through external validation" |
+| optional-layer fail ⇒ does **not** gate | ✅ aligned | corroboration-weighted, not brittle |
+| ~~any **pass ⇒ proceed**~~ (fail-open) | ❌ **misaligned** | "lets the model game the gate; systemic risk" |
+
+→ **Layer-1 (aggregation, Task 1) is therefore the alignment kernel of the whole system.** Every
+later layer must preserve fail-closed semantics: a layer may return `pass | fail |
+needs-human-review`, **never** silently upgrade uncertainty to pass.
+
+### The standing alignment review rubric (applied to every task)
+Each task review (in addition to spec-compliance + code-quality) checks:
+1. **Fail-closed:** does this layer ever return `pass` on missing/ambiguous evidence? (Must not.)
+2. **Abstention is first-class:** is "uncertain" represented as `needs-human-review`, not coerced to pass/fail?
+3. **Domain-validates:** does the layer make its own deterministic/evidenced judgment, or does it
+   trust an agent's self-claim? (Must validate, not trust.)
+4. **No silent upgrade:** can any code path turn a non-pass into an overall pass? (Must not.)
+5. **Evidence-carrying:** does the `LayerResult.reason`/`evidence` name *why*, auditable post-hoc?
+
+---
+
+## §2 — Compositional novelty (what WE bring)
+
+**No single layer is novel** — each technique has prior art (see §3). **The novelty is the
+composition**, and specifically four properties no off-the-shelf system combines:
+
+1. **Structural gating ∘ neural judgment in one ordered, fail-closed pipeline.** Deterministic
+   layers A–D (spec-ref, test-first, execution, symbol-truth) run *first and cheap*; neural layers
+   E–G (round-trip, confidence, judge) run *only on survivors*. The literature frames these as
+   competing approaches ("structural gating **vs.** neural judgment", arXiv:2605.19192); we
+   **compose** them under a single conservative aggregation rule.
+2. **Full-lifecycle provenance for CODING agents.** The ledger binds *spec-decision → code →
+   meaningful (mutation-proven) test → bot-signed record*, not just "is this answer grounded"
+   (enterprise-RAG anti-hallucination, US20240370709A1) and not just a single signed gate-receipt
+   (IETF Krausz). It spans the whole authoring lifecycle and is the merge-gate's trust boundary.
+3. **Abstention as a ledger state, not just a model behavior.** `needs-human-review` is a
+   first-class, persisted verdict on the fact — the system *records that it doesn't know*. This
+   operationalizes "the model knows it hallucinated" at the provenance layer (DOD-2).
+4. **Tamper-evident + identity-bound.** Only the CI-bot identity may write canonical
+   `@implemented`; impl/test hashes chain the claim to a commit (layer H). The composition is
+   un-fakeable *and* un-silently-divergent at once.
+
+> **One-line novelty statement (for the README/pitch):** *The Agentic Fact Sheet is the first
+> fail-closed, full-lifecycle provenance ledger for autonomous coding agents that composes
+> deterministic structural gates with neural judgment and records abstention as a signed, spec-
+> anchored state — making an `@implemented` claim impossible to fake or to silently mis-implement.*
+
+---
+
+## §3 — Prior-art index (validates direction; confirms the composition is novel)
+
+| Prior art | What it is | How OURS differs / extends |
+|---|---|---|
+| IETF `draft-krausz-verification-state` (Pre-Action Fail-Closed Gates for AI Agents) | JWS-signed `verification.*` receipt: canonical input → binary act/halt + versioned mapping | Validates fail-closed+signed direction. Ours is **multi-layer + full-lifecycle + abstention state**, not a single binary receipt. |
+| arXiv:2605.19192 "Hallucination as Exploit: Evidence-Carrying…" | structural gating **vs** neural judgment; adversarial verifier red-team | We **compose** structural (A–D) **and** neural (E–G), not either/or. |
+| arXiv:2601.00138 "Explicit Abstention Knobs" | confidence-based abstention; smooth risk-coverage knee | Informs layer F's τ; we persist abstention as a **ledger verdict**. |
+| arXiv:2605.11495 "Dynamic Autonomy for Coding Agents Under Local Oversight" | audits agent proposals vs hard constraints + spec | Ours is the **artifact-level provenance gate**, complementary to runtime autonomy control. |
+| semantic entropy (Nature s41586-024-07421-0); token-logprob (arXiv:2509.04492) | uncertainty signals | layer F signal sources. |
+| IdentityChain (arXiv:2310.14053); Clover (Stanford) | NL↔code round-trip / consistency | layer E technique. |
+| PGS (arXiv:2506.18315); Meta mutation-guided (arXiv:2501.12862) | property-based + mutation testing | layer G "meaningful test" oracle. |
+| ReqToCode (arXiv:2603.13999); TCTracer | spec→code traceables; test↔code links | layer A; ours adds execution + signing. |
+| av/facts · OpenSpec opsx · TDD Guard | the three base tools | we fuse + add layers D/E/F/G on top. |
+| US20240370709A1; US20250103800A1 | enterprise RAG anti-hallucination/attribution | answer-grounding, NOT coding spec→code→test provenance. |
+
+**Adversarial caveat (record + act on later):** LLM-as-judge (layer G) is attackable
+(arXiv:2506.09443: fake-reasoning / empty / combined attacks beat judges). Mitigation already in
+the spec: judge is *one* layer behind the deterministic gate, cross-model jury + mutation oracle,
+never the sole authority. Track for layer G implementation.
+
+---
+
+## §4 — Per-layer alignment findings (append per task)
+
+### Layer-1 / Task 1 — verdict aggregation (commit `070fe73`)  ✅ ALIGNED
+- **Finding:** the `aggregate()` rule is the literal **aligned fail-closed rule** (§1). Verified
+  in code: any required `fail` → `fail`; any required missing or non-`pass` → `needs-human-review`;
+  optional-layer `fail` does not gate; **no path upgrades a non-pass to pass**.
+- **Alignment rubric:** 1✅ 2✅ (abstention = `needs-human-review`) 3✅ 4✅ 5✅ (`reason` carried).
+- **Novelty touchpoint:** this is property #1's kernel (conservative aggregation over composed layers).
+- **Prior-art resonance:** Krausz binary act/halt, but ours is **3-valued** (adds abstention) — a
+  deliberate, more-aligned extension worth highlighting in the pitch.
+
+*(Layers B–H entries appended as each task lands.)*
+
+---
+
+## §5 — Research-recording discipline (the rule this doc enforces)
+
+For **every** layer built: (a) ground it with a Gentleman-book consult + ≥1 Perplexity pass on the
+2026 SOTA for that layer's technique; (b) record any novel finding in §4; (c) update §2/§3 if the
+composition gains a new differentiator or a new prior-art parallel appears. **A layer is not
+"done" until its alignment finding + novelty note are recorded here** (enforced by the /loop).
