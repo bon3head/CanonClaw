@@ -32,3 +32,9 @@ test("unknown ordering => needs-human-review (never a silent pass)", async () =>
     "needs-human-review",
   );
 });
+
+test("unknown impl ordinal (implCommittedAt undefined) => needs-human-review", async () => {
+  expect((await testFirstLayer.verify(fact, diff(1, undefined), ctx)).verdict).toBe(
+    "needs-human-review",
+  );
+});
