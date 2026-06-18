@@ -2,7 +2,7 @@
  * Verification pipeline (SP1) — verdict aggregation + ordered execution.
  * See design spec §3. Pure: orchestration only.
  */
-import type { LayerResult, LayerVerifier, Verdict } from "./types";
+import type { Diff, Fact, LayerResult, LayerVerifier, VerificationRecord, VerifyCtx, Verdict } from "./types";
 
 export function aggregate(results: LayerResult[], layers: LayerVerifier[]): Verdict {
   const required = layers.filter((l) => l.required).map((l) => l.layer);
@@ -17,4 +17,26 @@ export function aggregate(results: LayerResult[], layers: LayerVerifier[]): Verd
     if (!r || r.verdict !== "pass") return "needs-human-review";
   }
   return "pass";
+}
+
+export async function verifyFact(
+  fact: Fact,
+  diff: Diff,
+  ctx: VerifyCtx,
+  layers: LayerVerifier[],
+): Promise<VerificationRecord> {
+  const results: LayerResult[] = [];
+  for (const layer of layers) {
+    const r = await layer.verify(fact, diff, ctx);
+    results.push(r);
+    if (layer.required && r.verdict === "fail") break;
+  }
+  return {
+    factId: fact.id,
+    implHash: diff.implHash,
+    testHash: diff.testHash,
+    results,
+    overall: aggregate(results, layers),
+    at: ctx.now(),
+  };
 }
