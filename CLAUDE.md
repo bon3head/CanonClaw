@@ -12,6 +12,7 @@ inference demoted to a swappable port**. The four prior research/Tier-5 docs rem
 the *gate substrate*; the new direction reframes what we're building on top of it.
 
 - **North star + the full hyper-granular Definition-of-Done checklist:** [`docs/CANONCLAW_MASTER_TIMELINE.md`](docs/CANONCLAW_MASTER_TIMELINE.md) — the authoritative checkpoint ledger.
+- **✅ SP1 Phase 1 COMPLETE (2026-06-18) — resume here:** [`docs/SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md`](docs/SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md) — the deterministic gate (layers A–D) is built, opus-reviewed APPROVE, mutation-verified. README + resume point + the WHY behind every decision. **Next: Phase 2 (layers E–H) — write its plan, then continue subagent-driven.**
 - **All research findings (cited):** [`docs/claw-research/2026-06-18-AGENTIC-HARNESS-RESEARCH-DOSSIER.md`](docs/claw-research/2026-06-18-AGENTIC-HARNESS-RESEARCH-DOSSIER.md).
 - **Architecture (Clean Architecture, locked):** DOMAIN = the Agentic Fact Sheet (spec→code→test
   provenance + un-fakeable gate + 8 anti-hallucination layers A–H); APPLICATION = Plan-and-Execute

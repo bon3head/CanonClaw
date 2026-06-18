@@ -99,6 +99,15 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 
 ## 4. SP1 — AGENTIC FACT SHEET — granular build ledger (FIRST)
 
+> **✅ PHASE 1 COMPLETE (2026-06-18) — deterministic gate (layers A–D).** Independent opus
+> whole-branch review = **APPROVE**. 35/35 tests, DOD-1 (hallucinated-symbol rejection) proven
+> end-to-end, mutation-verified, not flaky/bogus. Code: `src/ash-core/factsheet/`. Full human-readable
+> write-up + resume point: [`docs/SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md`](SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md).
+> **Phase 2 = layers E/F/G/H** (round-trip, confidence/abstention, judge+mutation, tamper-evidence) —
+> own spec→plan→TDD cycle; needs an `LlmClient` (SP2 proxy) + Stryker + the Tier-5 CI bot.
+> Done so far: FS-0.*, FS-A.2/A.3, FS-B.1/B.2, FS-C.1/C.2, FS-D.1/D.4 + the tsc adapter + composition.
+> Open: FS-A.1 (OpenSpec wiring), FS-D.2/D.3 (slopsquat/RAG), FS-E/F/G/H, facts-staging of A–D.
+
 > Goal: the most advanced anti-hallucination provenance workflow, fusing av/facts + OpenSpec +
 > TDD-Guard and adding the missing layers D/E/F/G so "@implemented can't lie OR silently diverge."
 > Built test-first (TDD Guard strict), Claude-driven (no free-inference dependency for SP1 itself).
