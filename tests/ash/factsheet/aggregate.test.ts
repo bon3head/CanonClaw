@@ -41,3 +41,8 @@ test("an optional layer's fail does NOT fail the overall verdict", () => {
   const layers = [stubLayer("A", true), stubLayer("E", false)];
   expect(aggregate([res("A", "pass"), res("E", "fail")], layers)).toBe("pass");
 });
+
+test("required fail + optional fail => fail (fail dominates, optional ignored)", () => {
+  const layers = [stubLayer("A", true), stubLayer("E", false)];
+  expect(aggregate([res("A", "fail"), res("E", "fail")], layers)).toBe("fail");
+});
