@@ -127,7 +127,24 @@ never the sole authority. Track for layer G implementation.
   Layer A machine-enforces DoD: a fact cannot be `@implemented` unless its acceptance criterion (the
   cited spec doc) demonstrably exists.
 
-*(Layers B–H entries appended as each task lands.)*
+### Layer B / Task 4 — test-first ordering (commit `482e8e1`, +`5e26ecf`)  ✅ ALIGNED
+- **Finding:** fail-closed — either ordinal `undefined` ⇒ `needs-human-review` (abstention; `||` guard;
+  both directions now tested); impl-before-test ⇒ `fail`; `test <= impl` (incl. equal = same commit) ⇒
+  `pass`. No silent pass on missing ordering data.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ (three distinct `reason` strings).
+- **Research (2026 SOTA):** LLM test-overfitting rate 21.8–33% on frontier models (arXiv:2511.16858);
+  the "safety illusion" — AI code has ~1.7× more bugs, ~60% silent failures that *pass* tests
+  (daily.dev/KeelCode). Tests written *after* code overfit the implementation's own bugs. Test-first +
+  abstain-on-unknown is the aligned counter.
+- **Novelty:** **commit-ordinality as a provenance signal** at the merge gate — Layer B records *when*
+  the test landed relative to impl and abstains when unknown, vs the common practice of running a local
+  TDD-Guard with no durable merge-boundary record.
+- **Book:** the *AI-Driven Development with Claude Code* chapter mandates *"Tests first, code later · must
+  fail initially (RED) · based on acceptance criteria,"* even prescribing separate RED commits. We use
+  one-commit-per-task with reporter-evidenced RED + tdd-guard *structural* enforcement (impl write is
+  blocked without a failing test) — same guarantee, fewer commits (a deliberate SDD process choice).
+
+*(Layers C–H entries appended as each task lands.)*
 
 ---
 
