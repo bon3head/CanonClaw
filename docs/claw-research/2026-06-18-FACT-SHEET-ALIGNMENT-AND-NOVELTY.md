@@ -160,7 +160,25 @@ never the sole authority. Track for layer G implementation.
 - **Book:** Hexagonal step-7 — *"Create the tests that must pass successfully for your hexagon to
   satisfy the request"*; exit-0 from the injected `cmd.run` port is that boundary-crossing satisfaction proof.
 
-*(Layers D–H entries appended as each task lands.)*
+### Layer D / Task 6 — symbol/API verification (commit `d001fc7`, +`c1df09c`)  ✅ ALIGNED — **HEADLINE LAYER**
+- **Finding:** the core anti-hallucination guarantee holds — any `missingSymbol:true` diag ⇒ `fail`
+  (`reason`+`evidence` name the invented symbol); other diags ⇒ `needs-human-review` (now
+  evidence-carrying after the fix); clean ⇒ `pass`. **No code path returns `pass` when a missing
+  symbol is present.** Validates via injected `ctx.typeChecker`; no self-spawn.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ (abstention branch made evidence-carrying via mini-TDD fix).
+- **Research (2026 SOTA):** type-system symbol resolution is the **high-precision** anti-hallucination
+  signal (existence/scope/binding). GSAR "Typed Grounding for Hallucination Detection" (arXiv:2604.23366)
+  uses a four-way typology (grounded / ungrounded / contradicted / complementary); our 3-way maps
+  (clean = grounded ⇒ pass; missing = ungrounded/contradicted ⇒ fail; ambiguous ⇒ human). Unresolved
+  symbol = hard fail mirrors compiler/linker semantics + slopsquatting prevention.
+- **Novelty:** the **deterministic type-truth layer** — uses the REAL compiler (not an LLM) to reject
+  invented identifiers, at zero LLM cost and high precision. This is the **"structural gating" half of
+  our structural∘neural composition** (§2 property #1) — the differentiator vs LLM-judge-only stacks.
+- **Book:** the TypeScript chapter — *"static typing forces the definition of data types from the
+  beginning… avoiding errors at compile time."* tsc resolution is the unforgeable compile-time guarantee
+  Layer D borrows its authority from.
+
+*(Layers E–H + adapter entries appended as each task lands.)*
 
 ---
 
