@@ -110,6 +110,23 @@ never the sole authority. Track for layer G implementation.
 - **Prior-art resonance:** Krausz binary act/halt, but ours is **3-valued** (adds abstention) — a
   deliberate, more-aligned extension worth highlighting in the pitch.
 
+### Layer A / Task 3 — spec-provenance (commit `a0d6739`)  ✅ ALIGNED
+- **Finding:** fail-closed verified in code — no `specRef` ⇒ `fail`; missing path ⇒ `fail` (reason
+  names the unresolved path); `#anchor` stripped before the existence check; `pass` returned ONLY
+  after `ctx.fs.exists` is truthy. Empty-string `specRef` also ⇒ `fail` (caught by the falsy `!specRef`
+  guard *before* any fs call — stronger than the reviewer's hypothesised edge case).
+- **Rubric:** 1✅ 2✅ 3✅ (validates via injected `ctx.fs`, trusts no agent self-claim) 4✅ 5✅ (reason names path).
+- **Research (2026 SOTA):** ReqToCode (arXiv:2603.13999) — *"structural traceability: traces are code
+  dependencies, not metadata; orphan code fails to build."* Treating a dangling spec-ref as a hard
+  FAIL is the aligned, safety-first default. Also: ProvenanceCode standard; EU AI Act Art.12
+  (record-keeping) / Art.15 (accuracy) traceability gates (Aug-2026) — our gate is a compliance asset.
+- **Novelty:** spec-provenance as a **required gate LAYER for autonomous coding agents** — enforced
+  per-claim at the merge boundary, not a passive traceability matrix or post-hoc report. (Adds a
+  *regulatory-compliance* dimension to composition novelty — see §2.)
+- **Book:** *"Clearly define the definition of done… the acceptance criteria to move a task as 'done'"* —
+  Layer A machine-enforces DoD: a fact cannot be `@implemented` unless its acceptance criterion (the
+  cited spec doc) demonstrably exists.
+
 *(Layers B–H entries appended as each task lands.)*
 
 ---
