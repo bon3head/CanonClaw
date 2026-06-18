@@ -144,7 +144,23 @@ never the sole authority. Track for layer G implementation.
   one-commit-per-task with reporter-evidenced RED + tdd-guard *structural* enforcement (impl write is
   blocked without a failing test) — same guarantee, fewer commits (a deliberate SDD process choice).
 
-*(Layers C–H entries appended as each task lands.)*
+### Layer C / Task 5 — execution-grounding (commit `0894018`, +`67dbb79`)  ✅ ALIGNED
+- **Finding:** fail-closed — command exit 0 ⇒ `pass`; non-zero ⇒ `fail` (stderr in `reason` AND
+  `evidence`, now asserted); no command ⇒ `needs-human-review` ("verification not invoked"). `pass`
+  reachable ONLY via `ctx.cmd.run` exit 0; injected port, no self-spawn.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ (full stderr in `evidence`).
+- **Research (2026 SOTA):** execution-based verification is the **strongest** hallucination signal —
+  CodeHalu (arXiv:2405.00253) shows execution catches invented-API/resource/logic errors static &
+  LLM-judge methods miss; De-Hallucinator (arXiv:2401.01701) fixes **63.2%** of hallucination-failed
+  tests via execution grounding. Verify-Gated Completion (arXiv:2605.17998) makes "verification was
+  not invoked" a **mandatory fail-closed trigger** — exactly our no-command ⇒ needs-human-review.
+- **Novelty:** execution-grounding as a required layer where *absence of an executable command =
+  abstention* (operationalizes Verify-Gated trigger #1 at the per-fact ledger boundary), not a trusted
+  self-claim.
+- **Book:** Hexagonal step-7 — *"Create the tests that must pass successfully for your hexagon to
+  satisfy the request"*; exit-0 from the injected `cmd.run` port is that boundary-crossing satisfaction proof.
+
+*(Layers D–H entries appended as each task lands.)*
 
 ---
 
