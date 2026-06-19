@@ -105,8 +105,11 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 > write-up + resume point: [`docs/SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md`](SP1-AGENTIC-FACT-SHEET-BASELINE-REPORT.md).
 > **Phase 2 = layers E/F/G/H** (round-trip, confidence/abstention, judge+mutation, tamper-evidence) —
 > own spec→plan→TDD cycle; needs an `LlmClient` (SP2 proxy) + Stryker + the Tier-5 CI bot.
-> Done so far: FS-0.*, FS-A.2/A.3, FS-B.1/B.2, FS-C.1/C.2, FS-D.1/D.4 + the tsc adapter + composition.
-> Open: FS-A.1 (OpenSpec wiring), FS-D.2/D.3 (slopsquat/RAG), FS-E/F/G/H, facts-staging of A–D.
+> Done so far: FS-0.*, FS-A.2/A.3, FS-B.1/B.2, FS-C.1/C.2, FS-D.1/D.4 + the tsc adapter + composition
+> + **facts entered** (`fs-gate-failclosed`, `fs-layer-a/b/c/d` promoted `@implemented` in `.facts`, commit `d4e8a8e`).
+> Open (all Phase 2): FS-A.1 (OpenSpec wiring), FS-D.2/D.3 (slopsquat/RAG), FS-E/F/G/H. **Phase 1 is fully closed.**
+> (Pre-existing Tier-5 tooling gaps surfaced: `facts:sync` + `scripts/recompute_facts_baselines.ts` are missing
+> scripts — non-blocking warnings on promote/commit; the facts-baseline-doc sync is a separate Tier-5 chore.)
 
 > Goal: the most advanced anti-hallucination provenance workflow, fusing av/facts + OpenSpec +
 > TDD-Guard and adding the missing layers D/E/F/G so "@implemented can't lie OR silently diverge."

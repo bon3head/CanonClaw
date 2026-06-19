@@ -206,10 +206,14 @@ bogus" proven with evidence, not assertion.
 orchestration, layers A/B/C/D, the real tsc adapter, the composed gate + barrel. Reviewed, APPROVED,
 mutation-verified. 25 commits `2cc1de2..HEAD`.
 
-**Immediate Phase-1 closeout (small, optional):**
-1. **Stage facts** for the four implemented layers via `bun run facts:stage` bound to the spec
-   clauses + their tests (the `/goal`'s "each layer becomes a fact"). Deferred during the build because
-   proper staging wants an OpenSpec change for the `spec_ref`; do it as one OpenSpec `propose→apply`.
+**Immediate Phase-1 closeout:**
+1. ✅ **DONE — facts entered.** Five facts staged + promoted `@implemented` in `.facts` via the
+   sanctioned `facts:stage`/`facts:promote` (signed `local-promote` evidence, bound to the design spec
+   + their tests): `fs-gate-failclosed`, `fs-layer-a`, `fs-layer-b`, `fs-layer-c`, `fs-layer-d`
+   (commit `d4e8a8e`). CI-bot ratification (Tier-5 layer H) happens on merge. **Phase 1 is fully closed.**
+   *Known pre-existing Tier-5 tooling gaps (non-blocking, surfaced during promote): the `facts:sync`
+   package script and `scripts/recompute_facts_baselines.ts` are missing — the facts-baseline-doc sync is
+   a separate Tier-5 chore, unrelated to the Fact Sheet code.*
 2. Minor follow-ups from the final review: `readonly`/`as const` on `DETERMINISTIC_LAYERS`; Layer A
    intra-file anchor resolution (only if precision is needed).
 
