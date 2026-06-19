@@ -7,10 +7,11 @@
 // spread goal is never falsely reported as met (design §3 fail-closed spine).
 
 /**
- * Best-effort identity pattern for KAME "Chat|<provider>:<model> ✅" log lines.
- * Confirm/override against real logs via the §10 doc-bot. A mismatch fails closed.
+ * Identity pattern for KAME chat-pool log lines, VERIFIED against real agent-zero logs
+ * (2026-06-19): "[KAME] Chat|<model> ✅ <keyid>". The chat model is the pool identity;
+ * Util| lines are intentionally excluded. A mismatch still fails closed (under-counts).
  */
-const DEFAULT_IDENTITY_RE = /(?:Chat\|)?\s*([a-z0-9_]+:[^\s]+?)\s*✅/gi;
+const DEFAULT_IDENTITY_RE = /Chat\|([^\s✅]+)/gi;
 
 export function countDistinctPools(
   logText: string,
