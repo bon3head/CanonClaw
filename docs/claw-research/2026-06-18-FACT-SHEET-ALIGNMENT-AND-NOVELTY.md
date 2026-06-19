@@ -275,7 +275,25 @@ never the sole authority. Track for layer G implementation.
 - **Book:** *"Adapters are comparable to cell membranes: they control what passes between the internal
   application logic and the external world"* — the injected dependency keeps the boundary testable.
 
-**ALL EIGHT LAYERS (A–H) + both real adapters now implemented + reviewed-APPROVED + fail-closed + tool-failure-closed.**
+### Full gate / P2 Task 8 — composition + DOD e2e + KERNEL FIX (commit `804d417`)  ✅ ALIGNED — opus-verified
+- **Finding:** `runFullGate` composes `ALL_LAYERS=[A,B,C,D,E,F,G1,G2,H]`. **DOD-1/2/3 proven end-to-end:**
+  hallucinated symbol ⇒ `fail` (D); mutation kills 0 ⇒ `fail` (G1, DOD-3); high sampler disagreement ⇒
+  `needs-human-review` (F, DOD-2); advisory E+G2 abstaining while required pass ⇒ overall `pass`.
+- **KERNEL BUG CAUGHT + FIXED (the review process working on itself):** Phase-1 `aggregate()` keyed
+  results by `layer` ID in a flat Map, so G1 (mutation, `"G"`, required) and G2 (judge, `"G"`, advisory)
+  **collided** — G2's `needs-human-review` could overwrite G1's `pass`. Fixed via **positional
+  correlation** (`layers[i] ↔ results[i]`). An independent **opus** review traced the short-circuit
+  (one result/layer, no skips; tail truncation fail-closes via `!result ⇒ needs-human-review`) and the
+  dual-`"G"` case and confirmed: the fix is SAFE, all four Phase-1 fail-closed invariants preserved, no
+  new fail-open. *Lesson: two layers may share a `layer` ID; aggregation MUST correlate by position, not ID.*
+- **Rubric:** all preserved. **Minors (tracked for master review):** the "all-pass" e2e fixture doesn't
+  exercise G2's `pass` branch (advisory, harmless); exported `aggregate` assumes positional lockstep.
+- **Book:** *"Handling Partial Failures — don't wait forever; fail fast"* — short-circuit-on-required-fail
+  then fail-closed aggregation is the correct realization.
+
+**SP1 SPEC IMPLEMENTATION COMPLETE: all 8 layers A–H + adapters + full-gate composition, every layer
+reviewed-APPROVED, fail-closed + tool-failure-closed, kernel opus-verified, DOD-1/2/3 e2e-proven.**
+Next: stage E–H facts, then the **MASTER REVIEW PHASE** (PHASE2_RESUME_PRIMER.md verbatim).
 Remaining for total spec completion: real adapters (Task 7), full-gate composition + DOD-2/DOD-3 e2e
 (Task 8), facts-stage E–H, then the **MASTER REVIEW PHASE** (see `PHASE2_RESUME_PRIMER.md`).
 
