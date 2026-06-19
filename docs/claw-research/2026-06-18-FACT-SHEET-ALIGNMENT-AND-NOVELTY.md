@@ -207,7 +207,20 @@ never the sole authority. Track for layer G implementation.
   DOD-2 ("the system knows it doesn't know") for free models, where logprob-based UQ is unavailable.
 - **Book:** *"Testing AI systems… non-deterministic… inject a fake, assert decision logic."*
 
-*(Layers E, G1, G2, H entries appended as each task lands.)*
+### Layer G1 / P2 Task 3 — mutation (commit `470910f`, +`8fed23e`)  ✅ ALIGNED — **DOD-3 HARD GATE**
+- **Finding:** un-fakeable DOD-3 gate — `mutantsKilled >= 1` ⇒ `pass`; `=== 0` ⇒ `fail` (weak/over-fit
+  test); no runner ⇒ `needs-human-review`; runner **throws** ⇒ `needs-human-review` (tool-failure-closed,
+  rubric item 6); divide-by-zero guarded; `required:true`. No path returns `pass` without a real kill.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ 6✅ (item 6 added to BOTH F and G1 via `8fed23e` — adapter throw ⇒ abstain).
+- **Research:** ADR-4 — mutation-kill is the deterministic authority; SWE-Mutation (arXiv:2605.22175)
+  shows even strong LLMs miss semantic mutants, so only execution-based mutation proves a test *detects*
+  behavior; LLM judges are attackable (arXiv:2506.09443 / 2603.06594) → never the test-quality authority.
+- **Novelty:** "meaningful test" made **un-fakeable** via mutation-kill at the per-fact gate — the
+  structural-authority half of structural∘neural; the G2 judge is decoration that can never override it.
+- **Book:** *"Domain unit tests: 100% deterministic, no AI involved"* — mutation is deterministic
+  execution, hence the authoritative signal a stochastic judge cannot be.
+
+*(Layers E, G2, H entries appended as each task lands.)*
 
 ---
 
