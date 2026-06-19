@@ -811,3 +811,99 @@
 - label: ZeroizingString's FinalizationRegistry-driven automatic-cleanup test is no longer flaky — uses Bun.gc(true) sync GC + tightly-scoped allocation + 20-attempt retry loop yielding to the event loop between attempts to give the finalizer time to fire
   command: bun test tests/ash/vault/memory-zeroization.test.ts
   tags: [implemented, vault]
+
+- label: "Fact Sheet deterministic gate aggregation is fail-closed: any
+    required-layer fail => overall fail; a missing or non-pass required layer =>
+    needs-human-review (never silent pass); overall pass only when every
+    required layer passes; optional-layer fail does not gate."
+  id: fs-gate-failclosed
+  command: bun test tests/ash/factsheet/aggregate.test.ts
+    tests/ash/factsheet/verifyFact.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 87fd8ad4584b9da4483929370228bebe1dc31234f3597bfd769ab873f7951769
+    promoted_at: 2026-06-19T03:13:07.191Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 9db3a721ff5f97060509587086fe50d613e2ba5d059f98bd3a82c4c5cb148cb6
+      - 921b07793439e983bc49f0c4fa4e343d7ecff5286d7aa4aefd0774e3d2bc66d4
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer A (spec-provenance) rejects orphan code: a fact with no
+    specRef or a dangling specRef path => fail; pass requires the cited spec
+    file to resolve via injected ctx.fs.exists."
+  id: fs-layer-a
+  command: bun test tests/ash/factsheet/layers/specProvenance.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 43c16e745bd51cb6989d64f0dcfdcfba3e68763c560b57debb11f1029d8ff47e
+    promoted_at: 2026-06-19T03:13:07.535Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 1a427bd1f852fa2adce37a5c575d93172d15aa6804865f5d8cdf852e87ff64d1
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: Fact Sheet Layer B (test-first) returns fail when impl precedes test and
+    abstains (needs-human-review) when commit-ordering is unknown — never
+    silently passing on missing ordering evidence.
+  id: fs-layer-b
+  command: bun test tests/ash/factsheet/layers/testFirst.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 105e2918a201fc10fadd614dca10a2640e076f8cbe5ae3e653a16f5632f57f84
+    promoted_at: 2026-06-19T03:13:07.863Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 373165be859777328bc97b5258fcc5949409fc2de57900e42685c985c28e2b5f
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: Fact Sheet Layer C (execution-grounding) passes only when the fact's
+    command exits 0; non-zero => fail with stderr surfaced in evidence; a
+    command-less manual fact abstains (needs-human-review).
+  id: fs-layer-c
+  command: bun test tests/ash/factsheet/layers/executionGrounding.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: ae38aa480369f2e521afb1d75d62cb5b6bcf2a1ba70263aeecec4ab0fb45076c
+    promoted_at: 2026-06-19T03:13:08.182Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 911b2c6d0c85da0371fb1c65fd961cfab691f701518863464b870f9797cea417
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: Fact Sheet Layer D (symbol-verify) rejects any change containing a
+    missing/invented symbol (fail), abstains on ambiguous non-missing-symbol
+    type diagnostics, and the assembled deterministic gate fails end-to-end on a
+    hallucinated symbol (DOD-1).
+  id: fs-layer-d
+  command: bun test tests/ash/factsheet/layers/symbolVerify.test.ts
+    tests/ash/factsheet/deterministicGate.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 7abc83226931a16bffe321a201769255de0dc9e8294054dfbd17203651d5d360
+    promoted_at: 2026-06-19T03:13:08.551Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 94f6a7b420381af9dbf8cb742ad5c036edd8c51196d4dfd9b082a89e2f8dc5fc
+      - 1270080799fac95048ec1b68871bb9a52e27a5cae20e25c13fd38edf965c6f3f
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
