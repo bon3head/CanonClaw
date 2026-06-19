@@ -907,3 +907,115 @@
       - 1270080799fac95048ec1b68871bb9a52e27a5cae20e25c13fd38edf965c6f3f
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer E (round-trip self-consistency) is ADVISORY
+    (required:false, never returns fail): no llm/throw/unparseable/NaN-score =>
+    needs-human-review; pass only on consistency_score>=0.7; never gates the
+    overall verdict."
+  id: fs-layer-e
+  command: bun test tests/ash/factsheet/layers/roundTrip.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 9c1d5729115306d40f0cc14fd4d39ea49d3be73c415132c11843bb05724c56a6
+    promoted_at: 2026-06-19T06:12:44.759Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 0822bc2dc8ecfc21fccd033032a97e9e56093ec7fe8a853b91cd3db20e0c161b
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer F (confidence) abstains via ensemble disagreement over
+    N samples: no sampler/throw/empty/high-disagreement => needs-human-review;
+    pass only on low-disagreement; never silent pass (DOD-2 signal)."
+  id: fs-layer-f
+  command: bun test tests/ash/factsheet/layers/confidence.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: ddbad627b094f03b4e3cad72a04d33b273aaf565d49a00ccbcb9a447185276de
+    promoted_at: 2026-06-19T06:12:45.107Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 40d45c1eb1bdffcbc38d3b4ed3a43d91bdfabb99037d622c6b8af0a1c4baaffd
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer G1 (mutation) is the deterministic HARD gate (DOD-3):
+    test must kill >=1 injected mutant else fail; no runner/throw =>
+    needs-human-review; un-fakeable, required:true."
+  id: fs-layer-g1
+  command: bun test tests/ash/factsheet/layers/mutation.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 12d3c43e4fa2d74a4725ad757146e4e3ad1259427fc3d107af2d64b78781b277
+    promoted_at: 2026-06-19T06:12:45.431Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 45c85a80c31f2694b0c13ce3f6a3c9e4deb368330fbe66c050d04a2c8341a5a8
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer G2 (judge jury) is ADVISORY (required:false, never
+    returns fail): both-pass => pass;
+    split/unsure/both-fail/unparseable/no-llm/throw => needs-human-review; never
+    overrides the deterministic mutation gate (G1)."
+  id: fs-layer-g2
+  command: bun test tests/ash/factsheet/layers/judge.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: f7912218e687a859d060ee759cd0195204eaa21014cde0e6981a7502c9f6f3bb
+    promoted_at: 2026-06-19T06:12:45.764Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 7bbc5d75af5f7f1e49f9bb5b7f2aea10a9ba54780dbc6ad9e527ee92fe054260
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "Fact Sheet Layer H (tamper-evidence) is the un-fakeable merge-gate trust
+    boundary: pass ONLY when both impl/test hashes match AND identity is
+    facts-bot[bot]; hash mismatch => fail; local-promote => needs-human-review;
+    unknown identity => fail; git throw => needs-human-review."
+  id: fs-layer-h
+  command: bun test tests/ash/factsheet/layers/tamperEvidence.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 98901cc7ee4dfec723a9467317ec7b511ce3641afba037ae4fb6644f89451dcb
+    promoted_at: 2026-06-19T06:12:46.092Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 12b724b80d0ebc31526903041239f7ce8565001f5920debed5ac865203128f57
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: Fact Sheet full gate composes all 8 layers (A-H) and proves DOD-1
+    (hallucinated symbol => fail), DOD-2 (high disagreement =>
+    needs-human-review), DOD-3 (zero mutants killed => fail) end-to-end;
+    advisory layers (E,G2) never gate.
+  id: fs-full-gate
+  command: bun test tests/ash/factsheet/fullGate.test.ts
+  tags:
+    - implemented
+    - fact-sheet
+    - fail-closed
+  evidence:
+    bundle_hash: 72b7f594145326a3cd0458528e6b744365da2850c3b92467c4f307893fe186c9
+    promoted_at: 2026-06-19T06:12:46.412Z
+    promoted_by: local-promote
+    test_file_shas:
+      - a981b22717bb5c875f50ac01f0474ee240b8b89da22d872c1b56493cc1843fa1
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
