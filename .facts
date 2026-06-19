@@ -1176,3 +1176,19 @@
       - b8cf6c0f164ced0132afb36b82c097701900a1fb222cef9c1ebe4343ac53fb02
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: buildDispatchBody/runDispatch route a preset via project_name on the
+    first message; omitted on continuation; no signature break
+  id: ki-dispatch-preset-aware
+  command: bun test tests/scripts/a0Dispatch.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: e179b910737aaab05656675b69d3e0a04e21354813ba36efb18bc82e33d17fca
+    promoted_at: 2026-06-19T15:44:22.305Z
+    promoted_by: local-promote
+    test_file_shas:
+      - fc5789e802239540f2d261d8fd15b7a661e2c7c2363fb021470534cefe16728e
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
