@@ -36,6 +36,20 @@ test("buildHealthReport ranks free-first, flags liveness, deterministic checked_
   expect(rep.checked_at).toBe(new Date(1500).toISOString());
 });
 
+test("buildHealthReport is evidence-carrying: each preset reports its genProbe kind and util liveness", () => {
+  const live = { groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"] };
+  const free = { groq: ["llama-3.3-70b-versatile"] };
+  const cache: Record<string, GenProbe> = {
+    "groq:llama-3.3-70b-versatile": { ok: false, kind: "ratelimited", status: 429, at: 1000 }, // main rate-limited
+    "groq:llama-3.1-8b-instant": { ok: true, kind: "generated", status: 200, at: 1000 }, // util generates
+  };
+  const rep = buildHealthReport([groqP], live, free, cache, 1500, 1000);
+  const s = rep.presets.find((p) => p.name === "groq")!;
+  expect(s.live).toBe(false); // main not generated
+  expect(s.kind).toBe("ratelimited"); // evidence: WHY it is not live
+  expect(s.utilLive).toBe(true); // util pool is independently live
+});
+
 test("buildHealthReport yields null recommendation when nothing is live", () => {
   const rep = buildHealthReport([deadP], {}, {}, {}, 1500, 1000);
   expect(rep.recommendation).toBeNull();

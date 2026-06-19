@@ -1129,3 +1129,50 @@
       - 1d6ea5a91080a24cd692f8d75dd431e6683d80ac2de1e60c9231860e8d16a8dc
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: buildHealthReport surfaces per-preset genProbe kind + utilLive
+    (evidence-carrying, not a bare boolean)
+  id: ki-health-evidence
+  command: bun test tests/scripts/healthReport.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: f6b5f078fb3c697077defe9c8a51b35c9c18efbf9ee7e56d21f704fe8f8bb48f
+    promoted_at: 2026-06-19T15:43:49.550Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 80f22c2305795e8ac4a580538c1fe97586361d7227761f577a0ffef529b0aa07
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: recommendation is null when no free preset is live (no paid fallback)
+  id: ki-health-recommend-failclosed
+  command: bun test tests/scripts/healthReport.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: ce2af87673630f39f6c519a28a8059470cd5642ed5b97b68c7c69b45e6fb287c
+    promoted_at: 2026-06-19T15:43:49.918Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 80f22c2305795e8ac4a580538c1fe97586361d7227761f577a0ffef529b0aa07
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: A0 X-API-KEY read from A0_API_KEY env or ~/.a0_api_key; no token literal
+    in tracked dispatch/health source
+  id: ki-server-token-untracked
+  command: bun test tests/scripts/a0-token-untracked.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: f947a063c29a80e4bd6b81488a7e62659a3ef7e0783f1171fd88b740147b1fe5
+    promoted_at: 2026-06-19T15:43:50.288Z
+    promoted_by: local-promote
+    test_file_shas:
+      - b8cf6c0f164ced0132afb36b82c097701900a1fb222cef9c1ebe4343ac53fb02
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
