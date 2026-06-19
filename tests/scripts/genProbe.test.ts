@@ -72,6 +72,36 @@ test("probeGen classifies a non-200 without throwing (rate-limited)", async () =
   expect(r.ok).toBe(false);
 });
 
+// SP2 hardening — probeGen must be tool-failure-closed and bounded (rubric item-6 parity).
+test("probeGen is fail-closed: a thrown fetch returns not-live(timeout), never propagates", async () => {
+  const r = await probeGen(
+    { id: "groq", chatUrl: "https://api.groq.com/openai/v1/chat/completions" },
+    "llama-3.3-70b-versatile",
+    "k",
+    (async () => {
+      throw new Error("ECONNRESET");
+    }) as any,
+  );
+  expect(r.kind).toBe("timeout");
+  expect(r.ok).toBe(false);
+  expect(r.status).toBe(0);
+});
+
+test("probeGen passes an AbortSignal to fetch so a stall can be bounded", async () => {
+  let sawSignal: unknown;
+  const fakeFetch = async (_u: string, init: any) => {
+    sawSignal = init.signal;
+    return { status: 200 } as any;
+  };
+  await probeGen(
+    { id: "openrouter", chatUrl: "https://openrouter.ai/api/v1/chat/completions" },
+    "openrouter/free",
+    "k",
+    fakeFetch as any,
+  );
+  expect(sawSignal).toBeInstanceOf(AbortSignal);
+});
+
 // Phase 5 — A0-scale capacity probe. The 1-token genProbe overstates capacity:
 // groq (413 "Request too large") and sambanova (timeout) pass a tiny "ping" but
 // fail real A0 turns. buildCapacityBody sends a large *input* (max_tokens still 1,

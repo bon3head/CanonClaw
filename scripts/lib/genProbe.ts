@@ -39,24 +39,32 @@ export async function probeGen(
   model: string,
   key: string,
   fetchFn: typeof fetch = fetch,
+  timeoutMs = 15000,
 ): Promise<GenProbe> {
-  const res = await fetchFn(spec.chatUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify(buildGenBody(model)),
-  });
+  try {
+    const res = await fetchFn(spec.chatUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify(buildGenBody(model)),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
 
-  const status = res.status;
+    const status = res.status;
 
-  return {
-    ok: status === 200,
-    kind: classifyGen(status),
-    status,
-    at: Date.now(),
-  };
+    return {
+      ok: status === 200,
+      kind: classifyGen(status),
+      status,
+      at: Date.now(),
+    };
+  } catch {
+    // Tool-failure-closed: a thrown/aborted/garbled fetch degrades to not-live,
+    // never propagates and never fabricates "generated" (design §3 law 1).
+    return { ok: false, kind: 'timeout', status: 0, at: Date.now() };
+  }
 }
 
 // New capacity probe functions

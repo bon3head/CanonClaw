@@ -1019,3 +1019,49 @@
       - a981b22717bb5c875f50ac01f0474ee240b8b89da22d872c1b56493cc1843fa1
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: probeGen returns not-live(timeout) on a thrown fetch; never propagates
+  id: ki-genprobe-failclosed
+  command: bun test tests/scripts/genProbe.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 51aa82550b6eb624406cde747238d134412e79db557300f779818a3525ed508f
+    promoted_at: 2026-06-19T15:35:43.671Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: probeGen passes an AbortSignal timeout to fetch (bounded; no hang)
+  id: ki-genprobe-timeout
+  command: bun test tests/scripts/genProbe.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 57c5dc31b9425144efb927794188935472e67d95f6f6ad969c87c978cd303643
+    promoted_at: 2026-06-19T15:35:44.007Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: probeCapacity classifies 413->toolarge and abort->timeout as not-live
+    (A0-scale input, 1 output token)
+  id: ki-capacity-probe
+  command: bun test tests/scripts/genProbe.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 50eb69d5d49c4e2632a5dac656cff5f15fed0aaf6bfd50f5fc7e5b025fa156c9
+    promoted_at: 2026-06-19T15:35:44.347Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
