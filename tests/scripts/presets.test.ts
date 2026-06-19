@@ -2,7 +2,7 @@
 // + util pair, whose key pool KAME rotates. A preset is "live" only when its main
 // model has an alive key AND a fresh generated smoke (genProbe cache).
 import { test, expect } from "bun:test";
-import { isPresetLive, rankPresets, fleetOrder, type Preset } from "../../scripts/lib/presets";
+import { isPresetLive, isUtilLive, rankPresets, fleetOrder, type Preset } from "../../scripts/lib/presets";
 import type { GenProbe } from "../../scripts/lib/genProbe";
 
 function gp(at = 1000): GenProbe {
@@ -61,6 +61,22 @@ const deadP: Preset = {
   utilModel: "llama3.1-8b",
   keyEnv: "API_KEY_CEREBRAS",
 };
+
+test("isUtilLive requires the util model to have a fresh generated smoke (degraded otherwise)", () => {
+  const live = { groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"] };
+  const now = 1500;
+  const ttl = 1000;
+  // util model not probed → not live
+  expect(isUtilLive(groqP, live, {}, now, ttl)).toBe(false);
+  // util only authenticates (not generated) → not live
+  expect(
+    isUtilLive(groqP, live, { "groq:llama-3.1-8b-instant": { ok: false, kind: "auth", status: 401, at: 1000 } }, now, ttl),
+  ).toBe(false);
+  // util generates fresh → live
+  expect(
+    isUtilLive(groqP, live, { "groq:llama-3.1-8b-instant": { ok: true, kind: "generated", status: 200, at: 1000 } }, now, ttl),
+  ).toBe(true);
+});
 
 test("rankPresets keeps only live+free presets, strongest free coder first", () => {
   const live = { openrouter: ["qwen/qwen3-coder:free"], groq: ["llama-3.3-70b-versatile"] };

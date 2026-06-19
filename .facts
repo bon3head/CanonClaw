@@ -1065,3 +1065,51 @@
       - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: a preset is live only with a fresh generated main-model probe
+    (auth-only/ratelimited is not live)
+  id: ki-preset-generates
+  command: bun test tests/scripts/presets.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 7f9853d7c11b70604571d64969970448e8d5ec9c01da8559ea7a54e72331b01c
+    promoted_at: 2026-06-19T15:38:35.690Z
+    promoted_by: local-promote
+    test_file_shas:
+      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: isUtilLive accounts for utilModel liveness (degraded if util pool dead),
+    not just main
+  id: ki-preset-util-liveness
+  command: bun test tests/scripts/presets.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 4dd086403c4ed2dec5341841808feccf860c2941763b772fd46c37b6e847b4fa
+    promoted_at: 2026-06-19T15:38:36.050Z
+    promoted_by: local-promote
+    test_file_shas:
+      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: rankPresets ranks only live+free presets by coding strength; never a paid
+    preset
+  id: ki-rank-free-first
+  command: bun test tests/scripts/presets.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 2a35008ef4f953e2bc06c360c36e613828ac747154398f9e329c25c82afb56e8
+    promoted_at: 2026-06-19T15:38:36.398Z
+    promoted_by: local-promote
+    test_file_shas:
+      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6

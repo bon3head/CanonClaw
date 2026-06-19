@@ -10,6 +10,22 @@ export interface Preset {
   keyEnv: string;
 }
 
+/** A provider:model is live only with an alive model AND a fresh `generated` smoke
+ *  (auth-only / ratelimited / stale ⇒ not live). Shared by the main- and util-model checks. */
+function modelLive(
+  provider: string,
+  model: string,
+  liveModelsByProvider: Record<string, string[]>,
+  genCache: Record<string, GenProbe>,
+  now: number,
+  ttlMs: number,
+): boolean {
+  const models = liveModelsByProvider[provider] ?? [];
+  if (!models.includes(model)) return false;
+  const probe = genCache[`${provider}:${model}`];
+  return !!probe && isFresh(probe, now, ttlMs) && probe.kind === "generated";
+}
+
 export function isPresetLive(
   preset: Preset,
   liveModelsByProvider: Record<string, string[]>,
@@ -17,13 +33,18 @@ export function isPresetLive(
   now: number,
   ttlMs: number,
 ): boolean {
-  const models = liveModelsByProvider[preset.provider] ?? [];
-  if (!models.includes(preset.mainModel)) {
-    return false;
-  }
+  return modelLive(preset.provider, preset.mainModel, liveModelsByProvider, genCache, now, ttlMs);
+}
 
-  const probe = genCache[`${preset.provider}:${preset.mainModel}`];
-  return !!probe && isFresh(probe, now, ttlMs) && probe.kind === "generated";
+/** Util-model liveness — a preset whose utility pool is dead is degraded, not fully live (design §4.2). */
+export function isUtilLive(
+  preset: Preset,
+  liveModelsByProvider: Record<string, string[]>,
+  genCache: Record<string, GenProbe>,
+  now: number,
+  ttlMs: number,
+): boolean {
+  return modelLive(preset.provider, preset.utilModel, liveModelsByProvider, genCache, now, ttlMs);
 }
 
 export function rankPresets(
