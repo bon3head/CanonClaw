@@ -49,11 +49,38 @@ export interface TypeChecker {
   check(files: ChangedFile[]): TypeDiag[];
 }
 
+export interface LlmClient {
+  complete(prompt: string, opts?: { model?: string }): Promise<string>;
+}
+
+export interface Sampler {
+  sample(task: string, n: number): Promise<string[]>;
+}
+
+export interface MutationResult {
+  mutantsTotal: number;
+  mutantsKilled: number;
+}
+
+export interface MutationRunner {
+  run(testCmd: string, target: string): Promise<MutationResult>;
+}
+
+export interface GitProvenance {
+  implHashAt(commit: string): string;
+  testHashAt(commit: string): string;
+  promotedByIdentity(factId: string): string;
+}
+
 export interface VerifyCtx {
   now(): number;
   fs: { exists(path: string): boolean };
   cmd: { run(command: string): { code: number; stdout: string; stderr: string } };
   typeChecker: TypeChecker;
+  llm?: LlmClient;
+  sampler?: Sampler;
+  mutation?: MutationRunner;
+  git?: GitProvenance;
 }
 
 export interface LayerVerifier {
