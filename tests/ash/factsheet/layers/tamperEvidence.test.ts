@@ -93,3 +93,36 @@ test("git method throws => needs-human-review (tool-failure-closed)", async () =
   expect(r.verdict).toBe("needs-human-review");
   expect(r.reason).toMatch(/git error/i);
 });
+
+test("testHashAt throws => needs-human-review (tool-failure-closed)", async () => {
+  const ctx = ctxWithGit({
+    implHashAt: (_c: string) => diff.implHash,
+    testHashAt: (_c: string) => { throw new Error("git boom"); },
+    promotedByIdentity: (_id: string) => "facts-bot[bot]",
+  });
+  const r = await tamperEvidenceLayer.verify(fact, diff, ctx);
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/git error/i);
+});
+
+test("promotedByIdentity throws => needs-human-review (tool-failure-closed)", async () => {
+  const ctx = ctxWithGit({
+    implHashAt: (_c: string) => diff.implHash,
+    testHashAt: (_c: string) => diff.testHash,
+    promotedByIdentity: (_id: string) => { throw new Error("git boom"); },
+  });
+  const r = await tamperEvidenceLayer.verify(fact, diff, ctx);
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/git error/i);
+});
+
+test("local-promote + hash mismatch => fail (hash check precedes identity)", async () => {
+  const ctx = ctxWithGit({
+    implHashAt: (_c: string) => "WRONG_HASH",
+    testHashAt: (_c: string) => diff.testHash,
+    promotedByIdentity: (_id: string) => "local-promote",
+  });
+  const r = await tamperEvidenceLayer.verify(fact, diff, ctx);
+  expect(r.verdict).toBe("fail");
+  expect(r.reason).toMatch(/hash mismatch/i);
+});
