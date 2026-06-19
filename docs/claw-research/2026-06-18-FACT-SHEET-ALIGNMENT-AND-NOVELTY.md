@@ -220,7 +220,19 @@ never the sole authority. Track for layer G implementation.
 - **Book:** *"Domain unit tests: 100% deterministic, no AI involved"* — mutation is deterministic
   execution, hence the authoritative signal a stochastic judge cannot be.
 
-*(Layers E, G2, H entries appended as each task lands.)*
+### Layer E / P2 Task 4 — round-trip self-consistency (commit `356784b`, +`68cc4fc`)  ✅ ALIGNED (advisory)
+- **Finding:** advisory (`required:false` — never gates, never returns `fail`); no `llm` / throw /
+  unparseable / `NaN`-score ⇒ `needs-human-review`; `pass` only on `consistency_score >= 0.7` (clamped
+  [0,1]); tool-failure-closed (try/catch) + **explicit `NaN` guard** (no reliance on JS NaN-comparison).
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ 6✅.
+- **Research:** ADR-2 — round-trip (IdentityChain NL↔code) is noisy ⇒ advisory, not a hard gate
+  (observability over velocity-veto).
+- **Novelty:** self-consistency surfaced as a **non-gating provenance signal** — fail-closed-in-spirit
+  (never upgrades to pass) without blocking velocity. *Tracked for the real adapter (m-1): the prompt needs
+  a richer `diff` than `implHash` to be high-signal in production.*
+- **Book:** *"a testing strategy that accepts the non-deterministic nature… observability is not optional."*
+
+*(Layers G2, H entries appended as each task lands.)*
 
 ---
 
