@@ -1192,3 +1192,20 @@
       - fc5789e802239540f2d261d8fd15b7a661e2c7c2363fb021470534cefe16728e
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: countDistinctPools/meetsSpread count distinct provider:model pools in A0
+    logs; fail-closed (unrecognized format under-counts => spread never falsely
+    met)
+  id: ki-e2e-pool-count
+  command: bun test tests/scripts/e2eVerify.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 728cb3ccebe4a1d0cec77af81e599a7adeb6f9a715b5756023412eaa685eed14
+    promoted_at: 2026-06-19T15:56:35.574Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 57d4e131b1764dc47342a1cf65d12233031b8bbfa54a469fed467ff22c1d1f28
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
