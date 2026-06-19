@@ -15,13 +15,20 @@ const FAIL_CLOSED: MutationResult = { mutantsTotal: 0, mutantsKilled: 0 };
  *   1. Text lines: "Mutants killed: N" + "Mutants total: N"
  *   2. JSON-style: {"killed":N,"total":N} or key:value variants
  * Returns null if either number is missing/unparseable.
+ *
+ * Anchored regexes ensure we don't misread substrings (e.g. 'totalTimeKilled').
+ * Boundary: line-start (^), or after whitespace/comma/brace/quote.
  */
 function parseReport(stdout: string): MutationResult | null {
   // Pattern 1: labelled text lines (e.g. "Mutants killed: 2\nMutants total: 3")
+  // Anchor with (?:^|[\s,{]) to match line-start or after whitespace/comma/brace,
+  // preventing matches inside compound words like "totalTimeKilled".
   const killedMatch =
-    /killed[":\s]+(\d+)/i.exec(stdout) ?? /mutants\s+killed[:\s]+(\d+)/i.exec(stdout);
+    /(?:^|[\s,{])(?:")?killed(?:")?[":\s]+(\d+)/im.exec(stdout) ??
+    /mutants\s+killed[:\s]+(\d+)/i.exec(stdout);
   const totalMatch =
-    /total[":\s]+(\d+)/i.exec(stdout) ?? /mutants\s+total[:\s]+(\d+)/i.exec(stdout);
+    /(?:^|[\s,{])(?:")?total(?:")?[":\s]+(\d+)/im.exec(stdout) ??
+    /mutants\s+total[:\s]+(\d+)/i.exec(stdout);
 
   if (killedMatch && totalMatch) {
     const mutantsKilled = parseInt(killedMatch[1], 10);

@@ -82,3 +82,10 @@ test("killed=0 parseable + exit 0 => {mutantsTotal:5, mutantsKilled:0} (zero kil
   const result = await runner.run("bun test", "src/file.ts");
   expect(result).toEqual({ mutantsTotal: 5, mutantsKilled: 0 });
 });
+
+test("does not misread 'totalTimeKilled' as the kill count (fail-open guard)", async () => {
+  const stdout = "totalTimeKilled: 1234\nKilled: 3\nTotal: 5";
+  const runner = makeStrykerMutationRunner(makeRun({ code: 0, stdout, stderr: "" }));
+  const result = await runner.run("bun test", "src/file.ts");
+  expect(result).toEqual({ mutantsTotal: 5, mutantsKilled: 3 });
+});
