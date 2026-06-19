@@ -107,7 +107,14 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 > own spec→plan→TDD cycle; needs an `LlmClient` (SP2 proxy) + Stryker + the Tier-5 CI bot.
 > Done so far: FS-0.*, FS-A.2/A.3, FS-B.1/B.2, FS-C.1/C.2, FS-D.1/D.4 + the tsc adapter + composition
 > + **facts entered** (`fs-gate-failclosed`, `fs-layer-a/b/c/d` promoted `@implemented` in `.facts`, commit `d4e8a8e`).
-> Open (all Phase 2): FS-A.1 (OpenSpec wiring), FS-D.2/D.3 (slopsquat/RAG), FS-E/F/G/H. **Phase 1 is fully closed.**
+> **✅ PHASE 2 COMPLETE (2026-06-19) — layers E/F/G/H + adapters + full-gate composition + DOD-1/2/3 e2e.**
+> Every layer reviewed-APPROVED, fail-closed + tool-failure-closed; the aggregation kernel was opus-verified
+> after a dual-`"G"` collision bug was caught + fixed (positional correlation). All 11 fact-sheet facts
+> `@implemented` (`fs-layer-a..h`, `fs-gate-failclosed`, `fs-full-gate`). Council ADRs 2/3/4 in the alignment
+> ledger §6. **SP1 SPEC IMPLEMENTATION COMPLETE — A through H.**
+> Remaining (NOT spec-blocking): FS-A.1 (OpenSpec wiring), FS-D.2/D.3 (slopsquat/RAG), the 2 adapter
+> integration follow-ups (Stryker JSON-file read + OpenAI `model` field — need real Stryker + endpoint),
+> and the **MASTER REVIEW PHASE** (tool-rich audit; `PHASE2_RESUME_PRIMER.md`).
 > (Pre-existing Tier-5 tooling gaps surfaced: `facts:sync` + `scripts/recompute_facts_baselines.ts` are missing
 > scripts — non-blocking warnings on promote/commit; the facts-baseline-doc sync is a separate Tier-5 chore.)
 
