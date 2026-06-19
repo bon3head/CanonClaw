@@ -218,7 +218,28 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 
 ---
 
-## 6. SP2 — Inference Gateway (LiteLLM) — findings + checklist (defer granular to its cycle)
+## 6. SP2 — Inference Gateway — findings + checklist
+
+> **▶ BUILD CYCLE STARTED 2026-06-19 — spec written, source-audited, hardened, OpenSpec+.facts-bound.**
+> Realized as the **KAME-Rotor Verified Free-Inference Integration**: the *existing, already-gate-built*
+> A0+KAME deployment + a Bun `/recommend` preset/health layer — **NOT a fresh standalone LiteLLM proxy**
+> (that re-platform is deferred; KAME ≡ a LiteLLM-Router subset, and the A0+KAME path already exists on
+> `a0/impl`, TDD-built by free agents). Honest divergence from the original IG-1/IG-4 framing: a fresh
+> proxy + `/ui` dashboard are **SUPERSEDED for this cycle** by the Bun health service (revisit for SP4).
+> Nature = verify + harden + integrate, not greenfield. Artifacts: design
+> `docs/superpowers/specs/2026-06-19-kame-rotor-verified-integration-design.md`; OpenSpec
+> `openspec/changes/kame-rotor-verified-integration/` (validated `--strict`); plan
+> `docs/superpowers/plans/2026-06-19-kame-rotor-verified-integration.md`; goal/resume
+> `KAME_INTEGRATION_RESUME.md`. 11 `ki-*` facts (staged at impl-start, after `a0/impl` lands on-branch).
+> Five fail-closed gaps to harden: probeGen try/catch + AbortSignal; util-model liveness; single-pool
+> fleet flag; evidence-carrying health `kind`.
+>
+> **▶ HARDENING COMPLETE + INDEPENDENT REVIEW APPROVE (2026-06-19).** a0/impl merged (`066e097`); all 5
+> capabilities hardened RED→GREEN under strict TDD; **11/11 `ki-*` facts @implemented**; suite 234 pass /
+> 2 known-live-docker fail; security clean; opus review APPROVE (5/5 fail-closed mutants killed, refactor
+> behavior-preserving, facts honest, leak-clean). Commits `ac9b22f`→`ea20eef`. **REMAINING (human-gated,
+> Justin in parallel):** A0 doc-bot, token rotation, preset A0 projects, the live §8 insurance-of-function
+> e2e (≥2 distinct pools). SP2 is NOT declared "verified"/"better" until that live e2e passes, then `/opsx:archive`.
 
 - [ ] **IG-1** Stand up LiteLLM proxy; model_list = each of the 20+ keys as a deployment under
       logical `model_name`s (e.g. `free-coder`, `free-util`).
@@ -279,6 +300,11 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 
 ## 11. Next action
 
-Proceed to **SP1 brainstorm → spec** (`docs/superpowers/specs/2026-06-18-agentic-fact-sheet-design.md`)
-then `/writing-plans`, then `/goal` + `/loop` tuned to SP1, then TDD implementation. SP2–SP4 follow
-as their own cycles. This file is the durable checkpoint; update checkboxes as work lands.
+SP1 (Agentic Fact Sheet) **COMPLETE + master-review APPROVE** (HEAD `21f1651`). **Now: SP2 — KAME-Rotor
+Verified Free-Inference Integration** — design spec + OpenSpec change (`--strict` valid) + granular TDD
+plan written 2026-06-19; `/goal` + durable `/loop` (id `c026c5ed`) set and locked to it. Resume via
+**`KAME_INTEGRATION_RESUME.md`**: restart A0 + fire the §10 doc-bot prompt → Phase 0 integrate `a0/impl`
++ rotate token → `superpowers:subagent-driven-development` per capability (RED→GREEN→`facts:stage`→
+`facts:promote`→review) → live e2e (≥2 pools, anti-hallucination chain) → review → `/opsx:archive`. SP3's
+fleet-spread (FO-5) folds into this cycle; SP4 follows. This file is the durable checkpoint; tick
+checkboxes as work lands.
