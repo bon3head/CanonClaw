@@ -232,7 +232,22 @@ never the sole authority. Track for layer G implementation.
   a richer `diff` than `implHash` to be high-signal in production.*
 - **Book:** *"a testing strategy that accepts the non-deterministic nature… observability is not optional."*
 
-*(Layers G2, H entries appended as each task lands.)*
+### Layer G2 / P2 Task 5 — judge jury (commit `a380342`, +`6de6a80`)  ✅ ALIGNED (advisory)
+- **Finding:** advisory (`required:false`); **NEVER emits `fail`** (no `"fail"` verdict literal exists in
+  the file — structurally un-overridable); both-pass ⇒ `pass` (now evidence-carrying); split / unsure /
+  both-fail / unparseable / no-llm / throw ⇒ `needs-human-review` (fail-closed against jury manipulation);
+  K=2 `Promise.all` jury is race-free with proven vote-integrity (queue fake throws on a 3rd call);
+  tool-failure-closed.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ 6✅.
+- **Research:** ADR-4 — LLM judges are attackable (arXiv:2506.09443 / 2603.06594) ⇒ advisory, never the
+  authority; the deterministic **G1 mutation kill is the sole test-quality gate**. Cross-model jury
+  (model a/b) + disagreement-⇒-abstain mitigates manipulation.
+- **Novelty:** the **neural-judgment half of structural∘neural is explicitly subordinate** — it annotates
+  but (a) cannot override the deterministic mutation kill (G1) and (b) cannot gate the verdict
+  (`required:false`). This subordination is the differentiator vs LLM-judge-*only* anti-hallucination stacks.
+- **Book:** Sacred Principle — *"never put critical business logic in an LLM… validate EVERYTHING."*
+
+*(Layer H entry appended next.)*
 
 ---
 
