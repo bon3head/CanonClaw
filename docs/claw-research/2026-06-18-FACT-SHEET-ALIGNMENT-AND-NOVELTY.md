@@ -217,6 +217,31 @@ no contract change, because `verify()` is already async.
 fast."* **Effect:** resolves the Task-1 reviewer's sync-`TypeChecker` forward-compat note as
 **no-change-by-design**; Task-1 findings reduce to one test-coverage add (required-fail+optional-fail).
 
+### ADR-2 (2026-06-18) — Layer E (round-trip/self-consistency) is ADVISORY (`required:false`)
+**Council (Call 1):** a hard self-consistency gate "adds cost and latency with diminishing returns —
+make it advisory." Round-trip (IdentityChain NL↔code) is noisy. **Decision:** E annotates a
+`consistency_score` and returns `needs-human-review` below τ_E, but `required:false` so it never gates
+the overall verdict (Phase-1 aggregation already excludes optional layers). Surfaces the signal,
+fail-closed in spirit (never upgrades to pass), without blocking velocity. Unit-tested with a fake `llm`.
+
+### ADR-3 (2026-06-18) — Layer F (confidence) uses ensemble disagreement, not logprobs
+**Council (Call 2):** for FREE executors without token logprobs, **ensemble disagreement over N
+independent samples** is the most robust uncertainty signal; Ensemble Semantic Entropy (arXiv:2603.27098)
+catches "confident but wrong" that single-model self-consistency misses. **Decision:** F samples N
+times, computes disagreement, abstains (`needs-human-review`) above τ_F; no sampler ⇒ abstain.
+`required:true` but **graceful** (degrades to abstain, never to pass). τ_F calibrated via risk-coverage sweep.
+
+### ADR-4 (2026-06-18) — Layer G = deterministic mutation-kill (hard) + advisory judge jury
+**Council (Call 3):** LLM judges are attackable (arXiv:2603.06594, 2506.09443) and miss semantic
+mutants (SWE-Mutation arXiv:2605.22175) → mutation must be the hard gate, the judge advisory.
+**Decision:** **G1 `mutationLayer` (required, deterministic):** test must kill ≥1 injected mutant
+(Stryker); survives ⇒ `fail` (DOD-3). **G2 `judgeLayer` (optional, advisory):** cross-model jury
+annotates but **never gates and never overrides G1**; incomplete/suspect ⇒ `needs-human-review`.
+**Novelty reinforced (§2 property #1):** this makes the structural∘neural split *explicit at the layer
+level* — the deterministic kill is the authority, the neural judge is decoration. **Book:** *"Testing
+non-deterministic systems… inject a fake, assert decision logic"*; *"LLM-as-judge… never sole arbiter."*
+Phase-2 spec: `docs/superpowers/specs/2026-06-18-agentic-fact-sheet-phase2-design.md`.
+
 ---
 
 ## §7 — Final SP1 Phase 1 audit (2026-06-18) — arch · novelty · bleeding-edge · test-integrity
