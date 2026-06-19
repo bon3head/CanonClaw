@@ -1113,3 +1113,19 @@
       - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: fleetSpread spreads across ranked presets and flags singlePool
+    (distinctPools<2) explicitly; never silently collapses
+  id: ki-fleet-spread
+  command: bun test tests/scripts/presets.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 1002edcaa0faadd48b77c2decaa5a1d8c136b339daf1ab4e02a90837a2a2ccd1
+    promoted_at: 2026-06-19T15:40:33.866Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 1d6ea5a91080a24cd692f8d75dd431e6683d80ac2de1e60c9231860e8d16a8dc
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6

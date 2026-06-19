@@ -80,3 +80,19 @@ export function fleetOrder(rankedPresets: Preset[], n: number): Preset[] {
   }
   return result;
 }
+
+export interface FleetSpread {
+  /** The round-robin job assignment (identical to fleetOrder). */
+  jobs: Preset[];
+  /** Distinct provider:mainModel pools actually exercised by the assignment. */
+  distinctPools: number;
+  /** True when fewer than two distinct pools rank — the >=2-pool spread goal is NOT met
+   *  and the caller MUST surface it rather than silently collapse onto one pool (design §3 law 4). */
+  singlePool: boolean;
+}
+
+export function fleetSpread(rankedPresets: Preset[], n: number): FleetSpread {
+  const jobs = fleetOrder(rankedPresets, n);
+  const distinctPools = new Set(jobs.map((p) => `${p.provider}:${p.mainModel}`)).size;
+  return { jobs, distinctPools, singlePool: distinctPools < 2 };
+}

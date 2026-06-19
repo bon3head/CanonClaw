@@ -2,7 +2,7 @@
 // + util pair, whose key pool KAME rotates. A preset is "live" only when its main
 // model has an alive key AND a fresh generated smoke (genProbe cache).
 import { test, expect } from "bun:test";
-import { isPresetLive, isUtilLive, rankPresets, fleetOrder, type Preset } from "../../scripts/lib/presets";
+import { isPresetLive, isUtilLive, rankPresets, fleetOrder, fleetSpread, type Preset } from "../../scripts/lib/presets";
 import type { GenProbe } from "../../scripts/lib/genProbe";
 
 function gp(at = 1000): GenProbe {
@@ -103,4 +103,20 @@ test("fleetOrder spreads N jobs across the ranked presets round-robin", () => {
   expect(fleetOrder(ranked, 5).map((p) => p.name)).toEqual(["coder", "groq", "dead", "coder", "groq"]);
   expect(fleetOrder([], 3)).toEqual([]);
   expect(fleetOrder(ranked, 0)).toEqual([]);
+});
+
+test("fleetSpread flags the single-pool case explicitly and reports distinct pools", () => {
+  // >=2 distinct pools (different provider:mainModel) → spread goal met, not single-pool
+  const multi = fleetSpread([coderP, groqP], 4);
+  expect(multi.distinctPools).toBe(2);
+  expect(multi.singlePool).toBe(false);
+  expect(multi.jobs.map((p) => p.name)).toEqual(["coder", "groq", "coder", "groq"]);
+  // only one preset ranks → all N jobs land on one pool → flagged, NOT silently collapsed
+  const one = fleetSpread([coderP], 3);
+  expect(one.distinctPools).toBe(1);
+  expect(one.singlePool).toBe(true);
+  // nothing ranks → no spread, flagged single-pool
+  const none = fleetSpread([], 3);
+  expect(none.distinctPools).toBe(0);
+  expect(none.singlePool).toBe(true);
 });
