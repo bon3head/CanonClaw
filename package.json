@@ -17,7 +17,10 @@
     "spec:chronology": "bun run scripts/check-staging-chronology.ts",
     "spec:contextlint": "bun run scripts/run-contextlint.ts",
     "keys:check": "bun run scripts/check-api-keys.ts",
-    "tier5:install": "bun run scripts/install-tier5.ts"
+    "tier5:install": "bun run scripts/install-tier5.ts",
+    "a0:dispatch": "bun run scripts/a0-dispatch-cli.ts",
+    "a0:health": "bun run scripts/a0-health-server.ts",
+    "a0:fleet": "bun run scripts/a0-fleet-cli.ts"
   },
   "dependencies": {
     "yaml": "^2.9.0"
