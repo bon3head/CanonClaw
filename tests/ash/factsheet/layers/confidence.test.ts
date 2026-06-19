@@ -6,11 +6,30 @@ const diff: Diff = { implHash: "i", testHash: "t", changedFiles: [] };
 const ctxS = (samples: string[]): VerifyCtx => ({ sampler: { sample: async () => samples } }) as unknown as VerifyCtx;
 
 test("unanimous samples => pass (high confidence)", async () => {
-  expect((await confidenceLayer.verify(fact, diff, ctxS(["a","a","a"]))).verdict).toBe("pass");
+  const r = await confidenceLayer.verify(fact, diff, ctxS(["a","a","a"]));
+  expect(r.verdict).toBe("pass");
+  expect(r.score).toBeCloseTo(1, 5);
+  expect(r.reason).toMatch(/confidence|agree/i);
 });
 test("high disagreement => needs-human-review (abstain, never silent pass)", async () => {
-  expect((await confidenceLayer.verify(fact, diff, ctxS(["a","b","c"]))).verdict).toBe("needs-human-review");
+  const r = await confidenceLayer.verify(fact, diff, ctxS(["a","b","c"]));
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/disagree/i);
 });
 test("no sampler => needs-human-review (no confidence signal)", async () => {
-  expect((await confidenceLayer.verify(fact, diff, {} as VerifyCtx)).verdict).toBe("needs-human-review");
+  const r = await confidenceLayer.verify(fact, diff, {} as VerifyCtx);
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/no confidence signal|signal/i);
+});
+test("boundary: 2-of-3 agree (disagreement=0.333 <= TAU_F 0.34) => pass", async () => {
+  const r = await confidenceLayer.verify(fact, diff, ctxS(["a","a","b"]));
+  expect(r.verdict).toBe("pass");
+});
+test("task passed to sampler includes both label and command", async () => {
+  let captured = "";
+  const ctx = { sampler: { sample: async (t: string) => { captured = t; return ["a","a","a"]; } } } as unknown as VerifyCtx;
+  const f: Fact = { id: "f", label: "do x", command: "bun test foo", lifecycle: "spec" as const, tags: [] };
+  await confidenceLayer.verify(f, diff, ctx);
+  expect(captured).toContain("do x");
+  expect(captured).toContain("bun test foo");
 });

@@ -11,7 +11,7 @@ export const confidenceLayer: LayerVerifier = {
       return { layer: "F", verdict: "needs-human-review", reason: "no confidence signal" };
     }
 
-    const task = fact.label;
+    const task = [fact.label, fact.command].filter(Boolean).join(" — ");
     const samples = await ctx.sampler.sample(task, 3);
 
     if (samples.length === 0) {
