@@ -247,7 +247,24 @@ never the sole authority. Track for layer G implementation.
   (`required:false`). This subordination is the differentiator vs LLM-judge-*only* anti-hallucination stacks.
 - **Book:** Sacred Principle — *"never put critical business logic in an LLM… validate EVERYTHING."*
 
-*(Layer H entry appended next.)*
+### Layer H / P2 Task 6 — tamper-evidence (commit `7df7208`, +`6e04935`)  ✅ ALIGNED — **TRUST BOUNDARY**
+- **Finding:** un-fakeable merge-gate boundary — the single `pass` literal is structurally gated by
+  (BOTH hashes match) AND (`identity === "facts-bot[bot]"`); no `git` ⇒ `needs-human-review`; either
+  hash mismatch ⇒ `fail` (tamper); `local-promote` ⇒ `needs-human-review` (not merge-trusted); unknown
+  identity ⇒ `fail`; any `git` method throws ⇒ `needs-human-review` (tool-failure-closed). The
+  git-throw and hash-precedes-identity ordering invariants are now locked by tests (`6e04935`).
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ 6✅ 7✅ (un-fakeable pass path).
+- **Research:** design spec §3 + IETF `draft-krausz-verification-state` (JWS-signed binary act/halt
+  receipt from a single authorized identity); Evidence-Chain (arXiv:2605.12981). Layer H = a 3-valued,
+  hash-bound, full-lifecycle variant — bot-exclusive write authority makes `@implemented` unforgeable.
+- **Novelty:** composition property #4 (**tamper-evident + identity-bound**) realized — only
+  `facts-bot[bot]` can write canonical `@implemented` on the protected branch, hash-chained to the commit.
+  Reuses the Tier-5 `facts:promote` evidence block (`bundle_hash` / `test_file_shas` / `green_evidence_sha`).
+- **Book:** thin on crypto-signing; nearest is the "centralized audit trail" supervisor pattern; Krausz is the prior art.
+
+**ALL EIGHT LAYERS (A–H) now implemented + reviewed-APPROVED + fail-closed + tool-failure-closed.**
+Remaining for total spec completion: real adapters (Task 7), full-gate composition + DOD-2/DOD-3 e2e
+(Task 8), facts-stage E–H, then the **MASTER REVIEW PHASE** (see `PHASE2_RESUME_PRIMER.md`).
 
 ---
 
