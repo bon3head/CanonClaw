@@ -44,6 +44,12 @@ test("unparseable response => needs-human-review", async () => {
   expect(r.reason).toMatch(/unparseable/i);
 });
 
+test("MATCH: with a non-numeric score => needs-human-review (unparseable)", async () => {
+  const r = await roundTripLayer.verify(fact, diff, ctxLlm("MATCH:abc"));
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/unparseable/i);
+});
+
 test("advisory layer never returns fail — all non-pass outcomes are needs-human-review", async () => {
   const cases = [
     ctxLlm("garbage"),

@@ -35,7 +35,7 @@ export const roundTripLayer: LayerVerifier = {
       };
     }
 
-    const match = /MATCH:\s*([0-9.]+)/.exec(response);
+    const match = /MATCH:\s*(\S+)/.exec(response);
     if (!match) {
       return {
         layer: "E",
@@ -46,6 +46,14 @@ export const roundTripLayer: LayerVerifier = {
     }
 
     const raw = parseFloat(match[1]);
+    if (Number.isNaN(raw)) {
+      return {
+        layer: "E",
+        verdict: "needs-human-review",
+        reason: "unparseable consistency response",
+        evidence: response,
+      };
+    }
     const consistency_score = Math.min(1, Math.max(0, raw));
 
     if (consistency_score >= TAU_E) {
