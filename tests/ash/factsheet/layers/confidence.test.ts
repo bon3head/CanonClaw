@@ -33,3 +33,8 @@ test("task passed to sampler includes both label and command", async () => {
   expect(captured).toContain("do x");
   expect(captured).toContain("bun test foo");
 });
+test("sampler that throws => needs-human-review (tool-failure-closed)", async () => {
+  const ctx = { sampler: { sample: async () => { throw new Error("boom"); } } } as unknown as VerifyCtx;
+  const r = await confidenceLayer.verify(fact, diff, ctx);
+  expect(r.verdict).toBe("needs-human-review");
+});

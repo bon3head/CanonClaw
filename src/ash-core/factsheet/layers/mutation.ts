@@ -14,7 +14,17 @@ export const mutationLayer: LayerVerifier = {
     }
 
     const target = diff.changedFiles[0]?.path ?? "";
-    const res = await ctx.mutation.run(fact.command ?? "", target);
+    let res: Awaited<ReturnType<typeof ctx.mutation.run>>;
+    try {
+      res = await ctx.mutation.run(fact.command ?? "", target);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        layer: "G",
+        verdict: "needs-human-review",
+        reason: `mutation runner failed: ${msg}`,
+      };
+    }
     const score = res.mutantsTotal > 0 ? res.mutantsKilled / res.mutantsTotal : 0;
 
     if (res.mutantsKilled >= 1) {

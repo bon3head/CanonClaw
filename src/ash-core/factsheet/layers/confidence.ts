@@ -12,7 +12,18 @@ export const confidenceLayer: LayerVerifier = {
     }
 
     const task = [fact.label, fact.command].filter(Boolean).join(" — ");
-    const samples = await ctx.sampler.sample(task, 3);
+    let samples: string[];
+    try {
+      samples = await ctx.sampler.sample(task, 3);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        layer: "F",
+        verdict: "needs-human-review",
+        reason: `confidence signal unavailable: ${msg}`,
+        evidence: msg,
+      };
+    }
 
     if (samples.length === 0) {
       return { layer: "F", verdict: "needs-human-review", reason: "no confidence signal: empty sample set" };

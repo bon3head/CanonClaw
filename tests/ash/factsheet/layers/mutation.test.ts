@@ -55,3 +55,10 @@ test("no mutation runner => needs-human-review (tool absent, fail-closed)", asyn
   expect(r.verdict).toBe("needs-human-review");
   expect(r.reason).toMatch(/no mutation runner|tool absent/i);
 });
+test("mutation runner that throws => needs-human-review (tool-failure-closed)", async () => {
+  const ctx = {
+    mutation: { run: async () => { throw new Error("runner crashed"); } },
+  } as unknown as VerifyCtx;
+  const r = await mutationLayer.verify(fact, diff, ctx);
+  expect(r.verdict).toBe("needs-human-review");
+});
