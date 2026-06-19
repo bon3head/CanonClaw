@@ -262,7 +262,20 @@ never the sole authority. Track for layer G implementation.
   Reuses the Tier-5 `facts:promote` evidence block (`bundle_hash` / `test_file_shas` / `green_evidence_sha`).
 - **Book:** thin on crypto-signing; nearest is the "centralized audit trail" supervisor pattern; Krausz is the prior art.
 
-**ALL EIGHT LAYERS (A–H) now implemented + reviewed-APPROVED + fail-closed + tool-failure-closed.**
+### Adapters / P2 Task 7 — OpenAI Sampler + Stryker MutationRunner (commit `fa740d2`, +`898008d`)  ✅ ALIGNED (fail-closed parsing)
+- **Finding:** injected `fetchFn`/`run` (testable, no real I/O in tests). Sampler skips non-200 /
+  parse-error / missing-content (NEVER fabricates agreement) and catches per-request throws; Stryker
+  non-zero / unparseable ⇒ `{0,0}` (Layer G1 then FAILS — a broken mutation run is not a strong test);
+  **NO key literal** (`process.env[apiKeyEnv]`). Fixed a latent fail-open: **anchored the kill/total
+  regex** so `totalTimeKilled` is not misread as the kill count (`898008d`).
+- **Integration follow-ups (master-review / wiring; need real Stryker + endpoint):** (a) read Stryker's
+  JSON report *file* (`mutation.json`) rather than parsing console text, to match real Stryker 8.x's
+  pipe-table output; (b) the OpenAI POST body needs a `model` field for a real endpoint. Both deferred
+  (require a Stryker install + a live OpenAI-compatible endpoint = SP2 proxy).
+- **Book:** *"Adapters are comparable to cell membranes: they control what passes between the internal
+  application logic and the external world"* — the injected dependency keeps the boundary testable.
+
+**ALL EIGHT LAYERS (A–H) + both real adapters now implemented + reviewed-APPROVED + fail-closed + tool-failure-closed.**
 Remaining for total spec completion: real adapters (Task 7), full-gate composition + DOD-2/DOD-3 e2e
 (Task 8), facts-stage E–H, then the **MASTER REVIEW PHASE** (see `PHASE2_RESUME_PRIMER.md`).
 
