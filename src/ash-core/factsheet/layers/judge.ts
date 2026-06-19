@@ -102,6 +102,7 @@ export const judgeLayer: LayerVerifier = {
       layer: "G",
       verdict: "pass",
       reason: "jury unanimous pass",
+      evidence: `juror-a: ${rawA} | juror-b: ${rawB}`,
     };
   },
 };

@@ -107,14 +107,26 @@ test("llm throws => needs-human-review (tool-failure-closed)", async () => {
   expect(r.reason).toContain("network timeout");
 });
 
-test("evidence contains both jurors' raw responses", async () => {
+test("both pass => pass verdict AND evidence carries both jurors", async () => {
   const r = await judgeLayer.verify(
     fact,
     diff,
     ctxQueue("VERDICT:pass", "VERDICT:pass"),
   );
-  // For pass case, evidence is optional but layer must at least work
-  expect(r.layer).toBe("G");
+  expect(r.verdict).toBe("pass");
+  expect(r.evidence).toBeDefined();
+  expect(r.evidence).toContain("VERDICT:pass");
+});
+
+test("both unsure => needs-human-review (fail-closed)", async () => {
+  const r = await judgeLayer.verify(
+    fact,
+    diff,
+    ctxQueue("VERDICT:unsure", "VERDICT:unsure"),
+  );
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.evidence).toBeDefined();
+  expect(r.evidence).toContain("VERDICT:unsure");
 });
 
 test("evidence includes raw responses on disagreement", async () => {
