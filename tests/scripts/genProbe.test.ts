@@ -51,14 +51,14 @@ test("probeGen POSTs the gen body with bearer auth and returns the classified re
   const r = await probeGen(
     { id: "openrouter", chatUrl: "https://openrouter.ai/api/v1/chat/completions" },
     "openrouter/free",
-    "sk-or-v1-FAKE",
+    "FAKEKEY123",
     fakeFetch as any,
   );
   expect(r.kind).toBe("generated");
   expect(r.ok).toBe(true);
   expect(method).toBe("POST");
   expect(url).toContain("/chat/completions");
-  expect(auth).toBe("Bearer sk-or-v1-FAKE");
+  expect(auth).toBe("Bearer FAKEKEY123");
 });
 
 test("probeGen classifies a non-200 without throwing (rate-limited)", async () => {
@@ -138,7 +138,7 @@ test("probeCapacity POSTs a large body with bearer auth and classifies 200 as ge
   const r = await probeCapacity(
     { id: "openrouter", chatUrl: "https://openrouter.ai/api/v1/chat/completions" },
     "openai/gpt-oss-120b:free",
-    "sk-or-v1-FAKE",
+    "FAKEKEY123",
     { approxTokens: 5000 },
     fakeFetch as any,
   );
@@ -146,7 +146,7 @@ test("probeCapacity POSTs a large body with bearer auth and classifies 200 as ge
   expect(r.ok).toBe(true);
   expect(method).toBe("POST");
   expect(url).toContain("/chat/completions");
-  expect(auth).toBe("Bearer sk-or-v1-FAKE");
+  expect(auth).toBe("Bearer FAKEKEY123");
   expect(sentContentLen).toBeGreaterThanOrEqual(5000 * 3);
 });
 
