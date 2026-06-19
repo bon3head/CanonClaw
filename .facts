@@ -1209,3 +1209,19 @@
       - 57d4e131b1764dc47342a1cf65d12233031b8bbfa54a469fed467ff22c1d1f28
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: "fleet jobs run the same real host gate (runHostGate: chown + bun test)
+    as single dispatch; no stubbed always-ok gate; fail-closed"
+  id: ki-fleet-gated-dispatch
+  command: bun test tests/scripts/hostGate.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 97138bd8b8c82c2efbb3f51d4ffa0bbb9dd437d77740793fe5ffb01de2d6aa53
+    promoted_at: 2026-06-19T17:00:13.732Z
+    promoted_by: local-promote
+    test_file_shas:
+      - c02249b91a7619b28b045dd94e952bb9ab1574dcff60885671ea6261c8097df9
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6

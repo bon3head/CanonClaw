@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Runnable CLI for the A0 dispatch driver. Thin I/O glue around the tested runDispatch core.
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { runHostGate } from "./lib/hostGate";
 import { runDispatch, type DispatchDeps } from "./a0-dispatch";
 import type { DispatchTask } from "./lib/a0Dispatch";
 
@@ -21,15 +21,7 @@ const realDeps: DispatchDeps = {
     });
     return await r.text();
   },
-  runGate: async () => {
-    // A0 writes files as root in the container; chown to the host uid so bun test can read them.
-    spawnSync("docker", ["exec", "agent-zero", "sh", "-c",
-      "chown -R 1000:1000 /a0/usr/projects/canonclaw/scripts /a0/usr/projects/canonclaw/tests 2>/dev/null || true"],
-      { encoding: "utf-8" });
-    const target = process.env.A0_GATE_TEST ?? "tests/scripts/";
-    const r = spawnSync("bun", ["test", target], { encoding: "utf-8" });
-    return { ok: r.status === 0, output: (r.stdout ?? "") + (r.stderr ?? "") };
-  },
+  runGate: async () => runHostGate("canonclaw"),
   maxRepairs: Number(process.env.A0_MAX_REPAIRS ?? "3"),
 };
 

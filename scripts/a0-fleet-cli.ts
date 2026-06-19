@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runFleet, type FleetJob } from "./a0-fleet";
 import type { DispatchDeps } from "./a0-dispatch";
+import { runHostGate } from "./lib/hostGate";
 
 export function buildFleetJobs(
   messages: string[],
@@ -31,7 +32,7 @@ function makeRestDeps(projectName: string): DispatchDeps {
       });
       return await r.text();
     },
-    runGate: async () => ({ ok: true, output: "" }),
+    runGate: async () => runHostGate(projectName),
   };
 }
 
