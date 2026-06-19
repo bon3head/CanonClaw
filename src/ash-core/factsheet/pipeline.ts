@@ -5,16 +5,18 @@
 import type { Diff, Fact, LayerResult, LayerVerifier, VerificationRecord, VerifyCtx, Verdict } from "./types";
 
 export function aggregate(results: LayerResult[], layers: LayerVerifier[]): Verdict {
-  const required = layers.filter((l) => l.required).map((l) => l.layer);
-  const byLayer = new Map(results.map((r) => [r.layer, r]));
+  // Correlate positionally: layers[i] produced results[i] (pipeline executes in order).
+  // We may have fewer results than layers when a required fail caused early exit.
+  const requiredResults = layers
+    .map((l, i) => ({ required: l.required, result: results[i] }))
+    .filter((entry) => entry.required);
 
-  for (const layer of required) {
-    if (byLayer.get(layer)?.verdict === "fail") return "fail";
+  for (const { result } of requiredResults) {
+    if (result?.verdict === "fail") return "fail";
   }
-  for (const layer of required) {
-    const r = byLayer.get(layer);
+  for (const { result } of requiredResults) {
     // A missing or non-pass required layer cannot yield "pass".
-    if (!r || r.verdict !== "pass") return "needs-human-review";
+    if (!result || result.verdict !== "pass") return "needs-human-review";
   }
   return "pass";
 }
