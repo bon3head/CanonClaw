@@ -195,7 +195,19 @@ never the sole authority. Track for layer G implementation.
 - **Decline recorded:** the plan listed fixture `.txt` files; the tests use injected `fakeRun` and never
   read them — adding dead fixtures rejected as anti-YAGNI (controller decision, no council needed).
 
-*(Layers E–H entries appended as each task lands.)*
+### Layer F / P2 Task 2 — confidence/abstention (commit `a52c71c`, +`8b34b26`)  ✅ ALIGNED
+- **Finding:** fail-closed — no `ctx.sampler` ⇒ `needs-human-review`; high ensemble disagreement ⇒
+  `needs-human-review`; `pass` only on low-disagreement samples; empty-array guarded (no `-Infinity`/
+  `NaN`/silent pass); `required:true` graceful. `task` now includes `fact.label` + `fact.command`.
+- **Rubric:** 1✅ 2✅ 3✅ 4✅ 5✅ (reason carries the numeric disagreement/confidence).
+- **Research:** ADR-3 — ensemble disagreement over N samples is the robust signal WITHOUT token logprobs
+  (Ensemble Semantic Entropy arXiv:2603.27098 catches "confident but wrong"). Works for FREE executors
+  that don't expose logprobs — a deliberate fit to our free-offload constraint.
+- **Novelty:** confidence-as-abstention via ensemble disagreement at the per-fact gate — operationalizes
+  DOD-2 ("the system knows it doesn't know") for free models, where logprob-based UQ is unavailable.
+- **Book:** *"Testing AI systems… non-deterministic… inject a fake, assert decision logic."*
+
+*(Layers E, G1, G2, H entries appended as each task lands.)*
 
 ---
 
