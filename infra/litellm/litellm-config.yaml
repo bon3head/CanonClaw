@@ -1,0 +1,75 @@
+# CanonClaw — LiteLLM proxy config (the INFERENCE PORT)
+# =====================================================================================
+# This is the standalone inference gateway that REPLACES KAME's role: it serves all the
+# free-tier keys behind ONE OpenAI-compatible endpoint with native rotate / cooldown /
+# fallback, so the executor (OpenCode) and orchestrator never talk to a provider directly.
+#
+# HARD RULES (CanonClaw invariants — see docs/canonclaw-direction/CANONCLAW-DIRECTIVES-AND-CONTEXT.md §6):
+#   * NO API key literal in this file — every key is an `os.environ/<VAR>` reference (chmod-600 .env).
+#   * FREE models ONLY — only free model ids are listed below, so the proxy is free-only by construction.
+#   * Schema validated via Perplexity 2026 (FINDINGS-LOG §C/I) against docs.litellm.ai/docs/proxy/configs.
+#
+# OPERATOR SETUP (the [ENV] step — Task 1.3):
+#   1. Split each provider's comma-list of keys (from your key file) into per-deployment env vars,
+#      e.g. OPENROUTER_KEY_1, OPENROUTER_KEY_2, GROQ_KEY_1, CEREBRAS_KEY_1 … in a chmod-600 .env.
+#   2. Reconcile the `model:` ids below against what your keys can actually generate
+#      (`bun run keys:check --json` / the live /v1/models probe) — prune any that 401/404.
+#   3. Boot:  litellm --config infra/litellm/litellm-config.yaml
+#      Verify: curl -s localhost:4000/v1/models   (only free ids appear)
+#              /ui dashboard shows live key health + active deployment.
+# =====================================================================================
+
+model_list:
+  # ---- free-coder : bounded code-gen pool (spread across providers/keys = all pools warm) ----
+  - model_name: free-coder
+    litellm_params:
+      model: openrouter/qwen/qwen3-coder:free
+      api_key: os.environ/OPENROUTER_KEY_1
+  - model_name: free-coder
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile
+      api_key: os.environ/GROQ_KEY_1
+  - model_name: free-coder
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b:free
+      api_key: os.environ/OPENROUTER_KEY_2
+  - model_name: free-coder
+    litellm_params:
+      model: cerebras/llama-3.3-70b
+      api_key: os.environ/CEREBRAS_KEY_1
+
+  # ---- free-util : cheap/fast utility (classify, summarize, mechanical) ----
+  - model_name: free-util
+    litellm_params:
+      model: groq/llama-3.1-8b-instant
+      api_key: os.environ/GROQ_KEY_1
+  - model_name: free-util
+    litellm_params:
+      model: openrouter/google/gemini-2.0-flash-exp:free
+      api_key: os.environ/OPENROUTER_KEY_1
+
+  # ---- free-reasoner : harder reasoning within the free tier ----
+  - model_name: free-reasoner
+    litellm_params:
+      model: openrouter/deepseek/deepseek-r1:free
+      api_key: os.environ/OPENROUTER_KEY_2
+
+router_settings:
+  routing_strategy: usage-based-routing-v2   # pick least-loaded healthy deployment
+  cooldown_time: 60                          # secs a deployment sits out after tripping allowed_fails
+  allowed_fails: 1                           # 1 failure (e.g. 429) -> cool this deployment down
+  num_retries: 3                             # retries before falling back
+  enable_pre_call_checks: true               # pre-flight context-window / health checks
+  fallbacks:
+    - { free-coder: [free-util] }            # if the coder pool is exhausted, degrade to util
+    - { free-reasoner: [free-coder] }
+
+litellm_settings:
+  drop_params: true                          # tolerate provider param differences
+  request_timeout: 120
+  num_retries: 3
+
+# FREE-ONLY ENFORCEMENT: this proxy is free-only *by construction* — only free model ids are listed
+# above. The TS `freeOnlyGuard` (src/ash-core/inference/freeOnlyGuard.ts) is the second line of defence
+# at the InferencePort. Do NOT add any paid model id here, even on a key that exposes paid endpoints.
+general_settings: {}
