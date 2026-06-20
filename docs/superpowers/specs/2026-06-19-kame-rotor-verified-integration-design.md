@@ -123,8 +123,10 @@ All already exist on `a0/impl`; the bracketed **[HARDEN]** items are this spec's
 - `buildHealthReport(...) → { checked_at, presets[], recommendation, ranked[] }`. ✅ exists; `recommendation = ranked[0] ?? null` (fail-closed). 
   **[HARDEN ki-health-evidence]** each `PresetStatus` carries its genProbe `kind` (and `utilLive`) so `/health` is evidence-carrying, not a bare boolean.
 
-### 4.4 `scripts/lib/a0Dispatch.ts` + `scripts/a0-fleet.ts`
+### 4.4 `scripts/lib/a0Dispatch.ts` + `scripts/a0-fleet.ts` + `scripts/lib/hostGate.ts`
 - `runDispatch` (single) / `runFleet` (bounded-concurrency) → A0 `POST /api/api_message` with `project_name = preset.projectName` → host gate (chown + `bun test` + tsc + dup-count) → Claude review. ✅ exists; `clampMaxRepairs` bounds the repair loop. **No signature break:** a job targets a preset via `DispatchTask.projectName`.
+
+  **[HARDEN ki-gate-tree-coupling]** `runHostGate` MUST run `bun test` with `cwd` = the A0 project's **host worktree** (`${A0_PROJECTS_DIR ?? ~/agent-zero/agent-zero/usr/projects}/<project>`), NOT the controller's cwd. *Discovered live (2026-06-19):* the A0 `canonclaw` project is a git **worktree** of this repo bind-mounted at `/a0/usr → ~/agent-zero/agent-zero/usr`; A0 writes its diff there, but `runHostGate` ran `bun test` with no `cwd` and so tested the controller's **live repo** instead — the diff was never gated (`passed:true` only meant the live repo was green). The fix derives `cwd` from `project` (the bind-mounted worktree) so each preset job is verified against *its own* A0-written tree; the explicit 4th param / `A0_GATE_CWD` override the default. The container has no `bun`, so the gate runs on the host against the worktree path. **Operational precondition:** each dispatch-target project dir must be a code-bearing worktree (full repo baseline + `node_modules`, e.g. symlinked) so `bun test` there is meaningful — a config-only `.a0proj` dir cannot be honestly gated. This closes §8 sub-clause (b).
 
 ### 4.5 `scripts/a0-health-server.ts` (driving adapter)
 - `Bun.serve`: `GET /healthz` (200), `/recommend` (free-first preset + live pool health), `/presets`, `/health` (A0-scale capacity readout). Funnel-exposed; MCP-wrappable later. ✅ exists.
@@ -150,6 +152,7 @@ Fact ids are `ki-*` (KAME integration); each binds to **one spec clause** in
 | `ki-health-recommend-failclosed` | `recommendation` is `null` when no free preset is live (no paid fallback) | `bun test tests/scripts/healthReport.test.ts` |
 | `ki-dispatch-preset-aware` | `runDispatch`/`runFleet` target a preset via `projectName` with no signature break | `bun test tests/scripts/a0Dispatch.test.ts` |
 | `ki-server-token-untracked` | health server reads the A0 token from `~/.a0_api_key`; no literal in any tracked file | `bun test tests/scripts/a0-health-server.test.ts` |
+| `ki-gate-tree-coupling` | `runHostGate` runs `bun test` in the A0 project's worktree (`cwd`), per-preset; never the controller's repo | `bun test tests/scripts/hostGate.test.ts` |
 
 (`ki-e2e-multipool` — the live, non-unit insurance-of-function gate — lives in §8, not staged as a unit fact.)
 
@@ -182,7 +185,7 @@ Per project `CLAUDE.md` §13 and `openspec/config.yaml`:
 - `bun run scripts/a0-health-server.ts`; `curl -s $FUNNEL/recommend` returns a free-first preset with live pool health; `curl $FUNNEL/healthz` = 200.
 - `bun run keys:check --json` cross-checks the served pool health against the container `.env`.
 - A `runFleet` run dispatches jobs across **≥2 distinct preset projects**; `docker logs agent-zero` shows `Chat|<model> ✅` on **two different `provider:model` identities** (proves multi-pool / multi-key utilisation).
-- **Anti-hallucination chain holds:** for the latest A0-implemented change — a Claude-written *failing test was committed before dispatch*, it passed the host gate (`bun test` + tsc + dup-count), Claude reviewed the green diff, the repair loop was bounded then escalated.
+- **Anti-hallucination chain holds (sub-clause b):** for the latest A0-implemented change — a Claude-written *failing test was committed before dispatch* into the **same worktree A0 implements in**, the host gate ran `bun test` **with `cwd` = that worktree** (`ki-gate-tree-coupling`) and went RED→GREEN on A0's real diff, a **mutation spot-check** reverting A0's impl drove the gate back to RED (proving the gate is coupled to A0's output, not the controller's repo), Claude reviewed the green diff, the repair loop was bounded then escalated. *A `passed:true` whose `bun test` ran in the controller's cwd does NOT satisfy this clause.*
 - **Tests are not flaky/bogus:** unit tests inject `fetchFn`/`run`/`spawnSync` fakes (no live network in unit runs); a mutation spot-check on the liveness classifier kills a mutant.
 - Independent subagent review APPROVEs the whole system (AGENTIC_CONTRACT §5).
 

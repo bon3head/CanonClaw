@@ -26,3 +26,10 @@ stubbed always-`ok` gate.
 #### Scenario: Gate is fail-closed
 - **WHEN** the post-implementation `bun test` exits non-zero
 - **THEN** the gate returns `{ ok: false }` with the captured output and the diff is not accepted
+
+#### Scenario: Gate verifies the A0-written worktree, not the controller's repo
+- **WHEN** `runHostGate` runs the post-implementation `bun test` for a project
+- **THEN** it runs with `cwd` set to that project's bind-mounted A0 worktree
+  (`${A0_PROJECTS_DIR}/<project>`), so the tests execute against the tree A0 actually wrote
+  into — never the controller's live checkout — and a per-preset fleet job is gated against
+  its own worktree

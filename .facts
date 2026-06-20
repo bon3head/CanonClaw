@@ -1225,3 +1225,19 @@
       - c02249b91a7619b28b045dd94e952bb9ab1574dcff60885671ea6261c8097df9
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+
+- label: runHostGate runs bun test in the A0 project worktree (cwd), per-preset;
+    never the controller repo
+  id: ki-gate-tree-coupling
+  command: bun test tests/scripts/hostGate.test.ts
+  tags:
+    - implemented
+    - kame-integration
+  evidence:
+    bundle_hash: 83242b7f752cbfb732439afedf67496a95c707687db615410999f6c709b28a86
+    promoted_at: 2026-06-20T00:37:06.584Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 2844c42ce8d28dff235116b81df9303bdbb024bbb68814e363ab620323a4dcf3
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
