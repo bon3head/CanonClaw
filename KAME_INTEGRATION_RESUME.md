@@ -4,11 +4,65 @@
 > the *current* epic. SP1 (Agentic Fact Sheet) is COMPLETE; this is SP2/SP3 (free-inference offload).
 > Set 2026-06-19 by Opus 4.8 after developing + hardening the spec.
 
-## ✅ SESSION CHECKPOINT — 2026-06-19 (anti-hallucination chain CLOSED + review APPROVE)
+## ⏯ COMPACTION RESUMPTION POINTER (read FIRST on resume — 2026-06-19, ~96% limit)
 
-**HEAD `798e9d7` · branch `feature/tier5-agent-integration` · 12 SP2 commits · NOT pushed · 14 `ki-*`
-facts @implemented (added `ki-gate-tree-coupling`). The (b) decoupling blocker is FIXED, unit-tested,
-live-coupling-proven, AND full-A0-chain-verified (RED→GREEN→mutation→RED). Multi-source review APPROVE.**
+**HEAD `7b8809b` · `feature/tier5-agent-integration` · NOT pushed · suite green (`bun test tests/scripts/` 141+ pass).**
+**The §8 anti-hallucination chain is CLOSED + live-verified. Per-preset-worktree gating PROVEN on the
+gptoss free preset. Remaining = repeat for one more free preset (mistral) + run the real ≥2-pool fleet,
+then independent review → SP2 "verified" → `/opsx:archive`.**
+
+**EXACT NEXT STEPS (do in order):**
+1. **Mirror the gptoss setup for `canonclaw-mistral`** (it's a free preset: `codestral`/`open-mistral`).
+   Make it a code-bearing worktree (the gptoss recipe, proven this session):
+   ```bash
+   PM=/home/justin/agent-zero/agent-zero/usr/projects/canonclaw-mistral
+   CN=/home/justin/agent-zero/agent-zero/usr/projects/canonclaw
+   mv "$PM/.a0proj" /tmp/mistral_a0proj && rmdir "$PM"
+   git -C /home/justin/projects/CanonClaw worktree add "$PM" -b a0/exec-mistral HEAD
+   mv /tmp/mistral_a0proj "$PM/.a0proj" && ln -s "$CN/node_modules" "$PM/node_modules"
+   (cd "$PM" && bun test tests/scripts/hostGate.test.ts | tail -3)   # expect green baseline
+   ```
+2. **Run the real gated ≥2-pool fleet.** Start the health server, then the fleet CLI (it routes per
+   `/recommend` to preset `projectName`s; `runHostGate(projectName)` now auto-gates each in its own worktree):
+   ```bash
+   bun run a0:health &                      # serves /recommend on :8723
+   # local A0 (or funnel via A0_BASE=https://ccb0e06028b3.tail76011c.ts.net/api):
+   bun run a0:fleet "implement task A; don't edit the test" "implement task B; don't edit the test"
+   ```
+   Verify: both `passed:true`; `docker logs agent-zero | grep '\[KAME\] Chat|'` shows **2 distinct**
+   model identities; `countDistinctPools` → count≥2. Each preset gated against ITS OWN worktree.
+3. **Independent subagent review** (AGENTIC_CONTRACT §5) of commits `798e9d7..HEAD` → then mark SP2
+   "verified" on `docs/CANONCLAW_MASTER_TIMELINE.md` §6 + `/opsx:archive kame-rotor-verified-integration`.
+
+**KEY FACTS FOR RESUME (don't re-derive):**
+- A0's `canonclaw` project = a **git worktree** of this repo, bind-mounted `~/agent-zero/agent-zero/usr → /a0/usr`.
+  Worktrees now live: `canonclaw` (a0/impl), `canonclaw-gptoss` (a0/exec-gptoss). `git worktree list`.
+- The (b) fix = `runHostGate` runs `bun test` with `cwd = ${A0_PROJECTS_DIR:-~/agent-zero/agent-zero/usr/projects}/<project>`
+  (per-preset). Both CLIs already pass per-preset `projectName`, so per-tree gating is automatic.
+- `a0-dispatch-cli.ts` HARDCODES `projectName:"canonclaw"` — to dispatch to a *preset* use `a0:fleet` (routes via
+  /recommend) or a small runner like the one this session used (`runDispatch({projectName:"canonclaw-<preset>"}, {runGate:()=>runHostGate("canonclaw-<preset>", SEED)})`).
+- Funnel VERIFIED: `https://ccb0e06028b3.tail76011c.ts.net` → A0 (PONG). Token from `~/.a0_api_key` (16B, the
+  leaked `NUExHo…`). **Never** put the token in a command literal/tracked file/chat — read from the file.
+- tdd-guard STRICT (`{"guardEnabled":true}`); run tests via `bun run tdd-guard:report <path>` for RED→GREEN.
+- A loop (id `59c4389b`, every 18 min, session-only) audits spec/facts/security/gate-tree/anti-halluc. `CronDelete 59c4389b` to stop.
+
+**SECURITY (open):** A0 token still leaked (chat history) — scrubbed from the tracked tree (commit `7b8809b`),
+but **rotate at source**: edit `~/agent-zero/agent-zero/usr/settings.json` `"api_keys"` → new value, mirror to
+`~/.a0_api_key`, restart A0. Keys file: `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (has A0 + all provider
+keys) — runtime use only, never tracked. Provider keys already wired in container `.env` (gptoss+mistral live).
+
+**GOTCHA:** `node_modules` in preset worktrees is a **symlink** to canonclaw's — fine for sequential/bounded
+test runs; if you scale concurrent installs, switch to per-worktree `bun install` (Perplexity flagged drift risk).
+
+---
+
+## ✅ SESSION CHECKPOINT — 2026-06-19 (anti-hallucination chain CLOSED + gptoss preset gating PROVEN)
+
+**HEAD `7b8809b` · branch `feature/tier5-agent-integration` · NOT pushed · 14 `ki-*` facts @implemented
+(added `ki-gate-tree-coupling`). The (b) decoupling blocker is FIXED, unit-tested, live-coupling-proven,
+full-A0-chain-verified (RED→GREEN→mutation→RED on free gpt-oss-120b:free), AND generalized to a fleet
+preset (`canonclaw-gptoss` worktree, gated dispatch over the funnel → A0 impl → GREEN → mutation RED).
+Multi-source review APPROVE (Perplexity + Gentleman-book hexagonal + tsc/narsil). Funnel verified (PONG).**
 
 ### ✅ WHAT'S WORKING (live-proven against real providers)
 - **13 `ki-*` facts @implemented** (genprobe failclosed/timeout/capacity, preset generates/util-liveness/rank-free-first, fleet-spread, health evidence/recommend-failclosed, server-token-untracked, dispatch-preset-aware, e2e-pool-count, **fleet-gated-dispatch**). Independent opus review APPROVE (5/5 fail-closed mutants killed).
