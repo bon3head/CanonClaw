@@ -237,9 +237,18 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 > **▶ HARDENING COMPLETE + INDEPENDENT REVIEW APPROVE (2026-06-19).** a0/impl merged (`066e097`); all 5
 > capabilities hardened RED→GREEN under strict TDD; **11/11 `ki-*` facts @implemented**; suite 234 pass /
 > 2 known-live-docker fail; security clean; opus review APPROVE (5/5 fail-closed mutants killed, refactor
-> behavior-preserving, facts honest, leak-clean). Commits `ac9b22f`→`ea20eef`. **REMAINING (human-gated,
-> Justin in parallel):** A0 doc-bot, token rotation, preset A0 projects, the live §8 insurance-of-function
-> e2e (≥2 distinct pools). SP2 is NOT declared "verified"/"better" until that live e2e passes, then `/opsx:archive`.
+> behavior-preserving, facts honest, leak-clean). Commits `ac9b22f`→`ea20eef`.
+>
+> **▶ ANTI-HALLUCINATION CHAIN CLOSED + LIVE-VERIFIED (2026-06-19, `798e9d7`).** The §8 e2e sub-clause (b)
+> blocker — the host gate was decoupled from A0's output — is FIXED (`ki-gate-tree-coupling`, **14/14
+> `ki-*` facts**). Root cause: `runHostGate` ran `bun test` with no `cwd`, testing the controller repo
+> instead of the A0 git-worktree it writes into. Fix: gate runs in the project's bind-mounted worktree
+> (per-preset). **Live-proven:** (1) coupling — worktree-FAILS/live-PASSES drives gate `ok:false`;
+> (2) full A0 chain — free `gpt-oss-120b:free` implemented in the worktree, gate GREEN, mutation reverting
+> A0's impl → RED. **Review wave APPROVE** (Perplexity research + Gentleman-book hexagonal council + tsc/narsil).
+> **REMAINING for "verified":** the ≥2-pool fleet *spread* still gates against config-only preset dirs —
+> make each preset a code-bearing worktree so fleet jobs gate against their own tree; A0 token rotation
+> (runbook ready; user-executed with A0 restart). Then SP2 "verified" + `/opsx:archive`.
 
 - [ ] **IG-1** Stand up LiteLLM proxy; model_list = each of the 20+ keys as a deployment under
       logical `model_name`s (e.g. `free-coder`, `free-util`).
