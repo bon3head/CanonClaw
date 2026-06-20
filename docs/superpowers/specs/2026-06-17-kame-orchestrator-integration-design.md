@@ -35,8 +35,8 @@ is selecting the optimal `provider:model` per task and spreading load so free-ti
   prove a key *generates*, expose results remotely, or pick a *main/util pair* mapped to presets.
 - **Dispatch today** POSTs `/api/api_message` with `project_name` (first message only) → A0 loads that
   project's `.a0proj` context pack + `_model_config` → KAME rotates that model's key pool. The four
-  transports (MCP-SSE `p-canonclaw`, A2A, REST, Tailscale funnel; token `NUExHoPUWIyMszC_`) change
-  *how you reach* A0, not *which model runs*.
+  transports (MCP-SSE `p-canonclaw`, A2A, REST, Tailscale funnel; A0 token redacted — read at
+  runtime from `~/.a0_api_key`) change *how you reach* A0, not *which model runs*.
 - **Provider free caps** (grounded): OpenRouter 20 rpm / 50 rpd (→1000 rpd with ≥$10 credit),
   `/api/v1/key` reports limit+credit with no inference burn; Groq 30 rpm / 6K tpm / 14.4K rpd;
   Cerebras & SambaNova free Llama/Qwen/gpt-oss tiers; all `/v1/models` 401 on a bad key (cheap validation).
@@ -127,8 +127,9 @@ bounded concurrency.
 
 ## 9. Security / constraints
 
-- **Rotate `NUExHoPUWIyMszC_`** — it is in chat history and the (untracked) contract MD. Never commit
-  it or any `sk-or-v1-` key; the service reads the token from `~/.a0_api_key` (chmod 600). The only
+- **Rotate the leaked A0 token** (literal redacted; it is in chat history and the untracked contract
+  MD — treat as compromised). Never commit it or any `sk-or-v1-` key; the service reads the token from
+  `~/.a0_api_key` (chmod 600). The only
   tracked `sk-or-v1-` strings are the fake fixture in `check-api-keys.test.ts` (benign).
 - No `git push` without explicit authorization. No `.facts` hand-edits (`facts:stage/promote/demote`).
   No paid models. No Python/KAME edits. tdd-guard stays strict. Co-Authored-By: `Claude Opus 4.8`.
