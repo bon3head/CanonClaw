@@ -1,77 +1,62 @@
 # CanonClaw — LiteLLM proxy config (the INFERENCE PORT)
 # =====================================================================================
-# This is the standalone inference gateway that REPLACES KAME's role: it serves all the
-# free-tier keys behind ONE OpenAI-compatible endpoint with native rotate / cooldown /
-# fallback, so the executor (OpenCode) and orchestrator never talk to a provider directly.
+# The standalone inference gateway that REPLACES KAME's role: serves all free-tier keys behind ONE
+# OpenAI-compatible endpoint with native rotate / cooldown / fallback. Executor (OpenCode) + orchestrator
+# talk only to this proxy. Model ids are LIVE-VERIFIED 2026-06-21 (docs/canonclaw-direction/PROVIDER-MODELS-REFERENCE.md).
 #
-# HARD RULES (CanonClaw invariants — see docs/canonclaw-direction/CANONCLAW-DIRECTIVES-AND-CONTEXT.md §6):
-#   * NO API key literal in this file — every key is an `os.environ/<VAR>` reference (chmod-600 .env).
-#   * FREE models ONLY — only free model ids are listed below, so the proxy is free-only by construction.
-#   * Schema validated via Perplexity 2026 (FINDINGS-LOG §C/I) against docs.litellm.ai/docs/proxy/configs.
+# HARD RULES (CanonClaw invariants):
+#   * NO API key literal — every key is `os.environ/<VAR>` (chmod-600 .env). FREE models ONLY (free by construction).
+#   * Model-id drift is real — re-verify against PROVIDER-MODELS-REFERENCE.md before changing.
 #
-# OPERATOR SETUP (the [ENV] step — Task 1.3):
-#   1. Split each provider's comma-list of keys (from your key file) into per-deployment env vars,
-#      e.g. OPENROUTER_KEY_1, OPENROUTER_KEY_2, GROQ_KEY_1, CEREBRAS_KEY_1 … in a chmod-600 .env.
-#   2. Reconcile the `model:` ids below against what your keys can actually generate
-#      (`bun run keys:check --json` / the live /v1/models probe) — prune any that 401/404.
-#   3. Boot:  litellm --config infra/litellm/litellm-config.yaml
-#      Verify: curl -s localhost:4000/v1/models   (only free ids appear)
-#              /ui dashboard shows live key health + active deployment.
+# OPERATOR SETUP ([ENV] Task 1.3): split each provider's keys from the key file into per-deployment env vars:
+#   GEMINI_KEY_1..3  OPENROUTER_KEY_1..6  GROQ_KEY_1..3  CEREBRAS_KEY_1..5   (chmod-600 .env, NEVER committed)
+#   boot:  source .venv/bin/activate && set -a && source .env && set +a && litellm --config infra/litellm/litellm-config.yaml
+#   verify: curl localhost:4000/v1/models   (only free model_names appear)
 # =====================================================================================
 
 model_list:
-  # ---- free-coder : bounded code-gen pool (spread across providers/keys = all pools warm) ----
-  - model_name: free-coder
-    litellm_params:
-      model: openrouter/qwen/qwen3-coder:free
-      api_key: os.environ/OPENROUTER_KEY_1
-  - model_name: free-coder
-    litellm_params:
-      model: groq/llama-3.3-70b-versatile
-      api_key: os.environ/GROQ_KEY_1
-  - model_name: free-coder
-    litellm_params:
-      model: openrouter/openai/gpt-oss-120b:free
-      api_key: os.environ/OPENROUTER_KEY_2
-  - model_name: free-coder
-    litellm_params:
-      model: cerebras/llama-3.3-70b
-      api_key: os.environ/CEREBRAS_KEY_1
+  # ===== free-coder : bounded code-gen (live-verified OpenRouter free coders) =====
+  - { model_name: free-coder, litellm_params: { model: openrouter/qwen/qwen3-coder:free,                api_key: os.environ/OPENROUTER_KEY_1 } }  # Qwen3-Coder 480B, 1.05M ctx — the coder
+  - { model_name: free-coder, litellm_params: { model: openrouter/openai/gpt-oss-120b:free,             api_key: os.environ/OPENROUTER_KEY_2 } }  # ✅ 200 verified
+  - { model_name: free-coder, litellm_params: { model: openrouter/qwen/qwen3-next-80b-a3b-instruct:free, api_key: os.environ/OPENROUTER_KEY_3 } } # 262K, agentic
+  - { model_name: free-coder, litellm_params: { model: openrouter/meta-llama/llama-3.3-70b-instruct:free, api_key: os.environ/OPENROUTER_KEY_4 } }
+  - { model_name: free-coder, litellm_params: { model: groq/llama-3.3-70b-versatile,                    api_key: os.environ/GROQ_KEY_1 } }
+  - { model_name: free-coder, litellm_params: { model: cerebras/llama-3.3-70b,                          api_key: os.environ/CEREBRAS_KEY_1 } }
 
-  # ---- free-util : cheap/fast utility (classify, summarize, mechanical) ----
-  - model_name: free-util
-    litellm_params:
-      model: groq/llama-3.1-8b-instant
-      api_key: os.environ/GROQ_KEY_1
-  - model_name: free-util
-    litellm_params:
-      # live-verified 2026-06-21: gemini-2.0-flash-exp:free is now DEAD on OpenRouter (paid only) — replaced
-      model: openrouter/meta-llama/llama-3.3-70b-instruct:free
-      api_key: os.environ/OPENROUTER_KEY_1
+  # ===== free-chat : general (Gemini-led per KAME-dev; gemini-flash + strong OR free chat) =====
+  - { model_name: free-chat, litellm_params: { model: gemini/gemini-flash-latest,                       api_key: os.environ/GEMINI_KEY_1 } }      # ✅ PONG verified; high free limits
+  - { model_name: free-chat, litellm_params: { model: gemini/gemini-flash-latest,                       api_key: os.environ/GEMINI_KEY_2 } }
+  - { model_name: free-chat, litellm_params: { model: gemini/gemini-flash-latest,                       api_key: os.environ/GEMINI_KEY_3 } }
+  - { model_name: free-chat, litellm_params: { model: openrouter/google/gemma-4-26b-a4b:free,           api_key: os.environ/OPENROUTER_KEY_5 } }  # 256K, function-calling
+  - { model_name: free-chat, litellm_params: { model: openrouter/nousresearch/hermes-3-405b-instruct:free, api_key: os.environ/OPENROUTER_KEY_6 } } # frontier free
 
-  # ---- free-reasoner : harder reasoning within the free tier ----
-  - model_name: free-reasoner
-    litellm_params:
-      # live-verified 2026-06-21: deepseek-r1:free is now DEAD on OpenRouter (paid only) — replaced
-      model: openrouter/openai/gpt-oss-120b:free
-      api_key: os.environ/OPENROUTER_KEY_2
+  # ===== free-util : cheap/fast (Gemini flash-lite per KAME-dev) =====
+  - { model_name: free-util, litellm_params: { model: gemini/gemini-3.1-flash-lite,                     api_key: os.environ/GEMINI_KEY_1 } }      # ✅ verified; KAME-dev util pick
+  - { model_name: free-util, litellm_params: { model: gemini/gemini-3.1-flash-lite,                     api_key: os.environ/GEMINI_KEY_2 } }
+  - { model_name: free-util, litellm_params: { model: gemini/gemini-3.1-flash-lite,                     api_key: os.environ/GEMINI_KEY_3 } }
+  - { model_name: free-util, litellm_params: { model: groq/llama-3.1-8b-instant,                        api_key: os.environ/GROQ_KEY_2 } }
+  - { model_name: free-util, litellm_params: { model: openrouter/meta-llama/llama-3.2-3b-instruct:free, api_key: os.environ/OPENROUTER_KEY_5 } }
+
+  # ===== free-any : OpenRouter's random free-model router (smart-filters for tool-call/structured/image) =====
+  - { model_name: free-any,  litellm_params: { model: openrouter/free,                                  api_key: os.environ/OPENROUTER_KEY_1 } }
 
 router_settings:
-  routing_strategy: usage-based-routing-v2   # pick least-loaded healthy deployment
+  routing_strategy: usage-based-routing-v2   # least-loaded healthy deployment
   cooldown_time: 60                          # secs a deployment sits out after tripping allowed_fails
-  allowed_fails: 1                           # 1 failure (e.g. 429) -> cool this deployment down
-  num_retries: 3                             # retries before falling back
+  allowed_fails: 1                           # one failure (429 etc.) -> cool down
+  num_retries: 3
   enable_pre_call_checks: true               # pre-flight context-window / health checks
   fallbacks:
-    - { free-coder: [free-util] }            # if the coder pool is exhausted, degrade to util
-    - { free-reasoner: [free-coder] }
+    - { free-coder: [free-any] }
+    - { free-chat:  [free-any] }
+    - { free-util:  [free-chat] }
 
 litellm_settings:
-  drop_params: true                          # tolerate provider param differences
+  drop_params: true                          # tolerate provider param differences (e.g. Gemini)
   request_timeout: 120
   num_retries: 3
 
-# FREE-ONLY ENFORCEMENT: this proxy is free-only *by construction* — only free model ids are listed
-# above. The TS `freeOnlyGuard` (src/ash-core/inference/freeOnlyGuard.ts) is the second line of defence
-# at the InferencePort. Do NOT add any paid model id here, even on a key that exposes paid endpoints.
+# FREE-ONLY ENFORCEMENT: free-only by construction — only free ids listed. The TS `freeOnlyGuard`
+# (src/ash-core/inference/freeOnlyGuard.ts) is the second line of defence at the InferencePort.
+# Never add a paid id, even on a key that exposes paid endpoints.
 general_settings: {}

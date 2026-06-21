@@ -45,7 +45,7 @@ LITELLM_KEY=$PROXY_KEY bun run scripts/sp3-smoke.ts   # (smoke harness to be add
 
 ## Whole-branch validation (criterion 7) — run before any "verified" claim
 ```bash
-git grep -nIE "sk-or-v1-|NUExHoPUWIyMszC_|X-API-KEY *: *['\"][A-Za-z0-9_-]{8}" -- src tests infra   # = clean (only the known check-api-keys fixture)
+git grep -nIE "sk-or-v1-|<A0-TOKEN-redacted>|X-API-KEY *: *['\"][A-Za-z0-9_-]{8}" -- src tests infra   # = clean (only the known check-api-keys fixture)
 bun run spec:lint
 bun test tests/ash          # SP3 + factsheet green; pre-existing non-SP3 fails are environmental
 ```
