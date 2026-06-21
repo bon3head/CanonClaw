@@ -199,6 +199,22 @@ test("runs with an explicit empty plugin list", async () => {
   expect(cfgPlugins[0]).toEqual([]);
 });
 
+test("plugin config failure degrades to zero plugins (run still succeeds)", async () => {
+  const rec = newRec();
+  const cfgPlugins: Array<string[] | undefined> = [];
+  const adapter = new OpenCodeServerAdapter(makeManager(makeClient(rec), rec), {
+    plugins: ["opencode-vibeguard"],
+    writeConfig: (_d, _b, _m, p) => {
+      cfgPlugins.push(p);
+      if (p && p.length > 0) throw new Error("plugin install failed");
+    },
+  });
+  const r = await adapter.run(TASK, "http://localhost:4000/v1");
+  expect(r.ok).toBe(true);
+  // tried with plugins, the write threw, then degraded to a no-plugin write
+  expect(cfgPlugins).toEqual([["opencode-vibeguard"], []]);
+});
+
 test("renders a unified diff by concatenating FileDiff patches", async () => {
   const rec = newRec();
   const client = makeClient(rec, {

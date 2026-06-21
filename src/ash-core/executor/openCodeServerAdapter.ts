@@ -47,7 +47,7 @@ export class OpenCodeServerAdapter implements ExecutorAdapter {
 
   async run(task: ExecutorTask, proxyBaseUrl: string): Promise<ExecutorResult> {
     assertFreeOnly([task.modelName]);
-    this.writeConfig(task.projectDir, proxyBaseUrl, task.modelName, this.plugins);
+    this.tryWriteConfig(task.projectDir, proxyBaseUrl, task.modelName);
 
     const handle = await this.serverManager.ensureServer();
     const client = handle.client;
@@ -62,6 +62,21 @@ export class OpenCodeServerAdapter implements ExecutorAdapter {
       attempt = await this.attemptOnce(client, task.prompt, this.fallbackModel);
     }
     return this.toResult(attempt);
+  }
+
+  // Plugins are best-effort: if writing the plugin-bearing config fails (a bad
+  // or unavailable plugin module), retry once with zero plugins so a plugin
+  // problem never fails the run. A second failure degrades to no config at all.
+  private tryWriteConfig(dir: string, base: string, model: string): void {
+    try {
+      this.writeConfig(dir, base, model, this.plugins);
+    } catch {
+      try {
+        this.writeConfig(dir, base, model, []);
+      } catch {
+        /* degrade to no config — the server falls back to its own defaults */
+      }
+    }
   }
 
   private toResult(attempt: Attempt): ExecutorResult {
