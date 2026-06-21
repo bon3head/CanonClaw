@@ -72,3 +72,25 @@ NVIDIA NIM (1), SambaNova (1), Mistral (3), HuggingFace (2). Spread across these
 - **Skill pointer (fetch before building):** `github.com/OpenRouterTeam/skills/.../create-agent-tui` — reference
   for building an OpenRouter agent TUI (relevant to the `OpenRouterAgentAdapter` + SP4 Go/Bubbletea harness).
 - App-attribution headers `HTTP-Referer` / `X-OpenRouter-Title` are optional (leaderboard only).
+
+## F. Driving OpenCode (the PRIMARY executor) — optimal patterns
+**e2e PROVEN 2026-06-21:** `opencode run --dir <wt> --model <prov>/<model> --format json
+--dangerously-skip-permissions "<task>"` → implemented code on a FREE model via the proxy (cost 0) → gate GREEN
+→ mutation-proven. OpenCode 1.17.9 in WSL `~/.opencode/bin/opencode` (NOT the Windows npm shim on `/mnt/c`).
+- **Headless server (v2, optimal):** `opencode serve` → HTTP/OpenAPI on `:4096` (`GET /doc`). Drive via
+  **`@opencode-ai/sdk`** `createOpencodeClient({baseUrl})`: `session.create`,
+  `session.prompt({path:{id},body:{parts,model,format}})`, **`GET /session/:id/diff` → `FileDiff[]`** (clean diff
+  recovery — REPLACES the git-snapshot hack), `session.abort`, `event.subscribe` (SSE). `opencode run --attach <url>`
+  reuses a running server (no per-call cold boot). `OPENCODE_SERVER_PASSWORD` for basic auth.
+- **Structured output:** `format:{type:"json_schema",schema}` → validated JSON (deterministic edits; retryCount 2;
+  `StructuredOutputError` on fail). Pairs with the gate to make agent actions parse reliably.
+- **Providers/auth:** opencode.json `provider` block (openai-compatible → our LiteLLM proxy), or `opencode auth login`
+  / env keys / `.env`. `opencode models` lists ids; `OPENCODE_DISABLE_AUTOUPDATE`/`_LSP_DOWNLOAD` for clean headless.
+- **Custom tools** (`.opencode/tools/*.ts` or global `~/.config/opencode/tools/`): `import {tool} from
+  "@opencode-ai/plugin"` → `tool({description,args:tool.schema.*,execute})`; filename = tool name; multi-export →
+  `<file>_<export>`; `execute(args,context)` with `context.{directory,worktree,sessionID}`; can shell to ANY language
+  (`Bun.$\`python3 …\``). **CanonClaw use:** give OpenCode read-only helpers (e.g. `facts_check`, `run_tests`) — but
+  the **Fact-Sheet GATE stays EXTERNAL** (Sacred Principle: the deterministic validator the agent must satisfy is
+  never a tool the agent controls or can fake).
+- **Agents/permissions:** `build` (full) / `plan` (read-only) primaries; `general`/`explore`/`scout` subagents;
+  per-agent `permission` (edit/bash/webfetch = ask|allow|deny). ACP (`opencode acp`, stdin/stdout nd-JSON) embeds in editors.

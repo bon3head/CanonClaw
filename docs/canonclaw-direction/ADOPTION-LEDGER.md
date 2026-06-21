@@ -22,8 +22,17 @@
   server,diagnostic,language}.ts` (per-language spawn over stdio JSON-RPC, push+pull diagnostics →
   `<diagnostics>` XML). Reimplement the persistent-client idea in our `lspSymbolVerify.ts`.
 - **Risk:** `--format json` event schema is internal (pin SHA `95237a9…`; smoke-test the event types we depend on).
-- **Status:** ✅ **ADOPTED** — wrapped as `src/ash-core/executor/openCodeAdapter.ts` (commit `4504931`,
-  unit-tested w/ injected spawn; git-diff recovery + injectable `writeConfig`). [ENV] live smoke (Task 2.4) pending.
+- **Status:** ✅ **ADOPTED + e2e LIVE-PROVEN 2026-06-21.** OpenCode **1.17.9** installed in WSL
+  (`~/.opencode/bin/opencode`; the earlier "broken binary" was a *Windows* npm shim, never a Linux install).
+  Full chain proven: `opencode run --dir <wt> --model ccproxy/free-coder --format json
+  --dangerously-skip-permissions` implemented `add.ts` on a FREE model via the proxy (**cost 0**) → gate GREEN
+  → mutation(a+b→a-b)→RED→restore→GREEN. Unit adapter `openCodeAdapter.ts` (commit `4504931`).
+- **v2 (OPTIMAL driving — Task 2.6 enhancement):** instead of cold-booting `opencode run` per task, run
+  **`opencode serve`** (headless HTTP :4096, OpenAPI) once + drive via **`@opencode-ai/sdk`**:
+  `client.session.prompt({path:{id}, body:{parts, model, format:{type:"json_schema",schema}}})` and recover the
+  diff cleanly via **`GET /session/:id/diff` (FileDiff[])** — *this replaces the git-snapshot diff-recovery hack*.
+  Structured-output (`format:json_schema`) forces deterministic edits. `opencode run --attach <url>` also avoids
+  per-call cold boot. Ref: PROVIDER-MODELS-REFERENCE.md §F.
 
 ## mini-swe-agent (SWE-agent) — MIT — **PORT (SP3 loop template)**
 - **Blueprint:** `src/minisweagent/agents/default.py` (188 lines): `run → step → query → execute_actions`.
@@ -100,8 +109,12 @@
 - **Decision:** RECORD as the recommended unblock for the live executor smoke (criterion 2). Build behind the
   existing `ExecutorAdapter` port (same `run(task, proxyBaseUrl)` contract); TDD with an injected `callModel`.
   **Fetch full Agent SDK docs (stop conditions, streaming, tool-loop limits) before implementing.**
-- **Status:** ⏳ candidate / recommended-next (unblocks Task 2.4 without the opencode binary). Free-models-only
-  (the `freeOnlyGuard` + proxy still gate model ids). Ref: PROVIDER-MODELS-REFERENCE.md §B.
+- **Status:** ⏸️ **DEFERRED** (operator 2026-06-21 — verify the base architecture functions first). **When
+  built, the FIRST step is a documentation-fetch from the site:** `https://openrouter.ai/docs/agent-sdk/overview`
+  (stop conditions, streaming, dynamic params, tool-loop limits) + the skill
+  `github.com/OpenRouterTeam/skills/tree/main/skills/create-agent-tui`. THEN TDD `OpenRouterAgentAdapter` behind
+  the existing `ExecutorAdapter` port with an injected `callModel` (free-only still gated by `freeOnlyGuard` +
+  proxy; use strict `json_schema` tool/output to make edits parse deterministically). Ref: PROVIDER-MODELS-REFERENCE.md §B/§E.
 
 ## Adoption summary (what actually enters CanonClaw)
 - **ADOPT (run as tool):** OpenCode (primary free executor, via `OpenCodeAdapter`).
