@@ -45,13 +45,15 @@ model_list:
       api_key: os.environ/GROQ_KEY_1
   - model_name: free-util
     litellm_params:
-      model: openrouter/google/gemini-2.0-flash-exp:free
+      # live-verified 2026-06-21: gemini-2.0-flash-exp:free is now DEAD on OpenRouter (paid only) — replaced
+      model: openrouter/meta-llama/llama-3.3-70b-instruct:free
       api_key: os.environ/OPENROUTER_KEY_1
 
   # ---- free-reasoner : harder reasoning within the free tier ----
   - model_name: free-reasoner
     litellm_params:
-      model: openrouter/deepseek/deepseek-r1:free
+      # live-verified 2026-06-21: deepseek-r1:free is now DEAD on OpenRouter (paid only) — replaced
+      model: openrouter/openai/gpt-oss-120b:free
       api_key: os.environ/OPENROUTER_KEY_2
 
 router_settings:
