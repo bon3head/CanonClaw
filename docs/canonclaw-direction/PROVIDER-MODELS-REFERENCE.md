@@ -32,8 +32,16 @@
 - `nousresearch/hermes-3-405b-instruct:free` — frontier-level, 131K, strong function-calling.
 **Small/util & reasoning:** `meta-llama/llama-3.2-3b-instruct:free` (131K) · `liquidai/lfm2.5-1.2b-instruct:free` ·
   `liquidai/lfm2.5-1.2b-thinking:free` (reasoning, 33K).
-**Catch-all:** **`openrouter/free`** — random free-model router that **smart-filters for the features your
-  request needs** (tool calling, structured output, image) — ideal fallback `model_name`. (200K ctx.)
+**Catch-all (elegant):** **`openrouter/free`** — random free-model router; **smart-filters for the features
+  your request needs** (tool-calling/structured-output/image), then random-picks from the WHOLE current free
+  pool. Response `.model` field reveals which model actually served. **This is the lever: `free-any` gives
+  the entire rotating free pool without pinning every slug** (avoids the model-id-drift churn).
+  **Via LiteLLM use `openrouter/openrouter/free`** (provider-prefix + model) — bare `openrouter/free` makes
+  LiteLLM send model=`free` → 502. Free-pool snapshot 2026-06-21 (the router's selectable set): `gpt-oss-120b`/
+  `gpt-oss-20b`, `qwen3-coder-480b`, `qwen3-next-80b`, `llama-3.3-70b`, `llama-3.2-3b`, `gemma-4-26b`/`-31b`,
+  `hermes-3-405b`, cohere `north-mini-code`, poolside `Laguna M.1/XS.2`, nvidia `nemotron-3 nano/super/ultra`,
+  liquid `lfm-2.5-1.2b`, venice `uncensored`. (Direct slugs drift — `gemma-4-26b-a4b:free` 400-invalid directly,
+  but reachable via the router. Hermes direct slug = `nousresearch/hermes-3-llama-3.1-405b:free`.)
 **Embed/rerank/safety (not for chat):** `nvidia/llama-nemotron-embed-vl-1b-v2`, `…-rerank-vl-1b-v2`,
   `nvidia/nemotron-3.5-content-safety` — for future RAG/guardrail layers.
 - **DEAD on free now (404, do NOT pin):** `deepseek/deepseek-r1:free`, `deepseek/deepseek-chat-v3.1:free`,
