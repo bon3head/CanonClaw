@@ -90,6 +90,27 @@ test("rankPresets keeps only live+free presets, strongest free coder first", () 
   expect(ranked.map((p) => p.name)).toEqual(["coder", "groq"]);
 });
 
+test("rankPresets breaks codingRank ties by provider reputation (freeModelScore)", () => {
+  const googleP: Preset = {
+    name: "g", projectName: "p", provider: "google",
+    mainModel: "google/gemini-2.0-flash:free", utilModel: "google/gemini-2.0-flash:free", keyEnv: "API_KEY_OPENROUTER",
+  };
+  const mistralP: Preset = {
+    name: "m", projectName: "p", provider: "mistral",
+    mainModel: "mistralai/mistral-small:free", utilModel: "mistralai/mistral-small:free", keyEnv: "API_KEY_OPENROUTER",
+  };
+  const live = { google: ["google/gemini-2.0-flash:free"], mistral: ["mistralai/mistral-small:free"] };
+  const free = live;
+  const cache: Record<string, GenProbe> = {
+    "google:google/gemini-2.0-flash:free": gp(),
+    "mistral:mistralai/mistral-small:free": gp(),
+  };
+  // both tie on codingRank (neither is a CODING_PRIORITY model); input mistral-first.
+  // google reputation (0.9) > mistral (0.75) => google ranks first despite input order.
+  const ranked = rankPresets([mistralP, googleP], live, free, cache, 1500, 1000);
+  expect(ranked.map((p) => p.name)).toEqual(["g", "m"]);
+});
+
 test("rankPresets drops a live model that is not in the free set", () => {
   const paid: Preset = { ...coderP, name: "paid", mainModel: "openrouter/auto" };
   const live = { openrouter: ["openrouter/auto"] };

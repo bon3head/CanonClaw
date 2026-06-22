@@ -1,5 +1,6 @@
 import { isFresh, type GenProbe } from "./genProbe";
 import { CODING_PRIORITY } from "../check-api-keys";
+import { blendedReputation } from "../../src/ash-core/inference/freeModelScore";
 
 export interface Preset {
   name: string;
@@ -69,7 +70,15 @@ export function rankPresets(
     return freeList.includes(preset.mainModel);
   });
 
-  return [...filtered].sort((a, b) => codingRank(a.mainModel) - codingRank(b.mainModel));
+  return [...filtered].sort((a, b) => {
+    const rankDiff = codingRank(a.mainModel) - codingRank(b.mainModel);
+    if (rankDiff !== 0) return rankDiff;
+    // D-spec Module 3: freeModelScore reputation as the secondary sort key (higher
+    // first). A Preset carries no contextLength/capabilities, so this uses the
+    // reputation component of scoreModel rather than the full score; threading
+    // full model metadata for the complete score is future work.
+    return blendedReputation(b.provider) - blendedReputation(a.provider);
+  });
 }
 
 export function fleetOrder(rankedPresets: Preset[], n: number): Preset[] {

@@ -24,7 +24,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test ✅ 7/7
 - [x] 5. Rewire layer F `confidence.ts` — semantic modal frequency ✅ 7/7
 - [x] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory) ✅ 14/14
-- [ ] 7. `presets.rankPresets` wire-in — score + cooldown secondary sort
+- [x] 7. `presets.rankPresets` wire-in — `blendedReputation` secondary sort on rank ties ✅ 8/8 *(cooldown filter deferred — needs caller-threaded cooldown state)*
 - [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
 - [ ] 9. `computeBundleHash` CRLF↔LF determinism test (+D4 context-rot framing)
 - [ ] 10. Dogfood — two arms (below)
@@ -87,3 +87,10 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   binary VERDICT token. Advisory-only — **never changes a verdict** (G2 still never returns "fail"). 13 pre-existing
   tests preserved; +1. Scoped suite **178/0**. tdd-guard strict. **6/10 builds done. Remaining: #7 presets wire-in, #8
   secretLoader (LOW), #9 computeBundleHash determinism test, #10 two-arm Haiku dogfood.**
+- **2026-06-22 — Build #7 `presets.rankPresets` wire-in COMPLETE (RED-first, 8/8).** `freeModelScore.blendedReputation`
+  is now the SECONDARY sort key when `codingRank` ties (higher reputation first) — realizes the spec's "scoreModel as
+  secondary key after CODING_PRIORITY". Used the reputation component (Preset lacks contextLength/capabilities for the
+  full score; noted future work). 7 pre-existing tests preserved; +1 forcing test (reputation reorders a rank tie).
+  **Cooldown filter deferred** — threading per-model cooldown state needs caller changes (the cooldown concept lives in
+  quotaTracker/freeModelScore; wiring it is a follow-up). Test in `tests/scripts/`; scoped suite **178/0** (no
+  cross-regression). tdd-guard strict. **Next: #8 `secretLoader.ts` (LOW), then #9 hash determinism, #10 dogfood.**
