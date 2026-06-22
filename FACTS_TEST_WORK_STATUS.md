@@ -25,7 +25,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 5. Rewire layer F `confidence.ts` — semantic modal frequency ✅ 7/7
 - [x] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory) ✅ 14/14
 - [x] 7. `presets.rankPresets` wire-in — `blendedReputation` secondary sort on rank ties ✅ 8/8 *(cooldown filter deferred — needs caller-threaded cooldown state)*
-- [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
+- [x] 8. `scripts/lib/secretLoader.ts` — priority + mask + validate ✅ 4/4
 - [x] 9. `computeBundleHash` CRLF↔LF determinism test (+D4) ✅ 6/6 — **found+fixed a real latent dual-env hash bug**
 - [x] 10. Dogfood — two arms ✅ **2 honest agent outputs PASS + 1 fabrication CAUGHT at layer D (symbol-verify)**
 
@@ -121,3 +121,10 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
     only the real SP3 units). Evidence is this log + reproducible via the snippets above. **Follow-up (optional):** run
     one honest claim through a literal `facts:stage`→`facts:promote` to exercise the Tier-2 ledger end-to-end.
   - **PHASE B BUILD: 9/10 done (only #8 secretLoader, LOW, remains). Dogfood — the linchpin — is PROVEN.**
+- **2026-06-22 — Build #8 `secretLoader.ts` COMPLETE (RED-first, 4/4) — PHASE B 10/10 DONE.** Clean-room of
+  secure-credentials.js keeping ONLY mask + priority + validate (no keytar/AES — YAGNI for local-first). `maskApiKey`
+  (first 8 + last 4, `****` if short), `validateApiKey` (presence + len≥20 + safe charset; **deviation:** dropped the
+  OpenRouter `sk-or-` hard-requirement since CanonClaw is multi-provider — groq/cerebras keys differ), `resolveApiKey`
+  (priority env → `/mnt/c/_DEVELOPMENT/.secret/<name>`, injectable, never logs the value). Scoped suite 178/0.
+  **ARC COMPLETE: Part A (docs) → TRANSITION (spec + arch-validation) → Part B (10/10 units + dogfood). 10 commits
+  e0a2509→here; scoped suite green throughout; tdd-guard strict; `.facts` untouched; no push.**
