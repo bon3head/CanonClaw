@@ -183,5 +183,19 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   21/0 across the 4 tdd units. **NEXT: T5 Zod contracts (optional), T6 operator keep-vs-replace, then the appended
   MASTER AUDIT phase (superpowers + hookify + context7/perplexity/gentleman-book).**
 
+- **2026-06-22 (T5 + T6).** T5 `tddContracts.ts` (Zod 4, context7-grounded, 4/4; zod ^4.4.3 in package.json; C7 ✔).
+  **T6 — KEEP-vs-REPLACE decision SURFACED for operator (not auto-decided):** the deterministic layer (T1–T5) now
+  handles the *structural* violations authoritatively (multiple-test-addition via AST count). Two options:
+  (a) **KEEP `tdd-guard@1.6.8`** as a complementary layer for the *semantic* cases (over-implementation/minimality)
+  that we deliberately escalate — matches Perplexity's hybrid (deterministic authoritative + semantic secondary);
+  (b) **REPLACE/remove** the AI-judge dependency once the deterministic layer + `needs-human-review` escalation is
+  trusted — aligns with the operator's model-agnosticism goal (no model in the enforce loop). **RECOMMENDATION: KEEP
+  for now (option a); revisit at the model-agnosticism milestone.** Operator decides.
+
+- **2026-06-22 (BUILD T1–T6 COMPLETE).** 25/0 across the 5 tdd units. Candidate list C8/C3/C6/C7 all ✔. Commits
+  5eb25d9 (T1), c6bfc1e (T2), 9c1f365 (T3), 6b76887 (T4 hookify), 5da9e44 (T5). Deferred (flagged): live
+  `tdd-guard-wrapper.sh` wiring + hookify-rule activation policy. **NEXT: T7 MASTER AUDIT (verification + independent
+  review + hookify/context7/perplexity/gentleman-book grounding).**
+
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
