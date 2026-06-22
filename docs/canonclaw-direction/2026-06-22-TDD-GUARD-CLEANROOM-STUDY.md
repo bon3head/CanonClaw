@@ -97,7 +97,7 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
 |---|---|---|---|
 | C8 | **`src/hooks/testCounter.ts` `countTestDefinitions` (ast-grep, 7 langs)** | **DETERMINISTIC test-count → one-test-at-a-time enforcement, no AI** | ✔ **PORTED — T1 `scripts/lib/tddTestCounter.ts`, 8/8 (shell to sg, no napi dep)** |
 | C3 | `src/validation/prompts/rules.ts` (TDD rule SET) | Deterministic-rule REFERENCE (reject AI-judge consumption) | ✔ **PORTED — T2 `scripts/lib/tddRules.ts`, 6/6 (block multi-test; over-impl→needs-human-review, no AI)** |
-| C6 | `docs/enforcement.md` anti-bypass denials | Generalize `protect-facts` bypass blocking (echo/printf/sed/awk/perl) | 🔍 likely ✅ |
+| C6 | `docs/enforcement.md` anti-bypass denials | Generalize bypass blocking (echo/printf/sed/awk/perl) | ✔ **PORTED — T4 hookify rule `.claude/hookify.block-tdd-bypass.local.md` (declarative, MODEL-AGNOSTIC), 3/3** |
 | C7 | `src/contracts/schemas/*` (Zod toolSchemas/reporterSchemas) | Typed+runtime-validated hook contracts | 🔍 maybe ✅ |
 | C2 | `src/processors/testResults/*` + `reporters/*` | Multi-framework test-state ingestion vs single bun shim | 🔍 maybe (scope risk) |
 | C4 | `src/validation/context/*` (operation formatting) | Structured change-context for the Fact Sheet | 🔍 maybe |
@@ -171,6 +171,17 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   agent's own edits) — the hook wiring + a CLI entry is a careful deployment step for the operator to apply, OR a
   final isolated commit. **NEXT: T4 `tdd-bypass-guard.sh` (new sibling hook), T5 Zod contracts (optional), T6 operator
   keep-vs-replace.** The 3 `check-api-keys` "live" failures in tests/scripts/ are pre-existing (network/keys), not ours.
+
+- **2026-06-22 (T4 — HOOKIFY GROUNDING + MODEL-AGNOSTICISM).** Operator directive: ground the hooks in the hookify
+  plugin; goal = model-agnosticism. **Architecture decision (key):** the deterministic LOGIC (T1 counter, T2 rules, T3
+  pre-check) stays **pure TS — model-agnostic by construction** (no model dependency); the declarative PATTERN-guards
+  use **hookify rules** (`.claude/hookify.*.local.md`, regex/condition, evaluated by the plugin's Python engine — also
+  model-agnostic). T4 the anti-bypass guard is now a hookify rule, NOT a bespoke `.sh`: `block-tdd-bypass.local.md`
+  (event bash, action block) targets shell file-writes to SOURCE files (sed -i / perl -i / echo|printf|awk redirect).
+  Pattern validated via python3 (hookify's engine): 6/6 bypass cases blocked, 9/9 legit commands pass (0 false
+  positives on the workflow). Rule loaded by hookify `hooks/pretooluse.py` (`.claude/hookify.*.local.md` glob).
+  21/0 across the 4 tdd units. **NEXT: T5 Zod contracts (optional), T6 operator keep-vs-replace, then the appended
+  MASTER AUDIT phase (superpowers + hookify + context7/perplexity/gentleman-book).**
 
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
