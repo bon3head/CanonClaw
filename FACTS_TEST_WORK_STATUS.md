@@ -26,7 +26,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory) ✅ 14/14
 - [x] 7. `presets.rankPresets` wire-in — `blendedReputation` secondary sort on rank ties ✅ 8/8 *(cooldown filter deferred — needs caller-threaded cooldown state)*
 - [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
-- [ ] 9. `computeBundleHash` CRLF↔LF determinism test (+D4 context-rot framing)
+- [x] 9. `computeBundleHash` CRLF↔LF determinism test (+D4) ✅ 6/6 — **found+fixed a real latent dual-env hash bug**
 - [ ] 10. Dogfood — two arms (below)
 
 Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/ash/orchestration tests/ash/factsheet`.
@@ -94,3 +94,11 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   **Cooldown filter deferred** — threading per-model cooldown state needs caller changes (the cooldown concept lives in
   quotaTracker/freeModelScore; wiring it is a follow-up). Test in `tests/scripts/`; scoped suite **178/0** (no
   cross-regression). tdd-guard strict. **Next: #8 `secretLoader.ts` (LOW), then #9 hash determinism, #10 dogfood.**
+- **2026-06-22 — Build #9 `computeBundleHash` determinism COMPLETE (RED-first, 6/6) — FOUND + FIXED A REAL BUG.** The
+  D4 test proved a latent dual-env defect: `computeBundleHash` did NOT normalize field-internal line endings, so the
+  SAME @implemented fact produced a DIFFERENT layer-H bundle hash on a Windows (CRLF) vs WSL (LF) checkout — a silent
+  tamper-evidence break across the two-checkout setup. Fix: `normalizeEol` (CRLF/CR → LF) applied to every field before
+  the canonical join. 5 pre-existing tests preserved (no-op for LF inputs); `ci-promote-facts` consumer 6/6, scoped
+  suite 178/0. tdd-guard strict. **8/10 builds done. Remaining: #8 `secretLoader.ts` (LOW) + #10 two-arm Haiku dogfood
+  (the linchpin proof — needs a dedicated run to spawn the subagent + capture honest-promote + caught-hallucination
+  evidence, layer D primary).**

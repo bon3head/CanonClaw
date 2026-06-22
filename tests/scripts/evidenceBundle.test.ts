@@ -42,4 +42,11 @@ describe("computeBundleHash", () => {
     const b = computeBundleHash({ ...bundle, test_file_shas: ["def456", "abc123"] });
     expect(a).toBe(b);
   });
+
+  test("is byte-stable under CRLF<->LF line endings (D4 cross-checkout determinism)", () => {
+    const lf = computeBundleHash({ ...bundle, label: "step one\nstep two", command: "bun test a\nbun test b" });
+    const crlf = computeBundleHash({ ...bundle, label: "step one\r\nstep two", command: "bun test a\r\nbun test b" });
+    // the SAME logical fact must hash identically on a Windows (CRLF) and WSL (LF) checkout
+    expect(crlf).toBe(lf);
+  });
 });
