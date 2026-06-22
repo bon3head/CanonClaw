@@ -19,7 +19,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 ## 2. Build order (one unit = one commit, RED-first under tdd-guard `{"guardEnabled":true}`)
 
 - [x] 1. `src/ash-core/factsheet/semanticConsensus.ts` — `hybridSimilarity`, `groupSimilar` (shared dep, FIRST) ✅ 5/5
-- [ ] 2. `scripts/lib/quotaTracker.ts` — Promise-mutex `reserveAndRecord`, UTC windows (20/min, 50/day defaults)
+- [x] 2. `src/ash-core/inference/quotaTracker.ts` — atomic `reserveAndRecord`, UTC windows (20/min, 50/day) ✅ 5/5 *(relocated from scripts/lib → inference; see spec Module 2 deviation)*
 - [ ] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor)
 - [ ] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test
 - [ ] 5. Rewire layer F `confidence.ts` — semantic modal frequency
@@ -55,3 +55,10 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   GREEN (module-missing, identical=1.0, real-blend forcing, grouping, disjoint-below-threshold, empty/singleton). Scoped
   suite **159/0, no regression**. tdd-guard stayed `{"guardEnabled":true}`. Committing as one unit. **Next: #2
   `quotaTracker.ts`** (Promise-mutex reserve, 20/min and 50/day defaults).
+- **2026-06-22 — Build #2 `quotaTracker.ts` COMPLETE (RED-first, 5/5).** Clean-room of `quota.py`. **Two judgment-call
+  deviations (both surfaced in spec):** (i) relocated `scripts/lib/` → `src/ash-core/inference/` so it co-locates with
+  `freeModelScore.ts` AND lands in the mandated scoped suite (`scripts/lib` tests live in `tests/scripts/`, outside the
+  SP3 gate); (ii) dropped the speculative Promise-mutex — the check→increment critical section is synchronous (no
+  internal await), so the event loop guarantees atomicity, proven by a "6 concurrent vs limit 5 → exactly 1 rejection"
+  test; invariant documented. Tests: increment, daily-limit reset@UTC-midnight, minute-limit reset@next-minute, window
+  rollover, atomicity. Scoped suite **164/0**. tdd-guard strict. **Next: #3 `freeModelScore.ts`.**

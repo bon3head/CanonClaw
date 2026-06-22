@@ -76,10 +76,20 @@ export function groupSimilar(texts: string[], threshold?: number): number[][]; /
 
 ---
 
-## Module 2 — `scripts/lib/quotaTracker.ts` (NEW)
+## Module 2 — `src/ash-core/inference/quotaTracker.ts` (NEW)
 
-Clean-room of `quota.py:QuotaTracker`. Single-threaded TS, so atomicity comes from a **Promise-mutex** (serialize
-`reserveAndRecord` so check-then-increment can't interleave across awaits).
+> **Deviation from the ingest ledger (rationale):** the ledger provisionally placed this in `scripts/lib/`. It is a
+> **runtime inference concern** (it gates free-model requests), so it is co-located with its sibling
+> `freeModelScore.ts` under `src/ash-core/inference/` — "files that change together live together" — and, critically,
+> this keeps it inside the mandated scoped suite (`tests/ash/inference/`), whereas `scripts/lib/` units test under
+> `tests/scripts/` (outside the SP3 gate). Test: `tests/ash/inference/quotaTracker.test.ts`.
+
+Clean-room of `quota.py:QuotaTracker`. **Atomicity design (v1, refined during build):** the ported Python used an
+`asyncio.Lock`; in single-threaded TS atomicity is achieved more simply by keeping the **check→increment critical
+section synchronous** (no `await` inside `reserveAndRecord`), so the event loop runs each call to completion before the
+next — proven by the "6 concurrent reserves vs limit 5 → exactly 1 rejection" test. **Invariant (guard rail):**
+`reserveAndRecord` must stay synchronous through the critical section; if a future `await` is introduced there (e.g.,
+v2 server-reconcile against `/auth/key`), add a Promise-mutex then. A speculative mutex now would be YAGNI complexity.
 
 **Interface (Produces):**
 ```ts
