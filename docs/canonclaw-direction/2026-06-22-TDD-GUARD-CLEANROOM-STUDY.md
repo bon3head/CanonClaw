@@ -95,7 +95,7 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
 
 | # | TDD-Guard source | Candidate value to CanonClaw | Status |
 |---|---|---|---|
-| C8 | **`src/hooks/testCounter.ts` `countTestDefinitions` (ast-grep, 7 langs)** | **DETERMINISTIC test-count → one-test-at-a-time enforcement, no AI** | 🔍 **TOP — likely ✅** |
+| C8 | **`src/hooks/testCounter.ts` `countTestDefinitions` (ast-grep, 7 langs)** | **DETERMINISTIC test-count → one-test-at-a-time enforcement, no AI** | ✔ **PORTED — T1 `scripts/lib/tddTestCounter.ts`, 8/8 (shell to sg, no napi dep)** |
 | C3 | `src/validation/prompts/rules.ts` (TDD rule SET) | Deterministic-rule REFERENCE (reject AI-judge consumption) | 🔍 likely ✅ (rules only) |
 | C6 | `docs/enforcement.md` anti-bypass denials | Generalize `protect-facts` bypass blocking (echo/printf/sed/awk/perl) | 🔍 likely ✅ |
 | C7 | `src/contracts/schemas/*` (Zod toolSchemas/reporterSchemas) | Typed+runtime-validated hook contracts | 🔍 maybe ✅ |
