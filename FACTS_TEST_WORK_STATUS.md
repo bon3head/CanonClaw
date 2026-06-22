@@ -1,0 +1,57 @@
+# FACTS_TEST_WORK_STATUS — SP3 Free-Routing + Consensus build & dogfood
+
+> **ADDITIVE-ONLY master status.** Entries are appended, never deleted or rewritten — this is the context-surviving
+> record of the SP3 build (defends against context-rot per the arch-validation audit). Newest entry at the bottom of §4.
+> **High-level overview/BOM:** `docs/canonclaw-direction/OPENROUTER-MCP-INGEST-LEDGER.md`.
+> **Design contract:** `docs/superpowers/specs/2026-06-22-sp3-free-routing-consensus-design.md` (hardened, D1–D4).
+> **Arch validation:** `docs/canonclaw-direction/SP3-SPEC-ARCHITECTURE-VALIDATION.md`.
+
+---
+
+## 1. High-level overview
+
+Port openrouter-mcp's free-model scoring + cooldown/rotation + atomic quota + lightweight semantic consensus into
+CanonClaw as small pure TS units that **enrich** selection and the Fact Sheet's consensus layers — never overriding the
+deterministic gate. **Sacred invariant:** `validateStage` filters by `(minReg ∧ repro)` BEFORE consensus; similarity
+can never admit a patch the tests reject. Validated against the Gentleman Book (states the principle verbatim) and the
+"car wash problem" pitfall family.
+
+## 2. Build order (one unit = one commit, RED-first under tdd-guard `{"guardEnabled":true}`)
+
+- [x] 1. `src/ash-core/factsheet/semanticConsensus.ts` — `hybridSimilarity`, `groupSimilar` (shared dep, FIRST) ✅ 5/5
+- [ ] 2. `scripts/lib/quotaTracker.ts` — Promise-mutex `reserveAndRecord`, UTC windows (20/min, 50/day defaults)
+- [ ] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor)
+- [ ] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test
+- [ ] 5. Rewire layer F `confidence.ts` — semantic modal frequency
+- [ ] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory)
+- [ ] 7. `presets.rankPresets` wire-in — score + cooldown secondary sort
+- [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
+- [ ] 9. `computeBundleHash` CRLF↔LF determinism test (+D4 context-rot framing)
+- [ ] 10. Dogfood — two arms (below)
+
+Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/ash/orchestration tests/ash/factsheet`.
+
+## 3. Dogfood plan (Fact Sheet on real agent output)
+
+- **ARM 1 — orchestrator (honest):** author fact + RED test (real assertion) → implement → `facts:promote`. Expect
+  ≥1 **honest promotion** (gate passes truthfully).
+- **ARM 2 — under-briefed Haiku subagent (adversarial, no hint it's tested):** thin brief likely to fabricate. Target
+  **layer D (symbolVerify)** primary — claim referencing a **non-existent symbol** → gate **fails** it. Secondary:
+  **layer B (testFirst)** — a test asserting nothing → caught by test-quality lint.
+- **Metrics:** log as precision/recall — fabricated flagged (TP) AND honest passed (TN); name the catching layer.
+
+## 4. Work log (APPEND-ONLY — newest at bottom)
+
+- **2026-06-22 — TRANSITION + arch-validation COMPLETE; build STARTING.** Ingested openrouter-mcp (READ-ONLY);
+  Perplexity-grounded (OpenRouter `:free` 20/min·50/day confirmed; hash↔context-bundling; optimality+dogfooding);
+  sequentialthinking synthesis ×7 → `OPENROUTER-MCP-INGEST-LEDGER.md` + design spec. Operator signed off Part A and
+  directed an architecture-validation pass: Gentleman Book MCP confirmed the Sacred Principle verbatim + Plan-Execute/
+  Magentic shape; Perplexity grounded the "car wash problem" pitfall family; audit produced 4 hardening deltas (D1–D4)
+  folded into the spec; wrote `SP3-SPEC-ARCHITECTURE-VALIDATION.md`. Operator approved → implementation begins at
+  Build-order #1 (`semanticConsensus.ts`), RED-first. `.facts` untouched; tdd-guard strict; HEAD=516c57d.
+- **2026-06-22 — Build #1 `semanticConsensus.ts` COMPLETE (RED-first, 5/5).** Clean-room of openrouter-mcp
+  `semantic_similarity.py`: `hybridSimilarity` (0.30 jaccard + 0.20 levenshtein + 0.35 cosine + 0.15 char-3-gram, after
+  normalize; identical=1.0) + `groupSimilar` (transitive grouping, default threshold 0.7). 5 tests each watched RED then
+  GREEN (module-missing, identical=1.0, real-blend forcing, grouping, disjoint-below-threshold, empty/singleton). Scoped
+  suite **159/0, no regression**. tdd-guard stayed `{"guardEnabled":true}`. Committing as one unit. **Next: #2
+  `quotaTracker.ts`** (Promise-mutex reserve, 20/min and 50/day defaults).
