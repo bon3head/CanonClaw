@@ -159,5 +159,10 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   (T1) verify `sg` excludes comments + define `SgUnavailableError`/CI behavior. **STUDY COMPLETE through Phase 7 —
   HOLDING for operator approval of the spec before ANY implementation (T1–T6).**
 
+- **2026-06-22 — OPERATOR APPROVED the spec → IMPLEMENTATION phase.** Spec
+  `docs/superpowers/specs/2026-06-22-tdd-guard-cleanroom-deterministic-design.md` approved for build (T1–T6, RED-first).
+  Implementation `/goal` composed + implementation auditor loop derived. Candidate list C8/C3/C6/C7 to be marked ✔ as
+  each task lands. Study phases 1–7 COMPLETE; now executing the approved plan.
+
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
