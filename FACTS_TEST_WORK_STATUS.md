@@ -21,7 +21,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 1. `src/ash-core/factsheet/semanticConsensus.ts` — `hybridSimilarity`, `groupSimilar` (shared dep, FIRST) ✅ 5/5
 - [x] 2. `src/ash-core/inference/quotaTracker.ts` — atomic `reserveAndRecord`, UTC windows (20/min, 50/day) ✅ 5/5 *(relocated from scripts/lib → inference; see spec Module 2 deviation)*
 - [x] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor) ✅ 9/9
-- [ ] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test
+- [x] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test ✅ 7/7
 - [ ] 5. Rewire layer F `confidence.ts` — semantic modal frequency
 - [ ] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory)
 - [ ] 7. `presets.rankPresets` wire-in — score + cooldown secondary sort
@@ -69,3 +69,10 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   cap saturation tested), `usagePenalizedScore` (−0.06/use, floors at 0). Constants verbatim from FreeChatConfig.
   Scoped suite **173/0**. tdd-guard strict. **3/3 core pure units done. Next: #4 rewire `validateStage.ts`** to semantic
   vote-bloc collapse + D1 consensus-collapse guard (the first unit that touches existing gate code).
+- **2026-06-22 — Build #4 `validateStage.ts` rewire COMPLETE (RED-first, 7/7).** Replaced exact-string vote grouping
+  with `groupSimilar` semantic vote-bloc collapse over the ELIGIBLE set (gate runs FIRST, unchanged). 4 pre-existing
+  tests preserved green; +3 new: (B) near-duplicate bloc outvotes a unique earlier patch (forced the rewire); (C) D1
+  `winnerProviderCount` = distinct providers in winning bloc (single-provider bloc = weaker evidence); (A) **sacred
+  invariant** — 3 agreeing WRONG patches that fail reproduction LOSE to 1 passing patch (consensus cannot override the
+  gate). `CandidatePatch` gained optional `provider`. Scoped suite **176/0**, no regression (validateStage consumed
+  elsewhere). tdd-guard strict. **Next: #5 rewire layer F `confidence.ts`** to semantic modal frequency.
