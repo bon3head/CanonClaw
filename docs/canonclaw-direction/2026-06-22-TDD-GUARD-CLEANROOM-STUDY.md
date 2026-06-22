@@ -164,5 +164,13 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   Implementation `/goal` composed + implementation auditor loop derived. Candidate list C8/C3/C6/C7 to be marked ✔ as
   each task lands. Study phases 1–7 COMPLETE; now executing the approved plan.
 
+- **2026-06-22 (BUILD T1–T3 done):** T1 `tddTestCounter.ts` (8/8, C8 ✔), T2 `tddRules.ts` (6/6, C3 ✔), T3
+  `tddPreCheck.ts` (4/4) — the deterministic pre-check orchestrating T1→T2, fail-closed on `SgUnavailableError`,
+  non-test-files pass. 18/0 across the 3 tdd units. Commits 5eb25d9, c6bfc1e, +T3. **DEFERRED (flagged, not done live):**
+  editing the LIVE `.claude/hooks/tdd-guard-wrapper.sh` to call `tddPreCheck` mid-session is risky (it guards the
+  agent's own edits) — the hook wiring + a CLI entry is a careful deployment step for the operator to apply, OR a
+  final isolated commit. **NEXT: T4 `tdd-bypass-guard.sh` (new sibling hook), T5 Zod contracts (optional), T6 operator
+  keep-vs-replace.** The 3 `check-api-keys` "live" failures in tests/scripts/ are pre-existing (network/keys), not ours.
+
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
