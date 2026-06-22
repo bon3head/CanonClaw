@@ -65,6 +65,27 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   blocks `>>`,`tee`,`sed -i`,`awk` vs `.facts`). Potential improvement: generalize CanonClaw's bypass-deny list.
 - Reporters architecture (9 languages) >> CanonClaw's single bun shim — a clean-room candidate for a robust reporter port.
 
+**2026-06-22 — Deep ingestion pass (validation/hooks/processors/contracts):**
+- **`src/hooks/testCounter.ts:151` `countTestDefinitions(code, language)` — THE GOLD (deterministic harvest).** Uses
+  `@ast-grep/napi` to count test definitions across JS/TS/Python/Go/PHP/Ruby/Rust via AST patterns (`test()`/`it()`
+  variants `:17-30`; `^test_` python `:45-57`; `^(Test|Benchmark)` go; `#[test]` rust `:141-149`). This is a fully
+  DETERMINISTIC signal for the "Multiple Test Addition" violation — **no AI**. It fits CanonClaw's deterministic model
+  perfectly; CanonClaw already uses ast-grep (`sg`) + a bun-reporter shim. **Clean-rooming this = deterministic
+  one-test-at-a-time enforcement at the hook, reducing reliance on TDD-Guard's AI judge.** TOP candidate.
+- **`src/validation/prompts/rules.ts` — high-quality TDD RULE SET (reference harvest, NOT the consumption).** Red-Green-
+  Refactor; 3 core violations (Multiple Test Addition, Over-Implementation, Premature Implementation); precise
+  "incremental development" + "reaching a clean Red" stub guidance (`:39-51` — stub-only when import/symbol unresolved;
+  no new logic). Excellent articulation, but it is fed to an **AI judge** (`validator.ts` → `models/{ClaudeAgentSdk,
+  AnthropicApi}` → JSON `{decision:"block"|null, reason}`, `prompts/response.ts:6-9`). Harvest the RULES as a
+  deterministic-rule REFERENCE; REJECT the AI-judge consumption (our gate is deterministic + stronger).
+- Architecture: `validator.ts:159` orchestrates context→model→parse; `context/context.ts` formats the operation;
+  `hooks/processHookData.ts:292` = the PreToolUse interception; `guard/GuardManager.ts` enable/disable; `storage/
+  {File,Memory}Storage` state; `contracts/schemas/*` Zod (toolSchemas 141, reporterSchemas 75, lintSchemas 86).
+- **STEP-BACK (guidepost):** we are improving DETERMINISTIC corralling. The decisive realization: TDD-Guard already
+  computes a deterministic signal (test count via ast-grep) but then defers the VERDICT to a probabilistic AI judge.
+  CanonClaw's improvement = **take the deterministic signal and make the VERDICT deterministic too** (count + rule
+  assertions at the hook), keeping the AI out of the enforce loop. That is "take its logic and make it better."
+
 ---
 
 ## 4. CLEAN-ROOM CANDIDATE LIST (SEED — ordered; finalized after the reasoning loop; mark as porting proceeds)
@@ -74,15 +95,40 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
 
 | # | TDD-Guard source | Candidate value to CanonClaw | Status |
 |---|---|---|---|
-| C1 | `src/hooks/*` (PreToolUse parse/process, 15 files) | Richer TS hook architecture vs CanonClaw bash hooks | ⬜ |
-| C2 | `src/processors/testResults/*` + `reporters/*` | Multi-framework test-state ingestion vs single bun shim | ⬜ |
-| C3 | `src/validation/prompts/*` (TDD rule set) | Source of *deterministic* TDD rules for the gate (NOT the AI-judge) | ⬜ |
-| C4 | `src/validation/context/*` (operation formatting) | Structured change-context for the Fact Sheet | ⬜ |
-| C5 | `src/storage/*` + `src/guard/*` (state, enable/disable) | Hardened guard-state mgmt vs `config.json` toggle | ⬜ |
-| C6 | `docs/enforcement.md` anti-bypass denials | Generalize `protect-facts` bypass blocking | ⬜ |
-| C7 | `src/contracts/{types,schemas}` (Zod) | Typed+runtime-validated hook contracts | ⬜ |
+| C8 | **`src/hooks/testCounter.ts` `countTestDefinitions` (ast-grep, 7 langs)** | **DETERMINISTIC test-count → one-test-at-a-time enforcement, no AI** | 🔍 **TOP — likely ✅** |
+| C3 | `src/validation/prompts/rules.ts` (TDD rule SET) | Deterministic-rule REFERENCE (reject AI-judge consumption) | 🔍 likely ✅ (rules only) |
+| C6 | `docs/enforcement.md` anti-bypass denials | Generalize `protect-facts` bypass blocking (echo/printf/sed/awk/perl) | 🔍 likely ✅ |
+| C7 | `src/contracts/schemas/*` (Zod toolSchemas/reporterSchemas) | Typed+runtime-validated hook contracts | 🔍 maybe ✅ |
+| C2 | `src/processors/testResults/*` + `reporters/*` | Multi-framework test-state ingestion vs single bun shim | 🔍 maybe (scope risk) |
+| C4 | `src/validation/context/*` (operation formatting) | Structured change-context for the Fact Sheet | 🔍 maybe |
+| C1 | `src/hooks/processHookData.ts` (PreToolUse interception) | Interception PATTERN only — not the whole TS hook rewrite | ⚠️ partial (bash works) |
+| C5 | `src/storage/*` + `src/guard/GuardManager.ts` | Guard-state mgmt | ❌ likely skip (config.json toggle simpler) |
+
+> Decision rationale recorded in §3 (deep ingestion). The AI-judge core (`validator.ts` + `models/*`) is **decided-skip**
+> — CanonClaw's deterministic gate is stronger; we harvest the deterministic signal (C8) + the rules (C3) + anti-bypass
+> (C6) + contracts (C7). Final depths set after Perplexity + sequentialthinking.
 
 ---
+
+**2026-06-22 — PHASE 2 (Perplexity) + PHASE 3 (gentleman-book):**
+- **Perplexity verdict (decision hinge):** a **HYBRID with the deterministic layer AUTHORITATIVE** is the 2026 best
+  practice. Deterministically detectable (make authoritative): **multiple-test-addition** (AST count),
+  **test-vs-impl-file classification**, **stub-only-vs-new-logic**. Genuinely semantic (escalate, don't AI-auto-block):
+  **over-implementation / "minimal code to pass"**, test quality. AST test-counter failure modes to harden:
+  parameterized/table-driven tests (normalize to canonical footprint — TDD-Guard counts `test.each`/`it.each` call
+  sites, `testCounter.ts:23,28`), helpers/fixtures (need symbol resolution), runtime-generated tests (static can't
+  catch). Un-bypassable = PreToolUse intercept-before-filesystem + block shell bypass + log deterministic rationale.
+  Sources: arXiv 2601.19106 (AST static layer for LLM code), CodeMySpec self-confirming-loop, nizos/tdd-guard.
+- **KEY SYNTHESIS:** the semantic cases Perplexity says need judgment (over-implementation, minimality) map onto
+  CanonClaw's EXISTING deterministic proxies — **layer G1 mutation** (over-implementation = code not killed by mutants),
+  **layer B test-first**, **layer C execution-grounding** — and where truly ambiguous, the Fact Sheet returns
+  **`needs-human-review`** (NOT an AI-auto-block). So CanonClaw can keep the AI judge OUT of the enforce loop entirely:
+  deterministic count+rules authoritative → human-review escalation. This is strictly better than TDD-Guard's AI judge.
+- **Gentleman-book cross-check:** `ai-orchestration-patterns` — "evaluate output STRUCTURE rather than exact content"
+  + "LLMs are external infrastructure… never let the model make [the decision] without domain validation"; clean-arch
+  — hooks/enforcement are INFRASTRUCTURE adapters, the deterministic rule-check is the DOMAIN. Confirms: the corralling
+  VERDICT belongs in the deterministic domain layer, the hook is just the adapter. TDD-Guard inverts this (verdict in
+  the AI/infra layer) — our improvement restores the correct layering.
 
 ## 5. OPEN RESEARCH QUESTIONS (seed for the Perplexity phase)
 
@@ -98,6 +144,12 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   enforcement, CLAUDE.md). Guidepost + phase plan + BOM + seed candidate list recorded. Derived the `/goal` prompt (§7).
   Created companion workflow doc. **NEXT: deep `sg` ingestion of `src/validation` + `src/hooks` + reporters, then the
   research/sequentialthinking loop.** (Held for operator to launch the `/goal`.)
+
+- **2026-06-22 (PHASE 4–5):** sequentialthinking synthesis ×3 → final shape locked (deterministic verdict replaces
+  TDD-Guard's AI judge; harvest C8/C3/C6/C7, skip the AI-judge/GuardManager/full-rewrite). **SPEC WRITTEN:**
+  `docs/superpowers/specs/2026-06-22-tdd-guard-cleanroom-deterministic-design.md` (ordered task list T1–T6, source
+  file:line cites, gated on approval). Design choice: shell to existing `sg` (no `@ast-grep/napi` dep). **NEXT: Phase 6
+  independent subagent alignment audit → Phase 7 STOP for operator approval.** No code written (proposal only).
 
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
