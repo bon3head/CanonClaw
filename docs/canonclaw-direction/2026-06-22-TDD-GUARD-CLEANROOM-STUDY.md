@@ -6,6 +6,35 @@
 
 ---
 
+## ⏩ RESUME STATE (read FIRST — updated 2026-06-22)
+
+**STATUS: IMPLEMENTATION COMPLETE (spec T1–T7), independently opus-reviewed, audit-remediated. HEAD `c577ef6`.**
+28/0 across the 5 tdd units; clone READ-ONLY; no `@ast-grep/napi` dep (shells to `~/.local/bin/ast-grep`); SP3 prior
+arc FROZEN at `425de62`; tdd-guard strict `{"guardEnabled":true}`.
+
+**⚠️ CRITICAL CAVEAT (M1): the layer is built+tested+audited but NOT WIRED into the live
+`.claude/hooks/tdd-guard-wrapper.sh` → it does NOT ENFORCE yet.** Wiring is the remaining real step; it is
+operator-owned + RISKY LIVE (the hook guards the agent's own edits — could self-lockout).
+
+**▶ NEXT ACTION (operator directive): Perplexity research BEFORE any live wiring** — (A) how to safely
+execute/test the PreToolUse hook in ISOLATION/protected (synthetic hook-JSON harness, `enabled:false`→canary→enable,
+dry-run, no self-lockout); (B) the E2E verification criteria: exactly what to assert in TESTS + in an integration
+CHECK to call it "100% functional end-to-end" (correct `permissionDecision` per case, no false-positive on normal
+edits, fail-closed, bypass coverage). Record findings here (append-only) + present. **Do NOT wire the live hook
+without explicit operator approval.**
+
+**Built files:** `scripts/lib/tddTestCounter.ts` (dedup by `byteOffset`, ts/js/tsx/jsx, `SgUnavailableError`),
+`tddRules.ts` (no AI; over-impl→needs-human-review), `tddPreCheck.ts` (fail-closed, unconditional of guardEnabled),
+`tddContracts.ts` (Zod 4 + **`toPermissionDecision`** block→deny/allow→allow/needs-human-review→**ask**),
+`.claude/hookify.block-tdd-bypass.local.md` (T4). **Verified Claude Code contract:** PreToolUse must emit
+`hookSpecificOutput.permissionDecision ∈ {allow,deny,ask}` (NOT deprecated `decision:"block"`); ref
+`docs/claw-research/Claude-Code/src/schemas/hooks.ts:25`; `protect-facts.sh` shows the canonical emit pattern.
+**Spec:** `docs/superpowers/specs/2026-06-22-tdd-guard-cleanroom-deterministic-design.md`. **T6 DECISION:**
+deterministic-first (keep `tdd-guard@1.6.8` as a thin net for now). **Active control:** `/loop` auditor `a8aa63d4` (15m).
+Full detail in §6 progress log (append-only, bottom). Memory mirror: `tdd_guard_cleanroom_study.md`.
+
+---
+
 ## 0. GUIDEPOST — what we are IMPROVING (re-read every phase)
 
 CanonClaw's **deterministic agentic corralling / fact-flow**: keeping agents in line *deterministically* so the
