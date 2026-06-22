@@ -1,5 +1,6 @@
 /** Layer F — confidence/abstention: ensemble disagreement (ADR-3, fail-closed). */
 import type { LayerVerifier } from "../types";
+import { groupSimilar } from "../semanticConsensus";
 
 const TAU_F = 0.34;
 
@@ -29,12 +30,10 @@ export const confidenceLayer: LayerVerifier = {
       return { layer: "F", verdict: "needs-human-review", reason: "no confidence signal: empty sample set" };
     }
 
-    // Compute modal frequency
-    const freq = new Map<string, number>();
-    for (const s of samples) {
-      freq.set(s, (freq.get(s) ?? 0) + 1);
-    }
-    const modalCount = Math.max(...freq.values());
+    // Compute modal frequency over SEMANTIC groups: paraphrased-but-equivalent
+    // samples count as agreement, not disagreement (fewer spurious abstentions).
+    const groups = groupSimilar(samples);
+    const modalCount = Math.max(...groups.map((g) => g.length));
     const disagreement = 1 - modalCount / samples.length;
     const confidenceScore = 1 - disagreement;
 

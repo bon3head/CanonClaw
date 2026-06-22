@@ -38,3 +38,14 @@ test("sampler that throws => needs-human-review (tool-failure-closed)", async ()
   const r = await confidenceLayer.verify(fact, diff, ctx);
   expect(r.verdict).toBe("needs-human-review");
 });
+test("semantic agreement: paraphrased-but-equivalent samples count as agreement, not abstention", async () => {
+  const samples = [
+    "the parser handles null input safely",
+    "the parser handles a null input safely",
+    "it raises a runtime error",
+  ];
+  const r = await confidenceLayer.verify(fact, diff, ctxS(samples));
+  // exact-string frequency sees 3 distinct strings (modal 1 => abstain); semantic modal
+  // frequency groups the two paraphrases (modal 2 => disagreement 0.333 <= TAU_F 0.34 => pass)
+  expect(r.verdict).toBe("pass");
+});

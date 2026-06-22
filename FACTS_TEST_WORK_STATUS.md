@@ -22,7 +22,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 2. `src/ash-core/inference/quotaTracker.ts` — atomic `reserveAndRecord`, UTC windows (20/min, 50/day) ✅ 5/5 *(relocated from scripts/lib → inference; see spec Module 2 deviation)*
 - [x] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor) ✅ 9/9
 - [x] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test ✅ 7/7
-- [ ] 5. Rewire layer F `confidence.ts` — semantic modal frequency
+- [x] 5. Rewire layer F `confidence.ts` — semantic modal frequency ✅ 7/7
 - [ ] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory)
 - [ ] 7. `presets.rankPresets` wire-in — score + cooldown secondary sort
 - [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
@@ -76,3 +76,9 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   invariant** — 3 agreeing WRONG patches that fail reproduction LOSE to 1 passing patch (consensus cannot override the
   gate). `CandidatePatch` gained optional `provider`. Scoped suite **176/0**, no regression (validateStage consumed
   elsewhere). tdd-guard strict. **Next: #5 rewire layer F `confidence.ts`** to semantic modal frequency.
+- **2026-06-22 — Build #5 layer F `confidence.ts` rewire COMPLETE (RED-first, 7/7).** Modal frequency now computed over
+  `groupSimilar` semantic groups instead of exact-string equality — paraphrased-but-equivalent ensemble samples count
+  as agreement, cutting spurious `needs-human-review` abstentions. `TAU_F=0.34` unchanged. 6 pre-existing tests
+  preserved (single-char samples stay below τ); +1 forcing test (2 paraphrases + 1 distinct → pass, was abstain).
+  Scoped suite **177/0** (fullGate/pipeline consuming layer F still green). tdd-guard strict. **Next: #6 layer G2
+  `judge.ts`** — semantic agreement as advisory evidence.
