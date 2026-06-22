@@ -52,7 +52,45 @@ explain WHY (agent reference), not just what.
 
 ---
 
+## The ZERO-TRUST CODE-REVIEW loop variant (proven 2026-06-22 on the TDD-Guard layer)
+
+A second reusable choreography for *reviewing* (not building) — when the operator wants an adversarial,
+"assume-every-line-is-wrong" pass on a finished unit. Skill: `superpowers:receiving-code-review` (how to RECEIVE
+findings) + `requesting-code-review` (how to dispatch). Proven on the deterministic TDD-corralling layer.
+
+```
+INGEST review targets (full content, NOT a diff — zero-trust = every line suspect)
+   ──► GROUND the review pillars (Perplexity ×N stack-specific + gentleman-book architecture + sequentialthinking)
+   ──► WRITE two durable docs: a LEDGER (mission/invariant/BOM/cited-grounding/pillars/triage-table)
+       + a REVIEW-PACKAGE (full file contents + attack surface + pillars), committed
+   ──► ESTABLISH an auditor /loop scoped to the review phase (CronCreate)
+   ──► DISPATCH a fresh adversarial reviewer subagent (most-capable model; background; self-assigned severities;
+       writes its report to a FILE; returns only verdict+counts+path — never pollutes controller context)
+   ──► TRIAGE (receiving-code-review): VERIFY each finding vs the codebase before accepting; push back on
+       wrong-for-this-stack; no performative agreement; Critical/Important → fix-plan, Minor → defer
+   ──► STOP: present the triaged plan; gate fixes on operator approval (fixes are their own RED-first commits)
+```
+
+| Phase | Tools (in order) | Output | Guardrails |
+|---|---|---|---|
+| **R1 INGEST** | `Read` all targets, `wc` LOC, `Bash` pin tool versions by name | full content in the package | NO diffs — every line is suspect; pin exact stack versions |
+| **R2 GROUND** | `perplexity_ask` (stack-specific edge-cases + security: spawnSync/maxBuffer, ReDoS, Zod, framework) → `gentleman-book` (architecture principle) → `sequentialthinking` (synthesize pillars) | cited grounding + the 7 pillars → LEDGER | derive queries from the unit's real attack surface; pull resources INTO docs |
+| **R3 PACKAGE** | `Write` LEDGER + REVIEW-PACKAGE, `git commit` | two durable, named, committed docs | naming convention `<date>-<TOPIC>-*` for easy location |
+| **R4 LOOP** | `CronCreate` | review-phase auditor (read-only-clone, no-AI-judge-port, fail-closed invariant, ledger-synced, no-push, no-unauthorized-code-edit) | session-only ok; 7-day expiry |
+| **R5 DISPATCH** | `Agent` (opus, `run_in_background`) | reviewer report FILE; controller gets verdict+counts+path only | DON'T pre-judge — arm with attack surface, not answers; require self-assigned severities |
+| **R6 TRIAGE** | `Read` report, `Bash`/`Read` to verify each finding | LEDGER §triage filled (verified, severity, accept/push-back, action) | VERIFY before accept; push back with technical reasoning; no "you're absolutely right" |
+| **R7 STOP** | — | present triaged fix-plan; await approval | fixes are operator-gated + RED-first; never auto-implement a review |
+
+**Review-specific guardrails that earned their keep:** (a) the **sacred-invariant lens** — rank every finding by
+closeness to the unit's worst failure (here: a silent false-ALLOW gate bypass); (b) hand the reviewer the FULL content
++ an **attack surface to probe**, never the suspected verdicts (zero-trust integrity); (c) reviewer writes to a FILE,
+returns only a summary (controller context stays clean); (d) **receiving-code-review discipline on the way back** —
+external findings are suggestions to VERIFY, not orders; disproving a suspicion is a valid, valuable outcome.
+
+---
+
 ## Provenance
 First exercised on: TDD-Guard clean-room study (2026-06-22). Derived verbatim from operator directives this session;
-see `2026-06-22-TDD-GUARD-CLEANROOM-STUDY.md` §0 GUIDEPOST + §1 PHASE PLAN. When this proves out, lift §"The loop" +
-§"Phase contracts" into `~/.claude/skills/` (or a plugin skill) as the reusable procedure.
+see `2026-06-22-TDD-GUARD-CLEANROOM-STUDY.md` §0 GUIDEPOST + §1 PHASE PLAN. The zero-trust review variant was proven on
+the same layer (2026-06-22); see `2026-06-22-TDD-GUARD-ZEROTRUST-REVIEW-LEDGER.md`. When this proves out, lift §"The
+loop" + §"Phase contracts" + §"The ZERO-TRUST CODE-REVIEW loop variant" into `~/.claude/skills/` (or a plugin skill).
