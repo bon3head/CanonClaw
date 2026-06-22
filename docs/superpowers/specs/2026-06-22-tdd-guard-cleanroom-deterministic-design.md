@@ -66,6 +66,21 @@ current `.claude/hooks/tdd-guard-wrapper.sh` delegates to TDD-Guard's AI. Pure f
 - [ ] **T6 — keep-vs-replace decision (OPERATOR)** — once T1–T3 cover the deterministic cases, decide whether to keep
   `tdd-guard@1.6.8` as a fallback for the semantic cases or remove the AI-judge dependency. **Not auto-decided.**
 
+- [ ] **T7 — MASTER AUDIT (final gate, runs AFTER T1–T6; operator-directed 2026-06-22)** — a polished, architecturally-
+  grounded review so the hooks are made intelligently and the code is not sloppy/nonsensical:
+  1. **`superpowers:verification-before-completion`** — fresh evidence pass: `bun test tests/scripts/` green (name the
+     count), tdd-guard strict, clone READ-ONLY, no regression.
+  2. **`superpowers:requesting-code-review`** — independent whole-branch review of ALL TDD-guard code
+     (`scripts/lib/tdd*.ts` + tests + the hookify rule) on the range since `425de62`; reviewer reads the review package.
+  3. **Hookify-skill grounding** — re-apply `hookify:writing-rules` to confirm OPTIMAL hook construction: rule
+     frontmatter correct, pattern tight (validated against block + false-positive sets via python3 = the engine),
+     `event/action` right, model-agnostic; confirm enablement policy.
+  4. **MCP grounding for architecture + polish:** `context7` (verify ast-grep CLI / bun:test / Zod API usage is current
+     + idiomatic), `perplexity` (gap-patch any architectural question — e.g. hook-ordering, fail-closed policy),
+     `gentleman-book` (clean-architecture / hooks-as-adapters cross-check).
+  5. Output: a findings list (Critical/Important/Minor) + polish edits applied RED-first; record verdict in the
+     work-status doc + `SP3-CODE-REVIEW-LEDGER`-style entry. **Only after T7 is "done" may the layer be called complete.**
+
 ## Verification (definition of done, per task)
 
 RED-first watched fail; `bun test tests/scripts/` green; one unit=one commit; `tools/tdd-guard` untouched; the
