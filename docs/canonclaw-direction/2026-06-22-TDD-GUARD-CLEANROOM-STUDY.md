@@ -151,5 +151,13 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   file:line cites, gated on approval). Design choice: shell to existing `sg` (no `@ast-grep/napi` dep). **NEXT: Phase 6
   independent subagent alignment audit → Phase 7 STOP for operator approval.** No code written (proposal only).
 
+- **2026-06-22 (PHASE 6 AUDIT → PHASE 7 STOP):** Independent subagent alignment audit (sonnet) of the spec vs verbatim
+  directives → **VERDICT: YES-WITH-EDITS.** Spec confirmed: decision genuinely derived (not assumed), citations
+  accurate (testCounter.ts/rules.ts/enforcement.md spot-checked), mission-faithful ("make the verdict deterministic"),
+  READ-ONLY honored, gated. 3 required edits APPLIED to the spec: (T3) deterministic pre-check runs UNCONDITIONALLY,
+  independent of TDD-Guard `guardEnabled`; (T4) NEW sibling hook `tdd-bypass-guard.sh`, do not overload protect-facts;
+  (T1) verify `sg` excludes comments + define `SgUnavailableError`/CI behavior. **STUDY COMPLETE through Phase 7 —
+  HOLDING for operator approval of the spec before ANY implementation (T1–T6).**
+
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.

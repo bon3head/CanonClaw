@@ -40,7 +40,10 @@ current `.claude/hooks/tdd-guard-wrapper.sh` delegates to TDD-Guard's AI. Pure f
   `countTestDefinitions(code: string, lang: "ts"|"js"): number` via `sg` AST patterns (set from `testCounter.ts:17-30`:
   `test/it` + `.skip/.only/.todo/.each/.concurrent`). **Parameterized normalized to ONE count** (Perplexity failure
   mode). TS/JS first (CanonClaw stack); other langs deferred. **Tests (RED-first):** 0 tests → 0; one `test()` → 1; two
-  `test()` → 2; `test.each([...])(...)` → 1; `describe` only → 0; commented-out test → 0.
+  `test()` → 2; `test.each([...])(...)` → 1; `describe` only → 0; commented-out test → 0. **AUDIT EDIT (T1):** verify `sg` excludes comment nodes (AST, not text) — explicit test
+  `// test("x")` → 0. **CI/portability:** `sg` is user-local (`~/.local/bin`), absent in fresh clone/CI →
+  `countDefinitions` throws a typed `SgUnavailableError`; T3 sets the policy (fail-closed block-with-message vs
+  pass-through) — flag for operator at approval.
 - [ ] **T2 — `scripts/lib/tddRules.ts`** — deterministic structural verdicts harvested from `rules.ts`:
   `oneNewTestOnly(prevCount, newCount): Verdict`, `stubOnlyAllowed(symbolUnresolved: boolean): Verdict`. `Verdict =
   {decision: "block"|"allow"|"needs-human-review", reason: string}`. **Multiple-test-addition → block**
@@ -50,9 +53,14 @@ current `.claude/hooks/tdd-guard-wrapper.sh` delegates to TDD-Guard's AI. Pure f
 - [ ] **T3 — wire T1+T2 into the TDD pre-check** — a deterministic check the `tdd-guard-wrapper` runs BEFORE deferring
   to the AI judge: parse the edit diff → `countTestDefinitions` → `tddRules` → block deterministically on multi-test;
   pass-through otherwise. **Tests:** integration — a 2-test edit blocks deterministically; a 1-test edit passes.
-- [ ] **T4 — `tdd-bypass-guard`** — extend `protect-facts.sh` (or a sibling hook) to deny `echo/printf/sed/awk/perl`
-  file-writes that skip the PreToolUse hook (per `tools/tdd-guard/docs/enforcement.md:24-34`). **Tests:** a `sed -i`
-  write to a source file is blocked; a normal Edit passes.
+  **AUDIT EDIT (T3):** the deterministic pre-check runs **UNCONDITIONALLY**, independent of TDD-Guard's `guardEnabled`
+  state (currently may be `false` during the bun-shim build per project CLAUDE.md §1) — it does NOT require TDD-Guard's
+  AI path to be active. Define behavior when downstream TDD-Guard is disabled/unavailable (pass-through after the
+  deterministic gate) and when `sg` is unavailable (T1's `SgUnavailableError` → fail-closed block-with-actionable-message).
+- [ ] **T4 — `tdd-bypass-guard`** — a **NEW sibling hook** `.claude/hooks/tdd-bypass-guard.sh` (AUDIT EDIT: do NOT
+  extend `protect-facts.sh` — preserve its single security responsibility for `.facts`) that denies
+  `echo/printf/sed/awk/perl` file-writes which skip the PreToolUse hook (per `tools/tdd-guard/docs/enforcement.md:24-34`).
+  **Tests:** a `sed -i` write to a source file is blocked; a normal Edit passes.
 - [ ] **T5 (optional) — `scripts/lib/tddContracts.ts`** — Zod schemas for the edit + test-state payloads (clean-room
   of `src/contracts/schemas/toolSchemas.ts`). Typed + runtime-validated hook I/O. **Tests:** valid/invalid payloads.
 - [ ] **T6 — keep-vs-replace decision (OPERATOR)** — once T1–T3 cover the deterministic cases, decide whether to keep
