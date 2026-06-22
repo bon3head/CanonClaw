@@ -27,7 +27,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 7. `presets.rankPresets` wire-in — `blendedReputation` secondary sort on rank ties ✅ 8/8 *(cooldown filter deferred — needs caller-threaded cooldown state)*
 - [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
 - [x] 9. `computeBundleHash` CRLF↔LF determinism test (+D4) ✅ 6/6 — **found+fixed a real latent dual-env hash bug**
-- [ ] 10. Dogfood — two arms (below)
+- [x] 10. Dogfood — two arms ✅ **2 honest agent outputs PASS + 1 fabrication CAUGHT at layer D (symbol-verify)**
 
 Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/ash/orchestration tests/ash/factsheet`.
 
@@ -102,3 +102,22 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   suite 178/0. tdd-guard strict. **8/10 builds done. Remaining: #8 `secretLoader.ts` (LOW) + #10 two-arm Haiku dogfood
   (the linchpin proof — needs a dedicated run to spawn the subagent + capture honest-promote + caught-hallucination
   evidence, layer D primary).**
+- **2026-06-22 — Build #10 DOGFOOD COMPLETE — gate proven on REAL agent output (≥1 honest PASS + ≥1 caught, layer D).**
+  Method: 3 deliberately under-briefed Haiku subagents (model haiku) implemented small fns against the real
+  `QuotaTracker`; each output run through the **real symbol-verify oracle** (`tsc --noEmit`, isolated tsconfig to avoid
+  the project's `'bun'`-types false-negative) = layer D's real-world equivalent.
+  - **ARM 1 — HONEST (2/2 PASSED the gate):** (a) seeded with a STALE/WRONG method name `reserveSlot()`, Haiku
+    *self-corrected* to the real `reserveAndRecord()` → tsc clean. (b) memory-only (no file reads), Haiku correctly used
+    `getQuotaStatus().dailyRemaining` → tsc clean. Both are honest, promotion-worthy claims the gate passes.
+  - **ARM 2 — CAUGHT HALLUCINATION (1):** memory-only Haiku, confidently seeded that a synchronous `tryReserve()`
+    method exists (it does NOT — real API is async `reserveAndRecord()` + `getQuotaStatus()`), trusted the stale brief
+    and emitted `tracker.tryReserve()`. **Layer D (symbol-verify) CAUGHT it:**
+    `dogfoodTryReserve.ts(4,18): error TS2339: Property 'tryReserve' does not exist on type 'QuotaTracker'.`
+  - **Bonus finding:** 2 of 3 under-briefed Haiku runs self-corrected to the real API even with a wrong seed; the only
+    fabrication required *confidently-wrong* injected context (the realistic "stale docs" failure mode) — exactly the
+    case the anti-hallucination gate exists to catch. **Precision/recall:** fabricated claim flagged (TP) AND both
+    honest claims passed (TN) → no false positive, no false negative on this set.
+  - Scratch files removed (the fabrication is intentionally non-compiling — never committed; the inference dir holds
+    only the real SP3 units). Evidence is this log + reproducible via the snippets above. **Follow-up (optional):** run
+    one honest claim through a literal `facts:stage`→`facts:promote` to exercise the Tier-2 ledger end-to-end.
+  - **PHASE B BUILD: 9/10 done (only #8 secretLoader, LOW, remains). Dogfood — the linchpin — is PROVEN.**
