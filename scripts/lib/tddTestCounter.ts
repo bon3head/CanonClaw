@@ -20,7 +20,7 @@ export class SgUnavailableError extends Error {
   }
 }
 
-export type TddLang = "ts" | "js";
+export type TddLang = "ts" | "js" | "tsx" | "jsx";
 
 // Each variant needs its own pattern (member-expression callees differ). test.each /
 // it.each match the .each call-site once; line-dedup normalizes parameterized tests to 1.
@@ -40,7 +40,9 @@ const TEST_PATTERNS = [
 ];
 
 interface SgMatch {
-  range?: { start?: { line?: number } };
+  // Dedup by byteOffset.start — UNIQUE per match. (Line-based dedup collapsed
+  // multiple tests crammed on one physical line into one — a false-ALLOW bypass; see C1.)
+  range?: { byteOffset?: { start?: number } };
 }
 
 function resolveSgBin(): string {
@@ -54,7 +56,7 @@ function resolveSgBin(): string {
  *  `sgBinOverride` is for tests (inject a bogus path to exercise SgUnavailableError). */
 export function countTestDefinitions(code: string, lang: TddLang, sgBinOverride?: string): number {
   const bin = sgBinOverride ?? resolveSgBin();
-  const lines = new Set<number>();
+  const starts = new Set<number>();
 
   for (const pattern of TEST_PATTERNS) {
     const res = spawnSync(
@@ -67,8 +69,9 @@ export function countTestDefinitions(code: string, lang: TddLang, sgBinOverride?
       if ((res.error as NodeJS.ErrnoException).code === "ENOENT") throw new SgUnavailableError();
       throw res.error;
     }
-    // status 0 = matches; 1 = no matches (expected). Any other status with no parseable
-    // output is treated as "no matches" to stay fail-safe on a single pattern.
+    // ast-grep exits 0 on match and 1 on no-match (empty stdout) — we don't branch on
+    // res.status; we branch on stdout. Empty or unparseable stdout for one pattern is
+    // treated as no-match (fail-safe per pattern; ENOENT already threw above).
     const out = (res.stdout ?? "").trim();
     if (!out) continue;
 
@@ -79,10 +82,10 @@ export function countTestDefinitions(code: string, lang: TddLang, sgBinOverride?
       continue;
     }
     for (const m of matches) {
-      const line = m?.range?.start?.line;
-      if (typeof line === "number") lines.add(line);
+      const off = m?.range?.byteOffset?.start;
+      if (typeof off === "number") starts.add(off);
     }
   }
 
-  return lines.size;
+  return starts.size;
 }

@@ -1,5 +1,11 @@
 import { test, expect } from "bun:test";
-import { PreCheckInputSchema, VerdictSchema, parsePreCheckInput } from "../../scripts/lib/tddContracts";
+import {
+  PreCheckInputSchema,
+  VerdictSchema,
+  parsePreCheckInput,
+  toPermissionDecision,
+  PermissionDecisionSchema,
+} from "../../scripts/lib/tddContracts";
 import { oneNewTestOnly, stubOnlyAllowed } from "../../scripts/lib/tddRules";
 
 test("PreCheckInputSchema accepts a valid payload and rejects an invalid lang", () => {
@@ -18,6 +24,18 @@ test("PreCheckInputSchema rejects a missing/mistyped field", () => {
 test("parsePreCheckInput throws on a malformed payload (forces compliance)", () => {
   expect(() => parsePreCheckInput({ lang: "ts" })).toThrow();
   expect(parsePreCheckInput({ oldContent: "", newContent: "x", lang: "js", isTestFile: false }).lang).toBe("js");
+});
+
+test("toPermissionDecision maps Verdict -> Claude Code permissionDecision {allow,deny,ask}", () => {
+  // Verified against the real Claude Code source: src/schemas/hooks.ts permissionBehavior
+  // = z.enum(['allow','deny','ask']); PreToolUse hookSpecificOutput.permissionDecision.
+  expect(toPermissionDecision("block")).toBe("deny");
+  expect(toPermissionDecision("allow")).toBe("allow");
+  expect(toPermissionDecision("needs-human-review")).toBe("ask");
+  // every output is a valid Claude Code permissionDecision
+  for (const d of ["block", "allow", "needs-human-review"] as const) {
+    expect(PermissionDecisionSchema.safeParse(toPermissionDecision(d)).success).toBe(true);
+  }
 });
 
 test("VerdictSchema validates REAL verdicts from tddRules (contract matches producer — no drift)", () => {

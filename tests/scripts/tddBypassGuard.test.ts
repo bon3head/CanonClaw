@@ -31,6 +31,12 @@ test("rule BLOCKS shell file-writes to source/test files (bypass of the Edit hoo
     "echo 'export const x=1' > src/bar.ts",
     "printf 'code' >> scripts/lib/x.ts",
     "awk '{print}' in.ts > out.ts",
+    // I1: additional bypass classes surfaced by the master audit
+    "echo x >| src/a.ts", // noclobber-override redirect
+    "cmd | tee src/z.ts", // tee writes the file
+    "dd if=/tmp/x of=src/q.ts", // dd of=
+    "cp /tmp/a.ts src/b.ts", // copy onto a source file
+    "mv /tmp/a.ts src/c.ts", // move onto a source file
   ]) {
     expect(pyMatch(p, c)).toBe(true);
   }
@@ -47,6 +53,8 @@ test("rule does NOT block legitimate commands (no false positives on the workflo
     "echo 'log line' > /tmp/run.log",
     "cat src/foo.ts",
     "sed -E 's/x/y/' file.ts",
+    "cp src/a.ts /tmp/backup", // copying a source file OUT (dest not a source file) is fine
+    "dd if=src/a.ts of=/dev/null", // reading a source file is fine
   ]) {
     expect(pyMatch(p, c)).toBe(false);
   }

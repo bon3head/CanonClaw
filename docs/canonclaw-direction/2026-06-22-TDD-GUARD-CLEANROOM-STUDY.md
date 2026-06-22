@@ -191,11 +191,46 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   (b) **REPLACE/remove** the AI-judge dependency once the deterministic layer + `needs-human-review` escalation is
   trusted — aligns with the operator's model-agnosticism goal (no model in the enforce loop). **RECOMMENDATION: KEEP
   for now (option a); revisit at the model-agnosticism milestone.** Operator decides.
+  **OPERATOR DECISION (2026-06-22): DETERMINISTIC-FIRST.** Context: solo dev, NO auditors to catch small bugs →
+  needs the best possible *correct-code-gen* workflow; CanonClaw is built by Claude and will eventually run on
+  CanonClaw + FREE inference (weaker models). Therefore **maximize deterministic enforcement** (a weak model judging
+  its own edit is exactly TDD-Guard's "unreliable" failure mode). KEEP `tdd-guard@1.6.8` as a THIN complementary
+  semantic net for now, but the ROADMAP is to progressively expand deterministic coverage so even free/weak executors
+  are corralled deterministically. This sharpens the whole study's thesis.
 
 - **2026-06-22 (BUILD T1–T6 COMPLETE).** 25/0 across the 5 tdd units. Candidate list C8/C3/C6/C7 all ✔. Commits
   5eb25d9 (T1), c6bfc1e (T2), 9c1f365 (T3), 6b76887 (T4 hookify), 5da9e44 (T5). Deferred (flagged): live
   `tdd-guard-wrapper.sh` wiring + hookify-rule activation policy. **NEXT: T7 MASTER AUDIT (verification + independent
   review + hookify/context7/perplexity/gentleman-book grounding).**
+
+- **2026-06-22 (T7 MASTER AUDIT + Claude-Code source introspection).** Opus independent review + ast-grep/rg
+  introspection of the REAL Claude Code source (`docs/claw-research/Claude-Code/src`, 1332 .ts).
+  **Claude-Code hook-contract findings (applied):**
+  - `src/schemas/hooks.ts:25` `permissionBehavior = z.enum(['allow','deny','ask'])`; precedence **deny > ask > allow**
+    (utils/hooks:1283). PreToolUse emits `hookSpecificOutput.permissionDecision` ∈ {allow,deny,ask}; top-level
+    `decision:"block"` is **DEPRECATED for PreToolUse** — a wired hook must emit `permissionDecision`.
+  - Claude Code itself uses `'ask'` for borderline bash (e.g. dangerous `sed` write ops `w/W/e/E`) — validates our
+    "escalate, don't silent-allow" stance. Bash field = `tool_input.command` (z.string). exit code 2 = blocking error.
+  - **BIG VALIDATION:** our Verdict {block, allow, needs-human-review} maps EXACTLY to {deny, allow, ask}. APPLIED:
+    added `toPermissionDecision()` + `PermissionDecisionSchema` in `tddContracts.ts` (block→deny, allow→allow,
+    needs-human-review→**ask**) so the deferred T3 wiring emits the canonical contract. 
+  **Audit remediation (RED-first, all green — 28/0):**
+  - **C1 (CRITICAL, fixed):** test-counter deduped by line → same-line cramming (`test('a'); test('b')`) counted 1 =
+    false-ALLOW gate bypass. Fixed: dedup by `range.byteOffset.start` (unique per match). Gate now blocks it end-to-end.
+  - **I1 (fixed):** hookify bypass rule extended to `tee`/`dd of=`/`cp`/`mv`/`>|` (+`cat`); message documents it is a
+    **denylist (defense-in-depth, NOT airtight)** — interpreter writes (`python -c`/`node -e`) need a permissions allowlist.
+  - **I2 (fixed):** `.tsx`/`.jsx` undercount — widened `TddLang` + `TddLangSchema` to ts/js/tsx/jsx.
+  - **M4 (fixed):** corrected the status-vs-stdout comment in tddTestCounter.
+  - **I3 (NOTED, hygiene):** the T5 commit (5da9e44) swept in unrelated `dash`/dashboard package.json scripts — I
+    staged the whole (already-dirty) package.json instead of the zod hunk. Not breaking; lesson recorded: stage hunks
+    for shared files. **M1 (FLAGGED, important):** the deterministic engine T1–T6 is built+tested but NOT yet wired into
+    the live `.claude/hooks/tdd-guard-wrapper.sh` — **it does not ENFORCE yet**; wiring is the one careful deployment
+    step that makes it real (emit `permissionDecision` per the contract above), deferred to avoid breaking this session.
+
+- **2026-06-22 — VERDICT: T1–T7 COMPLETE, audit-remediated, Claude-Code-contract-validated.** 28/0; clone READ-ONLY;
+  no napi dep; SP3 frozen at 425de62. Remaining real-world steps are operator-owned: (1) wire `tddPreCheck` into the
+  live hook using `toPermissionDecision` → `permissionDecision`; (2) hookify-rule enablement policy; (3) T6 keep-vs-
+  replace (decided: deterministic-first, keep tdd-guard@1.6.8 as a thin net for now).
 
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
