@@ -36,21 +36,32 @@ test("empty candidate set -> null winner, no throw", async () => {
   expect(r.eligibleCount).toBe(0);
 });
 
-test("semantic vote-bloc: two near-duplicate eligible patches outvote a unique earlier patch", async () => {
-  const p0 = P("p0", "rename the config flag");
-  const p1 = P("p1", "guard against null pointer in handler");
-  const p2 = P("p2", "guard against a null pointer in the handler");
-  const r = await validateStage([p0, p1, p2], { runRegression: async () => 0, runReproduction: async () => true });
-  // exact-match grouping would tie all 3 at 1 and pick p0 (earliest); semantic collapse makes {p1,p2} a 2-vote bloc
-  expect(r.winner?.id).toBe("p1");
-  expect(r.voteBreakdown[r.winner!.normalized]).toBe(2);
+test("collapses ONLY exact-equal patches; a near-variant stays a separate bloc (R1-1/R2-X fix)", async () => {
+  const a = P("a", "guard null in handler");
+  const b = P("b", "guard null in handler"); // identical to a -> one bloc of 2
+  const c = P("c", "guard NULL in handler!!"); // near but NOT identical -> must NOT merge
+  const r = await validateStage([a, b, c], { runRegression: async () => 0, runReproduction: async () => true });
+  expect(r.winner?.normalized).toBe("guard null in handler");
+  expect(r.voteBreakdown["guard null in handler"]).toBe(2);
+  expect(r.voteBreakdown["guard NULL in handler!!"]).toBe(1); // c did NOT fuzzily merge into the bloc
 });
 
-test("D1 diversity: winnerProviderCount counts distinct providers in the winning bloc", async () => {
-  const p1: CandidatePatch = { id: "p1", normalized: "guard against null pointer in handler", provider: "deepseek" };
-  const p2: CandidatePatch = { id: "p2", normalized: "guard against a null pointer in the handler", provider: "qwen" };
+test("D1 diversity: winnerProviderCount counts distinct providers in the winning (exact-equal) bloc", async () => {
+  const p1: CandidatePatch = { id: "p1", normalized: "guard null pointer", provider: "deepseek" };
+  const p2: CandidatePatch = { id: "p2", normalized: "guard null pointer", provider: "qwen" }; // identical normalized
   const r = await validateStage([p1, p2], { runRegression: async () => 0, runReproduction: async () => true });
-  expect(r.winnerProviderCount).toBe(2); // same bloc, two providers => stronger (non-collapsed) evidence
+  expect(r.winnerProviderCount).toBe(2);
+});
+
+test("D1 guard: on a vote tie, the bloc with MORE distinct providers wins (consensus-collapse defense)", async () => {
+  const b1: CandidatePatch = { id: "b1", normalized: "PATCH_B", provider: "groq" };
+  const b2: CandidatePatch = { id: "b2", normalized: "PATCH_B", provider: "groq" }; // bloc B: 2 votes, 1 provider
+  const a1: CandidatePatch = { id: "a1", normalized: "PATCH_A", provider: "deepseek" };
+  const a2: CandidatePatch = { id: "a2", normalized: "PATCH_A", provider: "qwen" }; // bloc A: 2 votes, 2 providers
+  const r = await validateStage([b1, b2, a1, a2], { runRegression: async () => 0, runReproduction: async () => true });
+  // both blocs tie at 2 votes; B is earlier — but A has more provider diversity, so A wins
+  expect(r.winner?.normalized).toBe("PATCH_A");
+  expect(r.winnerProviderCount).toBe(2);
 });
 
 test("D1 invariant: agreeing WRONG patches that fail reproduction lose to one passing patch", async () => {

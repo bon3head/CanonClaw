@@ -2,8 +2,10 @@
  * Daily + per-minute free-model quota tracker — clean-room of openrouter-mcp
  * free/quota.py (QuotaTracker). Defaults grounded against OpenRouter ":free"
  * tiers (20/min, 50/day; dailyLimit is a constructor param so a credit tier can
- * raise it to 1000). Atomic reserve via a Promise-mutex (single-threaded TS is
- * await-reentrant, so check-then-increment must be serialized).
+ * raise it to 1000). Atomic reserve: the check->increment critical section is
+ * synchronous (no internal await), so the event loop runs each call to completion
+ * — no mutex needed (proven by the concurrent-reserve test). If a future await is
+ * introduced into that section (e.g. v2 server reconcile), add a Promise-mutex then.
  */
 
 export class QuotaExceededError extends Error {

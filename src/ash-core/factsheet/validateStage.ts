@@ -1,5 +1,3 @@
-import { groupSimilar } from "./semanticConsensus";
-
 export interface CandidatePatch { id: string; normalized: string; provider?: string; }
 export interface ValidateDeps {
   runRegression: (patch: CandidatePatch) => Promise<number>;   // count of trusted-regression-test failures
@@ -9,16 +7,18 @@ export interface ValidationResult {
   winner: CandidatePatch | null;
   eligibleCount: number;
   voteBreakdown: Record<string, number>;
-  /** D1 consensus-collapse guard: distinct providers in the winning bloc. A
-   *  single-provider bloc is weaker evidence than a multi-provider one (models
-   *  share biases and can agree on the same wrong patch). 0 when no provider set. */
+  /** D1 consensus-collapse guard: distinct providers in the winning bloc. Used as a
+   *  tie-break (a multi-provider bloc beats a single-provider bloc on equal votes)
+   *  because models share biases and can agree on the same wrong patch. */
   winnerProviderCount: number;
 }
 
-// Agentless-derived selection: min-regression && reproduction-passed gate FIRST,
-// then a majority vote over SEMANTIC vote-blocs (near-duplicate patches collapse
-// into one bloc via hybrid similarity; tie-break: earliest index). The gate runs
-// before any consensus, so similarity can never admit a patch the tests reject.
+// Agentless-derived selection. The (minReg && repro) gate is the PRIMARY consensus
+// signal (test-behavior equivalence — group by which tests pass). Among the eligible
+// set, vote-blocs collapse by EXACT normalized-text equality, NOT fuzzy similarity:
+// lexical similarity falsely merges semantically-opposite code patches
+// (`if(x>0)` vs `if(x<0)`; `return 5` vs `return 9`) — see SP3-CODE-REVIEW-LEDGER R2-X.
+// Tie-break: vote count, then provider diversity (D1), then earliest index.
 // Real test-running is injected.
 export async function validateStage(
   candidates: CandidatePatch[],
@@ -36,34 +36,46 @@ export async function validateStage(
   let eligible = annotated.filter((a) => a.reg === minReg && a.repro);
   if (eligible.length === 0) eligible = annotated.filter((a) => a.reg === minReg);
 
-  // Semantic vote-bloc collapse over the ELIGIBLE set only.
-  const groups = groupSimilar(eligible.map((a) => a.p.normalized));
+  // Exact-equality vote-blocs over the ELIGIBLE set (insertion-ordered).
+  const blocs = new Map<string, number[]>();
+  eligible.forEach((a, i) => {
+    const arr = blocs.get(a.p.normalized);
+    if (arr) arr.push(i);
+    else blocs.set(a.p.normalized, [i]);
+  });
+
+  const distinctProviders = (idxs: number[]): number => {
+    const set = new Set<string>();
+    for (const i of idxs) {
+      const prov = eligible[i].p.provider;
+      if (prov) set.add(prov);
+    }
+    return set.size;
+  };
 
   const voteBreakdown: Record<string, number> = {};
-  let winnerGroup: number[] | null = null;
+  let winnerIdxs: number[] | null = null;
   let bestVote = -1;
+  let bestProviders = -1;
   let bestIdx = Infinity;
-  for (const g of groups) {
-    const repIdx = g[0]; // earliest index = bloc representative
-    voteBreakdown[eligible[repIdx].p.normalized] = g.length;
-    if (g.length > bestVote || (g.length === bestVote && repIdx < bestIdx)) {
-      bestVote = g.length;
-      bestIdx = repIdx;
-      winnerGroup = g;
+  for (const [key, idxs] of blocs) {
+    voteBreakdown[key] = idxs.length;
+    const pc = distinctProviders(idxs);
+    const firstIdx = idxs[0];
+    if (
+      idxs.length > bestVote ||
+      (idxs.length === bestVote && pc > bestProviders) ||
+      (idxs.length === bestVote && pc === bestProviders && firstIdx < bestIdx)
+    ) {
+      bestVote = idxs.length;
+      bestProviders = pc;
+      bestIdx = firstIdx;
+      winnerIdxs = idxs;
     }
   }
 
-  const winner = winnerGroup ? eligible[winnerGroup[0]].p : null;
-
-  let winnerProviderCount = 0;
-  if (winnerGroup) {
-    const providers = new Set<string>();
-    for (const idx of winnerGroup) {
-      const prov = eligible[idx].p.provider;
-      if (prov) providers.add(prov);
-    }
-    winnerProviderCount = providers.size;
-  }
+  const winner = winnerIdxs ? eligible[winnerIdxs[0]].p : null;
+  const winnerProviderCount = winnerIdxs ? distinctProviders(winnerIdxs) : 0;
 
   return { winner, eligibleCount: eligible.length, voteBreakdown, winnerProviderCount };
 }

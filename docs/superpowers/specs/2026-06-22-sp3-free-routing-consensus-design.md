@@ -150,17 +150,21 @@ key after `CODING_PRIORITY`, plus a cooldown filter. `rankPresets`' existing fre
 
 ## Module 4 — Rewire `src/ash-core/factsheet/validateStage.ts`
 
-Replace exact-string vote grouping (`voteBreakdown[a.p.normalized]`, `:29-30`) with **semantic** vote-bloc
-collapse via `groupSimilar` over the **eligible** set only. Winner = largest bloc by vote, tie-break earliest index
-(unchanged). **Invariant test:** a patch that fails regression/reproduction is NEVER selected even if textually
-identical to the winner — proves consensus can't override the gate.
+Vote-blocs collapse by **EXACT normalized-text equality** over the **eligible** set only. **CORRECTED post-review
+(SP3-CODE-REVIEW-LEDGER R2-X):** an earlier draft used fuzzy `groupSimilar` here — that is unsound for CODE, because
+lexical similarity falsely merges semantically-opposite patches (`if(x>0)`/`if(x<0)`; `return 5`/`return 9`).
+Perplexity (2026) confirms: rank candidate patches by **test-behavior equivalence FIRST** (the `(minReg ∧ repro)` gate
+already does this), use lexical only as an auxiliary tie-break — never the primary discriminator. So `validateStage`
+collapses only truly-identical patches; the fuzzy `semanticConsensus` module stays in layers F + G2 (PROSE consensus,
+its designed purpose). **Invariant test:** a patch that fails regression/reproduction is NEVER selected — consensus
+can't override the gate.
 
-**D1 — consensus-collapse guard (arch-validation §3):** the car-wash literature shows N free models share biases and
-can agree on the *same wrong* patch — a popular-but-wrong bloc. Two defenses: (a) the `(minReg ∧ repro)` filter already
-runs **before** grouping (the independent refuter); (b) `CandidatePatch` gains an optional `modelId?`/`provider?`, and
-the result records **distinct-provider count** per winning bloc so a single-model bloc is recognized as weaker evidence
-than a multi-provider one (ties to `fleetSpread` ≥2-pool). **Required invariant test:** *3 identical WRONG patches
-(maximal semantic agreement) that fail reproduction LOSE to 1 correct patch that passes.*
+**D1 — consensus-collapse guard (now WIRED, not telemetry):** N free models share biases and can agree on the *same
+wrong* patch (car-wash). `CandidatePatch` gains optional `provider?`; the winner selection uses **distinct-provider
+count as a tie-break** — on equal votes, the multi-provider bloc beats a single-provider bloc (then earliest index).
+`winnerProviderCount` is returned. **Tests:** (a) exact-only collapse — a near-variant does NOT merge; (b) D1 tie-break
+— tied votes resolve to the higher-diversity bloc; (c) invariant — 3 agreeing WRONG patches that fail reproduction LOSE
+to 1 passing patch.
 
 ## Module 5 — Rewire layer F `src/ash-core/factsheet/layers/confidence.ts`
 

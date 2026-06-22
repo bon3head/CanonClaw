@@ -31,3 +31,8 @@ test("groupSimilar handles empty and singleton inputs", () => {
   expect(groupSimilar([])).toEqual([]);
   expect(groupSimilar(["only one"])).toEqual([[0]]);
 });
+
+test("content-free (stopword-only) distinct strings score below the grouping threshold", () => {
+  // review finding #3: empty token sets must not inflate jaccard/cosine to 1.0
+  expect(hybridSimilarity("the a is", "of to in")).toBeLessThan(0.7);
+});

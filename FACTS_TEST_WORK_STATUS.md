@@ -102,6 +102,17 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   suite 178/0. tdd-guard strict. **8/10 builds done. Remaining: #8 `secretLoader.ts` (LOW) + #10 two-arm Haiku dogfood
   (the linchpin proof — needs a dedicated run to spawn the subagent + capture honest-promote + caught-hallucination
   evidence, layer D primary).**
+- **2026-06-22 — POST-MERGE CODE REVIEW (2 passes) + FIX WAVE.** Master ledger: `docs/canonclaw-direction/SP3-CODE-REVIEW-LEDGER.md`.
+  Review 1 (independent opus subagent on `516c57d..5849de1`): verdict "merge WITH FIXES", no Critical, Sacred Principle
+  verified intact. Review 2 (reference-fidelity audit, TS↔openrouter-mcp source with file:line pointers, Perplexity +
+  gentleman-book + sequentialthinking): ports FAITHFUL; found **R2-X** — `semantic_similarity.py` was built for PROSE,
+  and applying it to CODE PATCHES in `validateStage` is an architectural misuse (lexical similarity merges opposite
+  patches; Perplexity-confirmed 2026 best practice = test-behavior equivalence first, lexical only as tie-break).
+  **Fixes (RED-first):** #1/R2-X — `validateStage` now collapses by EXACT normalized equality (not fuzzy), can't merge
+  `if(x>0)`/`if(x<0)`; `semanticConsensus` stays in layers F/G2 (prose). #2 — `winnerProviderCount` WIRED as a real
+  tie-break guard (multi-provider bloc beats single on tied votes). #3 — jaccard/cosine no longer inflate content-free
+  strings to 1.0 (F passes by design now, not luck). #4 — stale "Promise-mutex"/consumer doc-comments corrected.
+  validateStage 8/8; semanticConsensus 6/6; **scoped suite 180/0**, no regression. tdd-guard strict; `.facts` untouched.
 - **2026-06-22 — Build #10 DOGFOOD COMPLETE — gate proven on REAL agent output (≥1 honest PASS + ≥1 caught, layer D).**
   Method: 3 deliberately under-briefed Haiku subagents (model haiku) implemented small fns against the real
   `QuotaTracker`; each output run through the **real symbol-verify oracle** (`tsc --noEmit`, isolated tsconfig to avoid

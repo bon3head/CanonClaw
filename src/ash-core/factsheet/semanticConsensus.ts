@@ -1,8 +1,10 @@
 /**
  * Lightweight semantic consensus — clean-room of openrouter-mcp's
  * semantic_similarity.py (SemanticSimilarityCalculator + ResponseGrouper).
- * No embeddings, deterministic. Used by validateStage + layers F/G2 to collapse
- * near-duplicate model outputs into a single vote bloc. Pure functions only.
+ * No embeddings, deterministic. Used by layers F (confidence) + G2 (judge) to group
+ * near-duplicate model PROSE outputs (its designed purpose). NOT used for code-patch
+ * consensus — validateStage uses exact-equality, because lexical similarity falsely
+ * merges semantically-opposite code patches (see SP3-CODE-REVIEW-LEDGER R2-X). Pure only.
  *
  * Hybrid weights mirror the source: 0.30 jaccard + 0.20 levenshtein
  * + 0.35 cosine + 0.15 char-3-gram. Short-affirmation / high-overlap boosts and
@@ -37,7 +39,9 @@ function tokenize(text: string): string[] {
 function jaccard(a: string, b: string): number {
   const sa = new Set(tokenize(a));
   const sb = new Set(tokenize(b));
-  if (sa.size === 0 && sb.size === 0) return 1.0;
+  // Identical inputs are short-circuited to 1.0 in hybridSimilarity, so reaching
+  // here with two empty token sets means two DISTINCT content-free strings — they
+  // must not score 1.0 (review finding #3). Fall through to char-level metrics.
   if (sa.size === 0 || sb.size === 0) return 0.0;
   let inter = 0;
   for (const t of sa) if (sb.has(t)) inter++;
@@ -47,7 +51,7 @@ function jaccard(a: string, b: string): number {
 function cosine(a: string, b: string): number {
   const ta = tokenize(a);
   const tb = tokenize(b);
-  if (ta.length === 0 && tb.length === 0) return 1.0;
+  // See jaccard: distinct content-free strings must not score 1.0 (finding #3).
   if (ta.length === 0 || tb.length === 0) return 0.0;
   const tf = (toks: string[]): Map<string, number> => {
     const m = new Map<string, number>();
