@@ -20,7 +20,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 
 - [x] 1. `src/ash-core/factsheet/semanticConsensus.ts` — `hybridSimilarity`, `groupSimilar` (shared dep, FIRST) ✅ 5/5
 - [x] 2. `src/ash-core/inference/quotaTracker.ts` — atomic `reserveAndRecord`, UTC windows (20/min, 50/day) ✅ 5/5 *(relocated from scripts/lib → inference; see spec Module 2 deviation)*
-- [ ] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor)
+- [x] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor) ✅ 9/9
 - [ ] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test
 - [ ] 5. Rewire layer F `confidence.ts` — semantic modal frequency
 - [ ] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory)
@@ -62,3 +62,10 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   internal await), so the event loop guarantees atomicity, proven by a "6 concurrent vs limit 5 → exactly 1 rejection"
   test; invariant documented. Tests: increment, daily-limit reset@UTC-midnight, minute-limit reset@next-minute, window
   rollover, atomicity. Scoped suite **164/0**. tdd-guard strict. **Next: #3 `freeModelScore.ts`.**
+- **2026-06-22 — Build #3 `freeModelScore.ts` COMPLETE (RED-first, 9/9).** Clean-room of `router.py:_score_model` +
+  `_get_blended_reputation` + `metrics.getPerformanceScore` + `classifier` affinity. Pure: `performanceScore`
+  (0.5/0.3/0.2), `blendedReputation` (static floor table; alpha=min(reqs/30,0.7) gated reqs≥5 — **D2 floor proven**:
+  single bad run reqs<5 keeps static), `scoreModel` (0.4 ctx + 0.4 rep + 0.2 features + task affinity, clamp 1.0; ctx
+  cap saturation tested), `usagePenalizedScore` (−0.06/use, floors at 0). Constants verbatim from FreeChatConfig.
+  Scoped suite **173/0**. tdd-guard strict. **3/3 core pure units done. Next: #4 rewire `validateStage.ts`** to semantic
+  vote-bloc collapse + D1 consensus-collapse guard (the first unit that touches existing gate code).
