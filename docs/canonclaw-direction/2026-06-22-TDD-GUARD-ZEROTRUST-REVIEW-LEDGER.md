@@ -84,8 +84,39 @@ agreement; one fix at a time when authorized.**
   (ast-grep 0.43.0 / bun 1.3.14 / zod ^4.4.3). Grounded via 2× Perplexity + gentleman-book + 5× sequentialthinking.
   Pillars P1–P7 locked. **NEXT:** write REVIEW-PACKAGE, start auditor loop, dispatch adversarial reviewer (opus, bg),
   then triage per receiving-code-review (verify-before-accept), present to operator. No code edited.
+- **2026-06-22 — Reviewer returned (opus bg `a2fc63fb`, ~9.5 min, 48 tool uses).** Verdict: **gate NOT sound** —
+  3 Critical / 3 Important / 3 Minor. Triaged into §6; **independently re-verified C1 + I2 live** (`countTestDefinitions(5×
+  test.failing)=0` → `tddPreCheck` allows; `toPermissionDecision("explode")=undefined`). All 9 ACCEPTED; **C3 severity
+  pushed back** Critical→Important (no reachable trigger with valid typed lang). Reviewer also DISPROVED 6 suspicions
+  (ReDoS, surrogate, byteOffset dedup, proto-poison, delta math) with live probes — those axes are sound. **NEXT
+  (operator-gated):** fix Wave 1 (C1/C2/I2/C3/M2, RED-first) → Wave 2 (I3) → defer I1/M1 to the §8.6 wiring task. No
+  code edited this phase. Loop→skill doc updated with the R1–R7 review choreography.
 
-## 6. FINDINGS TRIAGE (filled after the reviewer returns)
-| # | Pillar | Finding (reviewer) | Verified vs codebase | Severity | Verdict (accept/push-back) | Action |
+## 6. FINDINGS TRIAGE (reviewer returned 2026-06-22 — opus bg `a2fc63fb`; raw report `…-REVIEW-FINDINGS-RAW.md`)
+
+**Reviewer verdict: gate NOT sound — confirmed false-ALLOW.** 3 Critical / 3 Important / 3 Minor. Each finding
+VERIFIED against the codebase before acceptance (receiving-code-review discipline). One severity push-back (C3).
+
+| # | Pillar | Finding | Verified? | Final severity | Verdict | Action |
 |---|---|---|---|---|---|---|
-| _pending reviewer return_ | | | | | | |
+| **C1** | P3/P1 | `test.failing`/`test.if`/`test.skipIf`/`test.todoIf`/jest`xit/fit`/vitest`test.for` absent from `TEST_PATTERNS` → counter returns 0 → `tddPreCheck`→**allow**. THE catastrophe. | ✅ **reproduced live** — `countTestDefinitions(5× test.failing)=0`, `tddPreCheck→{"decision":"allow"}`; `test.failing/if/skipIf/todoIf` all real `bun:test` fns | **Critical** | **ACCEPT** | FIX: structural match on call-expr whose ROOT id ∈ {test,it} (future-proof) + add explicit variants; RED-first |
+| **C2** | P2 | huge `newContent` → ast-grep JSON > Node `spawnSync` 1 MB `maxBuffer` → `res.error` (ENOBUFS, not ENOENT) → `throw`; `tddPreCheck` catch only handles `SgUnavailableError` → re-throws, no Verdict. | ✅ confirmed by reading `tddTestCounter.ts:68-71` + `tddPreCheck.ts:29-39` (catch is `SgUnavailableError`-only) | **Critical** | **ACCEPT** | FIX: `maxBuffer:64MB` + make `tddPreCheck` catch TOTAL → any non-clean error = `block` (fail-closed) |
+| **C3** | P2/P3 | counter branches on stdout not `res.status`; a genuine sg error (nonzero exit, empty stdout, `res.error` null) is swallowed as no-match → undercount. | ✅ mechanism real; ⚠️ **no reachable trigger with valid typed `lang`** (reviewer notes invalid-lang path gated by typing) | **Important** *(down from Critical)* | **ACCEPT fix, PUSH BACK on severity** — hardening, not a demonstrated reachable bypass today; exploitability coupled to I1 | FIX: branch on status (≥2 = sg error → block); land with the wiring |
+| **I1** | P5/P7 | Zod contract DORMANT — `tddPreCheck` takes the raw interface; `parsePreCheckInput`/`safeParse` have no runtime callers. "Zod forces compliance" unmet. | ✅ confirmed (I independently flagged this in synthesis) | **Important** | **ACCEPT** | FIX at wiring: hook calls `parsePreCheckInput(raw)` first, `block` on ZodError |
+| **I2** | P2/P5 | `toPermissionDecision` no `default` → returns **`undefined`** for out-of-contract input (fail-OPEN with a wired hook). | ✅ **reproduced live** — `("explode")→undefined`, `(undefined)→undefined` | **Important** | **ACCEPT** | FIX: `default: return "deny"` + `assertNever`; RED-first |
+| **I3** | P3 | denylist misses the bare-redirect class (`true > x.ts`, `: > x.ts`, any non-echo cmd `>` source), `.mts/.cts/.mjs/.cjs`, case (`.TS`). Beyond the rule's honest-scope note. | ✅ reviewer proved via Python `re` | **Important** | **ACCEPT (with care)** | FIX: broaden bare-redirect + add mts/cts/mjs/cjs + case-insensitive; MUST add false-positive tests; allowlist remains the real fix |
+| **M1** | P1/P7 | `stubOnlyAllowed` (the `needs-human-review`→`ask` path) is dead on the runtime path — only `oneNewTestOnly` is wired. | ✅ confirmed (matches §8.4 open "ask-path-not-wired" decision) | **Minor** | **ACCEPT** | wire stub-detection OR document as aspirational; decide at wiring |
+| **M2** | P7 | source-of-truth drift: `TddLang`/`Decision`/`Verdict`/`PreCheckInput` declared twice (hand-written + `z.infer`). Contradicts T5's stated intent. | ✅ confirmed (I independently flagged) | **Minor** | **ACCEPT** | FIX: single source in `tddContracts.ts`, import `z.infer` everywhere; add drift tests |
+| **M3** | P6 | no tests cover the bypass classes (C1/C2/C3/I1/I2). | ✅ confirmed | **Minor** | **ACCEPT** | folds into each fix as the RED-first test |
+
+**Disproved (valuable):** ReDoS on the denylist (linear, 2–4 ms), lone-surrogate/invalid-UTF-8 bypass, byteOffset dedup
+collapsing distinct tests (the C1 same-line fix holds — 3-on-one-line still counts 3), Zod prototype-poisoning,
+`oneNewTestOnly` delta math. The reviewer disproved these with live probes — the gate is correct on those axes.
+
+### Recommended fix sequencing (operator-gated — fixes are RED-first, one logical unit each)
+- **Wave 1 — LIBRARY SOUNDNESS (must-fix; do first):** C1 (structural test-match), C2 (maxBuffer + total fail-closed
+  catch), I2 (default-deny), C3 (status check), M2 (type dedup). Each RED-first (the M3 tests). Makes the layer sound
+  *independent of wiring*. C1 is the bug that defeats the entire "corral weak models" thesis.
+- **Wave 2 — DENYLIST (I3):** broaden + case-insensitive + extra extensions, gated by new false-positive tests.
+- **Deferred to the §8.6 wiring task:** I1 (parse on the runtime path) + M1 (stub path or document) — land when the
+  hook is wired, since they ARE the runtime-path concerns.
