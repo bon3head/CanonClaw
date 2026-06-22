@@ -23,7 +23,7 @@ can never admit a patch the tests reject. Validated against the Gentleman Book (
 - [x] 3. `src/ash-core/inference/freeModelScore.ts` — `scoreModel` + blended reputation + usage penalty (+D2 floor) ✅ 9/9
 - [x] 4. Rewire `validateStage.ts` — semantic vote-bloc collapse + D1 consensus-collapse guard/test ✅ 7/7
 - [x] 5. Rewire layer F `confidence.ts` — semantic modal frequency ✅ 7/7
-- [ ] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory)
+- [x] 6. Layer G2 `judge.ts` — semantic agreement evidence (advisory) ✅ 14/14
 - [ ] 7. `presets.rankPresets` wire-in — score + cooldown secondary sort
 - [ ] 8. `scripts/lib/secretLoader.ts` — priority + mask (LOW prio)
 - [ ] 9. `computeBundleHash` CRLF↔LF determinism test (+D4 context-rot framing)
@@ -82,3 +82,8 @@ Scoped suite each step: `bun test tests/ash/inference tests/ash/executor tests/a
   preserved (single-char samples stay below τ); +1 forcing test (2 paraphrases + 1 distinct → pass, was abstain).
   Scoped suite **177/0** (fullGate/pipeline consuming layer F still green). tdd-guard strict. **Next: #6 layer G2
   `judge.ts`** — semantic agreement as advisory evidence.
+- **2026-06-22 — Build #6 layer G2 `judge.ts` COMPLETE (RED-first, 14/14).** Both-pass evidence now carries a semantic
+  juror-agreement score (`hybridSimilarity(rawA,rawB)`), quantifying how aligned the jurors' reasoning is beyond the
+  binary VERDICT token. Advisory-only — **never changes a verdict** (G2 still never returns "fail"). 13 pre-existing
+  tests preserved; +1. Scoped suite **178/0**. tdd-guard strict. **6/10 builds done. Remaining: #7 presets wire-in, #8
+  secretLoader (LOW), #9 computeBundleHash determinism test, #10 two-arm Haiku dogfood.**

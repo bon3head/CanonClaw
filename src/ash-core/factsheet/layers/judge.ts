@@ -5,6 +5,7 @@
  * Does NOT override the G1 mutation result.
  */
 import type { LayerVerifier } from "../types";
+import { hybridSimilarity } from "../semanticConsensus";
 
 const VERDICT_RE = /VERDICT:\s*(pass|fail|unsure)/i;
 type JurorVerdict = "pass" | "fail" | "unsure";
@@ -97,12 +98,14 @@ export const judgeLayer: LayerVerifier = {
       };
     }
 
-    // Both pass
+    // Both pass — surface the semantic agreement of the jurors' reasoning as
+    // advisory evidence (quantifies HOW aligned they are beyond the binary token).
+    const agreement = hybridSimilarity(rawA, rawB).toFixed(2);
     return {
       layer: "G",
       verdict: "pass",
       reason: "jury unanimous pass",
-      evidence: `juror-a: ${rawA} | juror-b: ${rawB}`,
+      evidence: `juror-a: ${rawA} | juror-b: ${rawB} | agreement=${agreement}`,
     };
   },
 };

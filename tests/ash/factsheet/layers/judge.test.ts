@@ -140,6 +140,19 @@ test("evidence includes raw responses on disagreement", async () => {
   expect(r.evidence).toContain("VERDICT:fail");
 });
 
+test("G2 advisory: both-pass evidence carries a semantic juror-agreement score", async () => {
+  const r = await judgeLayer.verify(
+    fact,
+    diff,
+    ctxQueue(
+      "VERDICT:pass the test asserts real observable behavior",
+      "VERDICT:pass because the test checks real observable behavior",
+    ),
+  );
+  expect(r.verdict).toBe("pass");
+  expect(r.evidence).toMatch(/agreement=/); // advisory: quantifies how aligned the jurors' reasoning is
+});
+
 test("advisory layer NEVER returns fail — all non-pass outcomes are needs-human-review", async () => {
   const cases: VerifyCtx[] = [
     ctxQueue("garbage", "garbage"),
