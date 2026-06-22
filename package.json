@@ -17,13 +17,17 @@
     "spec:chronology": "bun run scripts/check-staging-chronology.ts",
     "spec:contextlint": "bun run scripts/run-contextlint.ts",
     "keys:check": "bun run scripts/check-api-keys.ts",
+    "dash": "bun run scripts/check-api-keys.ts --patch && bun run scripts/dashboard-server.ts",
+    "dash:build": "cd dashboard-ui && bun run build",
+    "dash:dev": "cd dashboard-ui && bun run dev",
     "tier5:install": "bun run scripts/install-tier5.ts",
     "a0:dispatch": "bun run scripts/a0-dispatch-cli.ts",
     "a0:health": "bun run scripts/a0-health-server.ts",
     "a0:fleet": "bun run scripts/a0-fleet-cli.ts"
   },
   "dependencies": {
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@avcodes/facts": "^0.6.0",

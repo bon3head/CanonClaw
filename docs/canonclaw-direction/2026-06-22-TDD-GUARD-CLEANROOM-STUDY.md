@@ -98,7 +98,7 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
 | C8 | **`src/hooks/testCounter.ts` `countTestDefinitions` (ast-grep, 7 langs)** | **DETERMINISTIC test-count → one-test-at-a-time enforcement, no AI** | ✔ **PORTED — T1 `scripts/lib/tddTestCounter.ts`, 8/8 (shell to sg, no napi dep)** |
 | C3 | `src/validation/prompts/rules.ts` (TDD rule SET) | Deterministic-rule REFERENCE (reject AI-judge consumption) | ✔ **PORTED — T2 `scripts/lib/tddRules.ts`, 6/6 (block multi-test; over-impl→needs-human-review, no AI)** |
 | C6 | `docs/enforcement.md` anti-bypass denials | Generalize bypass blocking (echo/printf/sed/awk/perl) | ✔ **PORTED — T4 hookify rule `.claude/hookify.block-tdd-bypass.local.md` (declarative, MODEL-AGNOSTIC), 3/3** |
-| C7 | `src/contracts/schemas/*` (Zod toolSchemas/reporterSchemas) | Typed+runtime-validated hook contracts | 🔍 maybe ✅ |
+| C7 | `src/contracts/schemas/*` (Zod toolSchemas/reporterSchemas) | Typed+runtime-validated hook contracts | ✔ **PORTED — T5 `scripts/lib/tddContracts.ts` (Zod 4, context7-grounded), 4/4; zod declared in package.json** |
 | C2 | `src/processors/testResults/*` + `reporters/*` | Multi-framework test-state ingestion vs single bun shim | 🔍 maybe (scope risk) |
 | C4 | `src/validation/context/*` (operation formatting) | Structured change-context for the Fact Sheet | 🔍 maybe |
 | C1 | `src/hooks/processHookData.ts` (PreToolUse interception) | Interception PATTERN only — not the whole TS hook rewrite | ⚠️ partial (bash works) |
