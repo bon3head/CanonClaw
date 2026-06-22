@@ -16,11 +16,13 @@ arc FROZEN at `425de62`; tdd-guard strict `{"guardEnabled":true}`.
 `.claude/hooks/tdd-guard-wrapper.sh` → it does NOT ENFORCE yet.** Wiring is the remaining real step; it is
 operator-owned + RISKY LIVE (the hook guards the agent's own edits — could self-lockout).
 
-**▶ NEXT ACTION (operator directive): Perplexity research BEFORE any live wiring** — (A) how to safely
-execute/test the PreToolUse hook in ISOLATION/protected (synthetic hook-JSON harness, `enabled:false`→canary→enable,
-dry-run, no self-lockout); (B) the E2E verification criteria: exactly what to assert in TESTS + in an integration
-CHECK to call it "100% functional end-to-end" (correct `permissionDecision` per case, no false-positive on normal
-edits, fail-closed, bypass coverage). Record findings here (append-only) + present. **Do NOT wire the live hook
+**▶ SAFE-WIRING + E2E RESEARCH: ✅ DONE (2026-06-22, post-compaction) → recorded in §8.** (A) isolation = the hook is a
+pure stdin-JSON→stdout-JSON subprocess, testable offline with zero session risk; staged ladder offline-harness→shadow→
+canary→full; self-lockout avoided via out-of-session first-enable + Bash kill-switch + the `isTestFile` scope gate.
+(B) "100% E2E" = L1 unit (✔ 28/0) + L2 integration matrix (spawn the wrapper, assert `permissionDecision` per case, 0
+false-positives, fail-closed, bypass, no-crash) + L3 recorded smoke + a `tdd-guard:selfcheck` CI script. **▶ NEXT
+ACTION (operator-owned): approve the single wiring task** (§8.6 — wrapper bridge w/ `shadow|enforce|disable` mode +
+the L2 matrix + selfcheck, RED-first; operator flips `enforce` from an external editor). **Do NOT wire the live hook
 without explicit operator approval.**
 
 **Built files:** `scripts/lib/tddTestCounter.ts` (dedup by `byteOffset`, ts/js/tsx/jsx, `SgUnavailableError`),
@@ -261,5 +263,119 @@ deterministic model. The decision (integrate / how deep / or not) is the output 
   live hook using `toPermissionDecision` → `permissionDecision`; (2) hookify-rule enablement policy; (3) T6 keep-vs-
   replace (decided: deterministic-first, keep tdd-guard@1.6.8 as a thin net for now).
 
+- **2026-06-22 (post-compaction — SAFE-WIRING + E2E RESEARCH, operator-directed).** 2 Perplexity `ask` calls + re-read
+  of the real local hooks (`protect-facts.sh`, `tdd-guard-wrapper.sh`) + the built lib. **Findings recorded in §8:**
+  (A) the hook is a pure stdin→stdout subprocess → fully testable OFFLINE with zero self-lockout risk; staged ladder
+  offline-fixture-harness → shadow(`enabled:false`, log-only) → narrow canary → full; self-lockout escape hatches
+  (out-of-session first-enable, `TDD_PRECHECK_DISABLE=1` Bash kill-switch, `[skip-tdd]` marker, the `isTestFile` scope
+  gate). (B) "100% E2E" = L1 unit (✔ 28/0) + **L2 integration matrix** (spawn the wrapper w/ synthetic JSON; assert
+  `permissionDecision` per case, 0 false-positives on normal edits, fail-closed on missing ast-grep, bypass coverage,
+  no-crash on malformed input, schema-valid output) + L3 recorded scratch smoke + a `tdd-guard:selfcheck` CI script —
+  only L1 exists today. Surfaced the **wiring bridge** the wrapper must implement (reconstruct old/new file content from
+  `old_string`/`new_string`/`content`) + the open `ask`-path-not-wired decision. **No code written; NOT wired. HOLDING
+  for explicit operator approval of the single wiring task (§8.6).**
+
 ## 7. The `/goal` prompt
 Output to the operator this session (kept here for resume). See chat / `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
+
+---
+
+## 8. SAFE-WIRING & E2E-VERIFICATION RESEARCH (2026-06-22, post-compaction — operator-directed, BEFORE any live wiring)
+
+> Perplexity (2 gap-patch `perplexity_ask` calls) + ground-truth re-read of the actual local hook files
+> (`.claude/hooks/protect-facts.sh`, `tdd-guard-wrapper.sh`) and the built library (`tddPreCheck.ts`, `tddRules.ts`,
+> `tddContracts.ts`). The deterministic engine is **NOT yet wired**; this section is the safety + verification plan the
+> wiring step must satisfy. **Still gated on explicit operator approval — nothing wired here.**
+
+### 8.1 The core safety primitive — the hook is a pure subprocess, testable with ZERO live-session risk
+A Claude Code PreToolUse hook is just a process: it reads one JSON object on **stdin**, writes a decision JSON on
+**stdout**, and uses its **exit code** (0 = normal/decision-in-stdout; 2 = blocking error). Therefore the entire hook
+can be exercised **offline, outside any agent session**, by piping a synthetic payload to it and asserting stdout +
+exit code — exactly how `protect-facts.sh` is structured (`INPUT="$(cat)"` → `jq` → `emit_deny` → `exit 0`). This is
+the un-lockout-able test surface: a `bun:test` harness that `spawnSync`s the wired hook with fixture JSON never touches
+the live session, so it cannot lock the agent out.
+
+**Verified synthetic payload shape** (fields `protect-facts.sh` + the Claude Code schema actually consume):
+```json
+{ "session_id": "test", "transcript_path": "/tmp/t.jsonl", "cwd": "/repo",
+  "hook_event_name": "PreToolUse", "tool_name": "Edit",
+  "tool_input": { "file_path": "tests/foo.test.ts", "old_string": "...", "new_string": "..." } }
+```
+Per-tool `tool_input`: **Write** `{file_path, content}` · **Edit** `{file_path, old_string, new_string}` ·
+**MultiEdit** `{file_path, edits:[…]}`. The harness only needs `tool_name` + `tool_input`; the rest can be stubbed.
+(Perplexity corroborated `permission_mode` is also present; we don't depend on it.)
+
+### 8.2 Staged-rollout ladder (each stage gates the next — no stage skips)
+1. **Offline fixture harness (safest, fully isolated):** `bun:test` spawns the wired wrapper against a fixtures dir of
+   synthetic payloads (one per golden case) and asserts the decision matrix. No session, no risk. **This is mandatory
+   and must pass before any live enable.**
+2. **Shadow / `enabled:false` mode:** wire the hook but run it in `TDD_PRECHECK_MODE=shadow` — it computes the verdict
+   and **logs what it WOULD have decided** to a file, but always emits `allow`. Run a real session; confirm the log
+   shows correct denies/allows and **zero false-positive denies** on normal edits. Promote only when the log is clean.
+3. **Canary (narrow scope):** flip to `enforce` but scope the matcher to a single path first (e.g. only `tests/**`),
+   so a bug can't block impl/config/settings edits. Widen after a clean canary.
+4. **Full enable.**
+
+### 8.3 Self-lockout avoidance (the specific risk: the hook guards the agent's own Write/Edit)
+A bug that makes the wired hook **always-deny Write/Edit** would prevent the agent from editing the hook to fix it.
+Layered escape hatches (in order of preference):
+- **First live enable happens OUTSIDE an agent session** — operator edits `settings.json` + the wrapper in an external
+  editor and restarts. The agent must never flip its own guard from `shadow`→`enforce` mid-session. (Non-negotiable.)
+- **Out-of-band kill switch that needs no Write:** honor `TDD_PRECHECK_DISABLE=1` (and `TDD_PRECHECK_MODE`) at the TOP
+  of the wrapper, toggleable via a **Bash** command (Bash is not guarded by this hook), so the agent can disable
+  without a Write. The existing `[skip-tdd]` commit-marker short-circuit (`tdd-guard-wrapper.sh:13-15`) is a second
+  out-of-band lever.
+- **Scope gate already in the design:** `tddPreCheck` returns `allow` for `isTestFile:false`, so impl/config/docs edits
+  pass through untouched — only test-file edits are ever gated. This bounds the blast radius by construction.
+- **Fail direction nuance:** production fail-CLOSED on `SgUnavailableError` is correct (don't silently pass when we
+  can't verify) — but during **canary** prefer fail-OPEN on *infrastructure* errors (log + allow) so a harness bug
+  can't brick the session; tighten to fail-closed only at full-enable.
+
+### 8.4 The wiring gap the hook script must bridge (where bugs will hide → why §8.5 L2 is required)
+`tddPreCheck(input)` needs `{oldContent, newContent, lang, isTestFile}`, but the PreToolUse payload gives
+`old_string`/`new_string` (Edit) or `content` (Write) — **not** full file contents. The wrapper must:
+(a) parse stdin JSON; (b) `isTestFile` ← path regex on `file_path` (`\.test\.[tj]sx?$` or `/tests/`); (c) `lang` ←
+extension; (d) **reconstruct** `oldContent`/`newContent` — Edit: read the on-disk file = `oldContent`, apply
+`old_string→new_string` = `newContent`; Write: `oldContent` = existing file (or `""` if new), `newContent` = `content`;
+MultiEdit: apply edits in sequence; (e) `tddPreCheck(...)`; (f) `toPermissionDecision(verdict.decision)`; (g) emit
+`hookSpecificOutput.permissionDecision` (jq pattern from `protect-facts.sh:31-41`) + `exit 0`. Step (d) is the
+non-trivial, bug-prone part (it needs file-read access — a read, not a guarded write).
+**Open wiring decision:** `tddPreCheck` today only yields `block`/`allow` (via `oneNewTestOnly`); the `needs-human-review`→`ask`
+path lives in `stubOnlyAllowed`, which is **not yet called** by `tddPreCheck`. Wiring must decide whether to surface
+`ask` at all in v1 or ship block/allow-only first. (Recommend: block/allow-only v1; add `ask` when stub-detection is wired.)
+
+### 8.5 E2E verification criteria — what makes it "100% functional end-to-end"
+Three layers; **only L1 exists today (28/0)** → it is NOT yet E2E. L2 + the self-check script are the concrete build
+items the wiring task must add; L3 is one recorded smoke.
+
+- **L1 — unit (decision logic): DONE, 28/0.** Pure-function verdicts already covered (`tdd*.test.ts`).
+- **L2 — integration (the hook PROCESS with real JSON I/O): REQUIRED, NEW.** A test that `spawnSync`s the wired wrapper
+  with synthetic payloads and asserts the **decision matrix** (golden/table-driven):
+  1. **Correct `permissionDecision` per case:** test-file +2 tests → `deny` (reason ~"Multiple test addition"); test-file
+     +1 test → `allow`; **non-test/impl file → `allow`** (pass-through); refactor/removal (Δ≤0) → `allow`; ambiguous
+     stub-vs-over-impl → `ask` (only if §8.4 `ask` path is wired).
+  2. **No false-positive denials:** a battery of realistic normal edits (impl code, one test, doc/config edits) → ALL
+     `allow`; assert deny-count = 0.
+  3. **Fail-closed:** ast-grep unavailable (inject bogus `sgBin`/PATH) → `deny` with the actionable "install ast-grep"
+     reason, survives the JSON round-trip, output validates against `PermissionDecisionSchema`.
+  4. **Bypass coverage:** the hookify rule denies `sed -i`/`tee`/`dd of=`/`cp`/`mv`/redirects to source files (already
+     validated via `python3`); confirm the rule loads and a representative bypass is denied while a legit `cp …/tmp` allows.
+  5. **Host-process safety (never crash the session):** empty stdin / malformed JSON / oversized file → emits a VALID
+     allow-or-deny JSON and `exit 0` (never a noisy non-zero); `safeParsePreCheckInput` is the guard. Completes < timeout.
+  6. **Schema-valid output:** every emission ∈ Claude Code `permissionBehavior` enum {allow,deny,ask} (assert via
+     `PermissionDecisionSchema`).
+- **L3 — recorded scratch smoke (manual, once):** in a throwaway worktree, enable the hook; agent attempts +2 tests →
+  Claude Code surfaces the deny; +1 test → allow. Record the transcript once.
+- **The un-gameable integration CHECK:** a `tdd-guard:selfcheck` npm script that runs the wired wrapper over the
+  fixtures dir and asserts the matrix — green = the WIRED hook (not just the library) enforces. Belongs in CI alongside L1.
+
+**"100% E2E" = L1 (✔) + L2 (build it) + L3 (record once) + the selfcheck script.** Real-world precedent that a
+deterministic PreToolUse hook is the right tool: the dev.to audit ("prompts can't enforce TDD; the PreToolUse hook
+that finally did"), and TDD-Guard's own JP verification doc (confirming the legacy `{"decision":"block"}` shape we
+correctly avoid in favor of `hookSpecificOutput.permissionDecision`).
+
+### 8.6 Recommendation (for operator decision — NOT executed)
+Wiring is a **single careful task** to run when approved, containing, in order: (1) the §8.4 wrapper bridge with a
+`shadow|enforce|disable` mode env; (2) the §8.5 **L2 integration matrix** + `tdd-guard:selfcheck` script (both RED-first);
+(3) shadow-mode run to confirm zero false-positives; (4) **operator** flips to `enforce` from an external editor, not
+the agent. Until then the layer stays built-but-dormant (M1). **HOLDING for explicit operator approval to wire.**
