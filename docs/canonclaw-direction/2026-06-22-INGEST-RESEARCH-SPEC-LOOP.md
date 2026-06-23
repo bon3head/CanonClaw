@@ -89,6 +89,33 @@ external findings are suggestions to VERIFY, not orders; disproving a suspicion 
 
 ---
 
+## FIX-DESIGN grounding (the R6→build bridge — proven 2026-06-22)
+
+When triage surfaces a finding whose fix is non-trivial (a tool's expressiveness is in doubt, an API surface is
+incompletely known), **ground the fix DESIGN before writing code** — same three-tool stack as R2, plus an empirical
+probe, recorded before the RED-first build:
+
+```
+Perplexity (architecture / "is this even the right signal?") ──► context7 (EXACT live API + syntax, by version)
+   ──► empirical PROBE (a corpus of hard cases run against the real tool) ──► record verified design to the ledger
+   ──► only then RED-first implement
+```
+
+| Tool | Answers | 2026-06-22 worked example (C1 test-counter gap) |
+|---|---|---|
+| **Perplexity** | architecture / trade-offs / fail-safe direction | "over-count = false-BLOCK (safe); under-count = false-ALLOW (catastrophe); runner-collection-primary + AST tripwire" |
+| **context7** | exact API + syntax, version-pinned (NOT memory) | ast-grep YAML `kind: call_expression` + `has:{field:function,regex}`; bun has **no** collect/list mode → AST is correct for a pre-write gate |
+| **empirical probe** | does the designed fix actually work on hard cases? | one YAML regex-callee rule + byteOffset dedup → **14/14** corpus (variants/curry/deep-chain/computed all correct, zero false matches) |
+
+**Lesson:** context7 beat both memory and Perplexity for the load-bearing syntax — Perplexity couldn't confirm the
+YAML rule form or the bun collect-mode question; context7's version-pinned docs did. For "exact contract" questions,
+go to context7 first. Always close with an empirical probe — a 14-case corpus turned a *plausible* fix into a *verified*
+one and revealed the single-rule design is both more robust AND faster (1 spawn vs 12) than the enumerated patterns.
+
+**Dogfooding signal (the system corralling its own author):** while probing, a `printf '…' > /tmp/x.ts` shell redirect
+was **blocked by our own `block-tdd-bypass` hookify rule** (T4) — live proof the deterministic guard fires on a real
+bypass attempt, even one the controller issued by reflex. Recorded as a positive enforcement event, not a nuisance.
+
 ## Provenance
 First exercised on: TDD-Guard clean-room study (2026-06-22). Derived verbatim from operator directives this session;
 see `2026-06-22-TDD-GUARD-CLEANROOM-STUDY.md` §0 GUIDEPOST + §1 PHASE PLAN. The zero-trust review variant was proven on

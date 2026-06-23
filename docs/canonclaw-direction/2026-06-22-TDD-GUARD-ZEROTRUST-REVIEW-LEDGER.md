@@ -99,7 +99,7 @@ VERIFIED against the codebase before acceptance (receiving-code-review disciplin
 
 | # | Pillar | Finding | Verified? | Final severity | Verdict | Action |
 |---|---|---|---|---|---|---|
-| **C1** | P3/P1 | `test.failing`/`test.if`/`test.skipIf`/`test.todoIf`/jest`xit/fit`/vitest`test.for` absent from `TEST_PATTERNS` → counter returns 0 → `tddPreCheck`→**allow**. THE catastrophe. | ✅ **reproduced live** — `countTestDefinitions(5× test.failing)=0`, `tddPreCheck→{"decision":"allow"}`; `test.failing/if/skipIf/todoIf` all real `bun:test` fns | **Critical** | **ACCEPT** | FIX: structural match on call-expr whose ROOT id ∈ {test,it} (future-proof) + add explicit variants; RED-first |
+| **C1** | P3/P1 | `test.failing`/`test.if`/`test.skipIf`/`test.todoIf`/jest`xit/fit`/vitest`test.for` absent from `TEST_PATTERNS` → counter returns 0 → `tddPreCheck`→**allow**. THE catastrophe. | ✅ **reproduced live** — `countTestDefinitions(5× test.failing)=0`, `tddPreCheck→{"decision":"allow"}`; `test.failing/if/skipIf/todoIf` all real `bun:test` fns | **Critical** | **ACCEPT** | ✅ **FIX DESIGNED + VERIFIED 14/14 (§7)** — single YAML regex-callee rule replaces the 12 enumerated patterns; RED-first build pending |
 | **C2** | P2 | huge `newContent` → ast-grep JSON > Node `spawnSync` 1 MB `maxBuffer` → `res.error` (ENOBUFS, not ENOENT) → `throw`; `tddPreCheck` catch only handles `SgUnavailableError` → re-throws, no Verdict. | ✅ confirmed by reading `tddTestCounter.ts:68-71` + `tddPreCheck.ts:29-39` (catch is `SgUnavailableError`-only) | **Critical** | **ACCEPT** | FIX: `maxBuffer:64MB` + make `tddPreCheck` catch TOTAL → any non-clean error = `block` (fail-closed) |
 | **C3** | P2/P3 | counter branches on stdout not `res.status`; a genuine sg error (nonzero exit, empty stdout, `res.error` null) is swallowed as no-match → undercount. | ✅ mechanism real; ⚠️ **no reachable trigger with valid typed `lang`** (reviewer notes invalid-lang path gated by typing) | **Important** *(down from Critical)* | **ACCEPT fix, PUSH BACK on severity** — hardening, not a demonstrated reachable bypass today; exploitability coupled to I1 | FIX: branch on status (≥2 = sg error → block); land with the wiring |
 | **I1** | P5/P7 | Zod contract DORMANT — `tddPreCheck` takes the raw interface; `parsePreCheckInput`/`safeParse` have no runtime callers. "Zod forces compliance" unmet. | ✅ confirmed (I independently flagged this in synthesis) | **Important** | **ACCEPT** | FIX at wiring: hook calls `parsePreCheckInput(raw)` first, `block` on ZodError |
@@ -120,3 +120,48 @@ collapsing distinct tests (the C1 same-line fix holds — 3-on-one-line still co
 - **Wave 2 — DENYLIST (I3):** broaden + case-insensitive + extra extensions, gated by new false-positive tests.
 - **Deferred to the §8.6 wiring task:** I1 (parse on the runtime path) + M1 (stub path or document) — land when the
   hook is wired, since they ARE the runtime-path concerns.
+
+---
+
+## 7. C1 FIX — RESEARCHED + EMPIRICALLY-VERIFIED DESIGN (2026-06-22; grounded, NOT yet implemented)
+
+The C1 fix was deliberately gap-patched (operator-directed) before coding, because ast-grep `-p` enumeration can't
+cover the whole `test.*`/`it.*` surface. Grounding stack: **Perplexity** (architecture) → **context7** (live ast-grep
++ bun docs) → **empirical probe** (14-case corpus).
+
+**Findings:**
+- **Perplexity (architecture):** the robust pattern is *runner-collection authoritative + AST tripwire*, and the design
+  must **over-count (false-BLOCK), never under-count (false-ALLOW)**. Static analysis inherently can't see
+  dynamic/aliased/looped tests → fail-safe by over-count or `needs-human-review`, never silent allow.
+- **context7 / bun docs:** `bun test` has **NO collect-only / `--list` / dry-run mode** (only `--only`, `--todo`).
+  A runner-collection would also *execute* untrusted proposed edit content. → **static AST is the correct signal for a
+  pre-write gate**; the runner-primary idea is out for this use case.
+- **context7 / ast-grep docs:** YAML rules support `kind: call_expression` + `has: { field: function, regex: … }`.
+
+**VERIFIED FIX (replaces the 12 enumerated `-p` patterns with ONE rule):**
+```yaml
+id: tc
+language: typescript
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^(test|it)\\b"
+```
+Run via `sg scan --inline-rules <yaml> --stdin --json=compact`; dedup matches by `range.byteOffset.start`.
+**Why it counts each test exactly once across any chain/curry:** every node in a test's call-chain
+(`test.skip.each([x])(y)`, `test.if(c)(name,fn)`, `test["failing"](…)`) **shares the same start byte** — the root
+`test`/`it` token — so byteOffset-dedup collapses inner+outer to 1, while distinct tests keep distinct starts.
+**Empirical corpus — 14/14 OK** (ast-grep 0.43.0, run live): `test.failing×2→2` (was **0** = the catastrophe), curried
+`test.if`/`skipIf`→1, deep chain `test.skip.each`→1, computed `test["failing"]`→1, `test.each`→1, two-crammed→2,
+`describe`→0, commented→0, `expect(test)`→0, `testHelper()`→0, mixed plain+failing+if→3. **Strictly more robust than the
+old patterns AND one spawn instead of 12** (perf win). Keeps the no-`@ast-grep/napi`-dep design (still shells to `sg`).
+
+**Residual static limits (inherent — document + fail-safe, don't pretend coverage):** aliased import
+(`import {test as t}`, `const t = test`), loop/`forEach`-generated tests, macro/codegen. These can only *under*-count.
+Fail-safe: detect a test-import alias / computed-from-variable callee and escalate to `needs-human-review`, OR document
+as a residual (the agent editing its own test file rarely re-aliases the `bun:test` import). Decide at implementation.
+
+**Integration delta for the fix:** `tddTestCounter.ts` switches its internal invocation from `sg run -p` (×12) to
+`sg scan --inline-rules <yaml> --stdin --json=compact` (×1); the public `countTestDefinitions(code, lang, sgBin?)`
+signature is unchanged. RED-first test: `countTestDefinitions("test.failing(a)\ntest.failing(b)", "ts")` must be 2.
