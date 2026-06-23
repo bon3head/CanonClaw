@@ -6,6 +6,12 @@ stack/.env
 .claude/settings.json
 *.key
 
+# Secret-bearing session-research dumps — contain raw provider key bodies; never commit.
+# Quarantined (F1, Codex audit 2026-06-22): rotate the keys, then delete the on-disk file.
+docs/agent-docs/ANTIGRAV_SESSION-ASH Audit Gaps*
+*.Zone.Identifier
+*:Zone.Identifier
+
 # PaperCoder outputs — regenerable via scripts/paper2code_generate.sh
 papers/agentic-stack/generated/*_repo/
 papers/agentic-stack/generated/_logs/
@@ -30,3 +36,8 @@ loom.key
 
 # Agent Zero project metadata (worktree-local; never commit upstream)
 .a0proj/
+
+# Cloned OSS harness reference/adopt repos — pinned via MANIFEST.md (tracked, kept);
+# the source itself is never committed into CanonClaw's tree (license + bloat + drift).
+docs/claw-research/oss-harness/*/
+node_modules
