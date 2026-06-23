@@ -185,6 +185,18 @@ export interface KeyFileEntry {
   usedOnA0: boolean;
 }
 
+/**
+ * Redact API-key-like tokens from any human-facing string. Defense-in-depth: a key-file
+ * annotation (the label) can itself contain a raw key, and labels flow into stdout/JSON
+ * output — this guarantees no secret body reaches the terminal. Matches known provider
+ * prefixes and any long opaque token; leaves ordinary labels ("Groq Key 1") untouched.
+ */
+export function maskSecrets(s: string): string {
+  return s
+    .replace(/(gsk_|sk-or-v1-|sk-proj-|sk-|AIza|nvapi-|csk-|hf_|r8_|AQ\.)[A-Za-z0-9_.\-]{6,}/g, (m) => `${m.slice(0, 4)}…`)
+    .replace(/[A-Za-z0-9_\-]{32,}/g, (m) => `${m.slice(0, 4)}…`);
+}
+
 /** Parse the operator's annotated key file ("## PROVIDER ##" + "Label: key -- note"). */
 export function parseKeysFile(text: string): KeyFileEntry[] {
   const out: KeyFileEntry[] = [];
@@ -204,7 +216,7 @@ export function parseKeysFile(text: string): KeyFileEntry[] {
     if (!key || key.includes("@")) continue; // skip emails
     out.push({
       provider,
-      label: kv[1].trim(),
+      label: maskSecrets(kv[1].trim()), // never let a key-file annotation leak a raw key into output
       key,
       usedOnA0: /used on:\s*a0/i.test(line),
     });
@@ -583,20 +595,20 @@ async function main(): Promise<number> {
       const spec = PROVIDERS.find((p) => p.id === e.provider);
       if (!spec) continue;
       const probe = await probeKey(spec, e.key);
-      console.error(`  ${e.provider.padEnd(11)} ${e.label.padEnd(16)} ${probe.alive ? "ALIVE" : `dead(${probe.status})`}`);
+      console.error(`  [AGENT_INFO] Probe: provider=${e.provider} fp=${e.label} status=${probe.alive ? "ALIVE" : `dead(${probe.status})`}`);
       if (probe.alive) (aliveByProvider[e.provider] ??= []).push(e.key);
     }
     const merged = mergeKeysIntoEnv(readContainerEnv(), aliveByProvider);
     if (args["dry-run"]) {
-      console.error("[dry-run] would patch:", Object.entries(aliveByProvider).map(([p, k]) => `${p}+${k.length}`).join(", ") || "(nothing)");
+      console.error("[AGENT_INFO] [dry-run] would patch:", Object.entries(aliveByProvider).map(([p, k]) => `${p}+${k.length}`).join(", ") || "(nothing)");
     } else {
       writeContainerEnv(merged);
-      console.error("Patched into /a0/usr/.env:", Object.entries(aliveByProvider).map(([p, k]) => `${p}+${k.length}`).join(", ") || "(nothing)");
+      console.error("[AGENT_INFO] Patched into /a0/usr/.env:", Object.entries(aliveByProvider).map(([p, k]) => `${p}+${k.length}`).join(", ") || "(nothing)");
       if (args.restart) {
         spawnSync("docker", ["restart", "agent-zero"], { encoding: "utf-8" });
-        console.error("agent-zero restarted to reload .env");
+        console.error("[AGENT_INFO] agent-zero container restarted to reload .env");
       } else {
-        console.error("(restart agent-zero to load the new keys, or pass --restart)");
+        console.error("[AGENT_INFO] Note: restart agent-zero to load the new keys, or pass --restart");
       }
     }
     return 0;
@@ -616,20 +628,20 @@ async function main(): Promise<number> {
         const p2 = await probeKey(spec, key); // second probe required to confirm
         if (isConfirmedDead([p1, p2])) {
           (deadByProvider[provider] ??= []).push(key);
-          console.error(`  ${provider.padEnd(11)} ${fingerprint(key)} confirmed dead (${p1.status}/${p2.status})`);
+          console.error(`  [AGENT_INFO] Pruning dead key: provider=${provider} fp=${fingerprint(key)} status=(${p1.status}/${p2.status})`);
         }
       }
     }
     const deadCount = Object.values(deadByProvider).reduce((n, k) => n + k.length, 0);
     const summary = Object.entries(deadByProvider).map(([p, k]) => `${p}-${k.length}`).join(", ") || "(nothing)";
     if (args["dry-run"]) {
-      console.error(`[dry-run] prune-dead would remove: ${summary}`);
+      console.error(`[AGENT_INFO] [dry-run] prune-dead would remove: ${summary}`);
     } else {
       if (deadCount) writeContainerEnv(pruneKeysFromEnv(readContainerEnv(), deadByProvider));
-      console.error(`prune-dead removed: ${summary}`);
+      console.error(`[AGENT_INFO] prune-dead removed: ${summary}`);
       if (args.restart && deadCount) {
         spawnSync("docker", ["restart", "agent-zero"], { encoding: "utf-8" });
-        console.error("agent-zero restarted");
+        console.error("[AGENT_INFO] agent-zero restarted after pruning");
       }
     }
     return 0;
