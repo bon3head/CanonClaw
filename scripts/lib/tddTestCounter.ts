@@ -3,12 +3,11 @@
  * tools/tdd-guard/src/hooks/testCounter.ts (`countTestDefinitions`, :151-170;
  * JS_TEST_PATTERNS :17-30). Detects "multiple test addition" with NO AI.
  *
- * Design (per spec): SHELL to the existing `ast-grep` binary (no @ast-grep/napi
- * dep). Invocation: `printf <code> | ast-grep run -p <pattern> -l <lang> --stdin
- * --json=compact` → JSON array of matches, each with range.start.line (0-indexed).
- * Comments are excluded (AST, not text). Match lines are deduped across patterns
- * via a Set, so a parameterized `test.each(...)(...)` call-site counts as ONE.
- * No-match exits rc 1 with empty stdout (NOT an error); only spawn-ENOENT throws.
+ * Design (per spec + C1 fix): SHELL to the existing `ast-grep` binary (no @ast-grep/napi
+ * dep). A SINGLE structural rule — `ast-grep scan --inline-rules <yaml> --stdin --json=compact`
+ * — matches every `call_expression` whose callee text roots at `test`/`it` (regardless of
+ * member-chain depth or currying), then dedups matches by `range.byteOffset.start`. Comments
+ * and strings are excluded (AST, not text). No-match emits `[]`; only spawn-ENOENT throws.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -22,26 +21,10 @@ export class SgUnavailableError extends Error {
 
 export type TddLang = "ts" | "js" | "tsx" | "jsx";
 
-// Each variant needs its own pattern (member-expression callees differ). test.each /
-// it.each match the .each call-site once; line-dedup normalizes parameterized tests to 1.
-const TEST_PATTERNS = [
-  "test($$$A)",
-  "it($$$A)",
-  "test.skip($$$A)",
-  "test.only($$$A)",
-  "test.todo($$$A)",
-  "test.each($$$I)($$$A)",
-  "test.concurrent($$$A)",
-  "it.skip($$$A)",
-  "it.only($$$A)",
-  "it.todo($$$A)",
-  "it.each($$$I)($$$A)",
-  "it.concurrent($$$A)",
-];
-
 interface SgMatch {
-  // Dedup by byteOffset.start — UNIQUE per match. (Line-based dedup collapsed
-  // multiple tests crammed on one physical line into one — a false-ALLOW bypass; see C1.)
+  // Dedup by byteOffset.start — every node in a test's call-chain (the root `test`/`it`
+  // token, each member access, the curried outer call) shares the SAME start byte, so the
+  // Set counts each test EXACTLY ONCE while keeping distinct tests distinct.
   range?: { byteOffset?: { start?: number } };
 }
 
@@ -52,40 +35,50 @@ function resolveSgBin(): string {
   return "ast-grep"; // fall back to PATH resolution
 }
 
+// C1 fix: a SINGLE structural rule counts every test-registering call whose callee ROOT
+// identifier is `test`/`it`, at ANY member-chain depth or currying — `test.failing(...)`,
+// `test.if(c)(...)`, `test.skipIf(c)(...)`, `test.skip.each(x)(y)`, `test["failing"](...)`.
+// The old enumerated member patterns missed every variant/curried/chained form → undercount
+// → false-ALLOW gate bypass. `^(test|it)\b` anchors on the root identifier (so `testHelper()`
+// and `items()` do NOT match) and is regex-on-the-callee-text (so computed access is caught).
+function buildTestCallRule(lang: TddLang): string {
+  return `id: tdd-test-call
+language: ${lang}
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^(test|it)\\\\b"`;
+}
+
 /** Count distinct test definitions in `code`. Deterministic; no AI.
  *  `sgBinOverride` is for tests (inject a bogus path to exercise SgUnavailableError). */
 export function countTestDefinitions(code: string, lang: TddLang, sgBinOverride?: string): number {
   const bin = sgBinOverride ?? resolveSgBin();
-  const starts = new Set<number>();
+  const res = spawnSync(
+    bin,
+    ["scan", "--inline-rules", buildTestCallRule(lang), "--stdin", "--json=compact"],
+    { input: code, encoding: "utf8" },
+  );
 
-  for (const pattern of TEST_PATTERNS) {
-    const res = spawnSync(
-      bin,
-      ["run", "-p", pattern, "-l", lang, "--stdin", "--json=compact"],
-      { input: code, encoding: "utf8" },
-    );
-
-    if (res.error) {
-      if ((res.error as NodeJS.ErrnoException).code === "ENOENT") throw new SgUnavailableError();
-      throw res.error;
-    }
-    // ast-grep exits 0 on match and 1 on no-match (empty stdout) — we don't branch on
-    // res.status; we branch on stdout. Empty or unparseable stdout for one pattern is
-    // treated as no-match (fail-safe per pattern; ENOENT already threw above).
-    const out = (res.stdout ?? "").trim();
-    if (!out) continue;
-
-    let matches: SgMatch[];
-    try {
-      matches = JSON.parse(out) as SgMatch[];
-    } catch {
-      continue;
-    }
-    for (const m of matches) {
-      const off = m?.range?.byteOffset?.start;
-      if (typeof off === "number") starts.add(off);
-    }
+  if (res.error) {
+    if ((res.error as NodeJS.ErrnoException).code === "ENOENT") throw new SgUnavailableError();
+    throw res.error;
   }
+  // ast-grep emits a JSON array (`[]` on a clean no-match). We branch on stdout; ENOENT already threw.
+  const out = (res.stdout ?? "").trim();
+  if (!out) return 0;
 
+  let matches: SgMatch[];
+  try {
+    matches = JSON.parse(out) as SgMatch[];
+  } catch {
+    return 0;
+  }
+  const starts = new Set<number>();
+  for (const m of matches) {
+    const off = m?.range?.byteOffset?.start;
+    if (typeof off === "number") starts.add(off);
+  }
   return starts.size;
 }

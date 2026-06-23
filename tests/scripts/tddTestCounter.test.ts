@@ -38,6 +38,17 @@ test("I2: tsx test files with JSX are counted correctly (not undercounted under 
   expect(countTestDefinitions(code, "tsx")).toBe(2);
 });
 
+test("C1: variant/curried/chained test forms are counted (no silent undercount = no false-ALLOW)", () => {
+  // test.failing/it.failing/test.if(c)(...)/test.skipIf(c)(...)/test.skip.each(...)(...)  all register real bun:test
+  // tests. The old enumerated patterns missed them -> counted 0 -> the gate ALLOWED N hidden tests (the catastrophe).
+  expect(countTestDefinitions("test.failing('a',()=>{})\ntest.failing('b',()=>{})", "ts")).toBe(2);
+  expect(countTestDefinitions("test.if(true)('a',()=>{})", "ts")).toBe(1);
+  expect(countTestDefinitions("test.skipIf(false)('a',()=>{})", "ts")).toBe(1);
+  expect(countTestDefinitions("test.skip.each([1])('a',()=>{})", "ts")).toBe(1);
+  // mixed: 1 plain + 1 failing + 1 curried = 3 (was 1 -> 2 hidden tests waved through)
+  expect(countTestDefinitions("test('a',()=>{})\ntest.failing('b',()=>{})\ntest.if(true)('c',()=>{})", "ts")).toBe(3);
+});
+
 test("throws SgUnavailableError when the ast-grep binary is absent", () => {
   expect(() => countTestDefinitions("test('a', () => {})", "ts", "/nonexistent/ast-grep-xyz")).toThrow(
     SgUnavailableError,
