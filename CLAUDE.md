@@ -33,6 +33,24 @@ conflict on *how to work safely* (facts/hooks/push/keys), §1–§14 win.
 
 ---
 
+## §0.5 — Solo Dev OS workflow layer (2026-06-25)
+
+Day-to-day workflow (Sprint Atoms, hard-gate/soft-steer split, ADHD rhythm, Blocked Atom
+Protocol) lives in **`docs/SOLO-DEV-OS.md`**; live project state in **`docs/CONTEXT.md`**;
+invariants map in **`docs/ARCHITECTURE.md`**; decisions in **`docs/decisions/`**. Adopted via
+`ADR-0001` (CanonClaw pilot). These are workflow guidance — §1–§14 remain the operational law.
+
+**Agent routing (ADVISORY — a steer, not a hard gate; nothing mechanically enforces it):**
+- **Claude Code Pro** → architecture / multi-file sweeps / risky refactors / HITL review ONLY.
+- **Cerebras (free)** → single-file boilerplate + scaffold (bounded context).
+- **Groq (free)** → adversarial review + fast iteration.
+- **SambaNova / Mistral (free)** → spec validation + logic audit *(not yet wired to the proxy)*.
+
+Free inference is the LiteLLM proxy — call its group aliases (`free-coder|free-chat|free-util|
+free-any`), never a hardcoded model id. Full tree + tier→group mapping: `docs/KAME-ROUTING.md`.
+
+---
+
 ## §1 — Identity & active epic
 
 - **Project:** Antonio Sovereign Harness (ASH) — sovereign local-first agentic harness. Mandate: 100% local-first, no cloud telemetry, 8GB VRAM grounded, sequential baton-passing, no parallel subagent execution (per `docs/MASTER_SPEC.md` §1).
