@@ -1,0 +1,20 @@
+# Solo Dev OS (ADR-0001) issue/PR labels. Apply via docs/framework/GITHUB-APPLY.md
+# (`gh label create`). The board columns key off these.
+- name: spec-needed
+  color: "d4c5f9"
+  description: Needs a Sprint-Atom spec before work starts (SDD gate)
+- name: agent-ready
+  color: "0e8a16"
+  description: Spec complete; ready for an agent session
+- name: in-sprint
+  color: "1d76db"
+  description: Actively being worked (WIP limit 1)
+- name: review-needed
+  color: "fbca04"
+  description: Awaiting review / CI adversarial gate follow-up
+- name: blocked
+  color: "b60205"
+  description: Parking-lot — blocked mid-atom; see CONTEXT.md blocker note (do NOT rabbit-hole)
+- name: done
+  color: "5319e7"
+  description: Merged and verified
