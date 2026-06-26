@@ -71,9 +71,27 @@ Atom Protocol in `docs/SOLO-DEV-OS.md`.
 | Flaky test | `tests/scripts/dashboard-server.test.ts` (untracked) | Intermittent WS/timing fail | **Deferred.** Treat as flake; do not gate on it. |
 | Working-tree noise | repo root + `docs/` | Many untracked artifacts incl. a malformed Windows-path filename `C:PROJECTSLoom-Dev...security-extract.ts` | **Deferred.** Out of scope; do not stage. |
 
+## Solo Dev OS integration — ✅ DONE (2026-06-25, 5 commits)
+Phases 1–5 of `~/.claude/plans/quiet-inventing-garden.md` (CanonClaw pilot) landed as 5
+conventional commits (`8af082f` docs · `71108c7` chore/Biome+hooks · `a0c52c4` docs/KAME ·
+`6d0c7e3` ci/gates · + this Phase-5 docs commit). Verification:
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Test baseline post-change | 554/1 broad · 197/0 scoped — **unchanged** from Phase 0 ✓ |
+| 2 | Pre-commit Biome blocks lint-dirty commit | BLOCKED, HEAD unmoved ✓ |
+| 3 | commit-msg commitlint blocks bad message | BLOCKED (`type-empty`) ✓; `security()`/`[skip-tdd]` pass ✓ |
+| 4 | `.facts`/`promote-facts.yml`/`.claude/hooks` untouched | none changed across all phases ✓ |
+| 5 | Adversarial reviewer | compiles; fails-soft w/o key ✓; live Groq BLOCK = CI-only (needs `pip install groq`) |
+| 6 | `keys:check` | runs, live-probes providers ✓ |
+| 7 | Conventional commit history | 5 clean commits, co-authored Opus 4.8 ✓ |
+| 8 | Biome scope | `src/**` linted · `tests/**` ignored (ESLint sole) ✓ |
+| 9 | promote-facts non-interference | bot=`on: push`; 3 new gates=`pull_request`-only ✓ |
+
 ## Next Sprint Atom
-Execute the Solo Dev OS integration plan (`~/.claude/plans/quiet-inventing-garden.md`),
-CanonClaw-only pilot, Phases 1–5. One phase = one conventional commit.
+Apply GitHub-side settings via `docs/framework/GITHUB-APPLY.md` when `gh` is authed (labels,
+board, GROQ secrets, PR-only required checks + bot bypass). Then optionally triage the deferred
+`bash-parser/mirror.test.ts` failure as its own TDD bugfix atom.
 
 ## Known Gotchas (things prior sessions got wrong)
 - The documented "444/500" and "42/1" test numbers are fabricated/stale — always re-measure.
@@ -82,3 +100,6 @@ CanonClaw-only pilot, Phases 1–5. One phase = one conventional commit.
 - Do NOT introduce Husky: it sets `core.hooksPath=.husky` and silently disables the existing
   `.git/hooks/{pre-commit,commit-msg}` audit chain.
 - `.facts` / `.facts.staging` are write-protected; use `bun run facts:stage/promote/demote` only.
+- **Dormant API keys:** `keys:check` shows live SambaNova/Mistral/NVIDIA keys, but they are NOT
+  wired into `infra/litellm/litellm-config.yaml` — the proxy only routes GEMINI/OPENROUTER/GROQ/
+  CEREBRAS. A key existing ≠ the executor can use it. See `docs/KAME-ROUTING.md` KEY NOTE.

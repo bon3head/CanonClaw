@@ -57,11 +57,19 @@ The GitHub Action calls **Groq directly** (`GROQ_KEY_1..3` as repo secrets) beca
 (PR diffs egress to Groq). Any **local** pre-commit adversarial check should instead go through
 the proxy's `free-util` group.
 
-## Not wired (framework aspirational — add only if/when keys exist)
-The research lists SambaNova / Mistral / NVIDIA NIM / OpenAI Codex tiers. **None are in the
-proxy `model_list` today.** Real keys in use: `GEMINI`, `OPENROUTER`, `GROQ`, `CEREBRAS`. To add
-a provider: append a FREE model id to the relevant group's `model_list` with `api_key:
-os.environ/<NEW_KEY>` — never a key literal, never a paid id. The free-only guard must still pass.
+## ⚠️ KEY NOTE — keys EXIST but are NOT wired to the proxy
+`bun run keys:check` (2026-06-25) confirms live keys are present for **SambaNova, Mistral,
+NVIDIA NIM, Gemini, Cerebras, OpenRouter** (and Groq). **However, only `GEMINI` / `OPENROUTER`
+/ `GROQ` / `CEREBRAS` are wired into `infra/litellm/litellm-config.yaml` `model_list`.**
+SambaNova / Mistral / NVIDIA NIM keys are therefore **dormant** — the proxy never routes to
+them, regardless of the framework's tier table. This is a deliberate wiring gap, **not** a
+missing-key gap.
+
+To activate a dormant provider: append a FREE model id to the relevant group's `model_list`
+with `api_key: os.environ/<VAR>` — never a key literal, never a paid id; the free-only guard
+must still pass. Until then, treat SambaNova/Mistral/NVIDIA tiers in any doc as **aspirational /
+not reachable through the port.** `keys:check` reporting a provider does NOT mean the executor
+can use it.
 
 ## Keys (see `.env.example`; validate with `bun run keys:check`)
 `GEMINI_KEY_1..3` · `OPENROUTER_KEY_1..6` · `GROQ_KEY_1..3` · `CEREBRAS_KEY_1..5`
