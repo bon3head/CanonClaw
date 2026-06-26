@@ -25,18 +25,28 @@
     "a0:health": "bun run scripts/a0-health-server.ts",
     "a0:fleet": "bun run scripts/a0-fleet-cli.ts"
   },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc}": [
+      "biome check --write --no-errors-on-unmatched"
+    ]
+  },
   "dependencies": {
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@avcodes/facts": "^0.6.0",
+    "@biomejs/biome": "^2.5.1",
+    "@commitlint/cli": "^21.1.0",
+    "@commitlint/config-conventional": "^21.1.0",
     "@fission-ai/openspec": "^1.4.1",
     "@typescript-eslint/parser": "^8.60.0",
     "eslint": "^10.4.0",
     "eslint-plugin-proper-tests": "^2.1.0",
+    "lint-staged": "^17.0.8",
     "tdd-guard": "^1.6.8",
     "tree-sitter-bash": "0.25.1",
+    "typescript": "^6.0.3",
     "web-tree-sitter": "0.25.10"
   }
 }

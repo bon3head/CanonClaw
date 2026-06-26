@@ -13,7 +13,7 @@
  * Usage: bun run scripts/install_hooks.ts
  */
 
-import { writeFileSync, chmodSync, existsSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
@@ -37,7 +37,8 @@ function writeHook(name: string, content: string): void {
 }
 
 function installPreCommitHook(): void {
-  // Preserves pre-existing pre-commit behavior: warns on .facts staging drift.
+  // Preserves pre-existing pre-commit behavior (facts staging-drift warn), then
+  // adds the Solo Dev OS (ADR-0001) Biome gate via lint-staged.
   const content = `#!/bin/sh
 # Auto-installed by scripts/install_hooks.ts
 # Pre-commit hook for Fact-Driven CI
@@ -55,18 +56,25 @@ if git diff --cached --name-only | grep -q "^.facts$"; then
   fi
 fi
 
-exit 0
+# Solo Dev OS (ADR-0001): Biome format/lint on staged files (BLOCKING).
+# Runs after the non-blocking facts-baseline warn above. lint-staged re-stages
+# any files Biome rewrites. .facts/.facts.staging never match the lint-staged globs.
+exec bun x lint-staged
 `;
   writeHook("pre-commit", content);
 }
 
 function installCommitMsgHook(): void {
-  // Thin shim: delegate to the source-of-truth script under .claude/hooks/.
+  // Two-stage commit-msg: (1) commitlint conventional-commit gate (BLOCKING),
+  // then (2) delegate to the source-of-truth Tier 5 [skip-tdd] auditor under
+  // .claude/hooks/. commitlint runs FIRST so a malformed message is rejected
+  // before the auditor's side-effects (HOTFIX_LOG append) run.
   // git invokes the hook via sh; on Windows this is git-bash's sh.
   const content = `#!/bin/sh
 # Auto-installed by scripts/install_hooks.ts
-# Delegates to .claude/hooks/commit-msg-hotfix-audit.sh (Tier 5 [skip-tdd] auditor).
+# (1) Solo Dev OS (ADR-0001): conventional-commit gate. (2) Tier 5 [skip-tdd] auditor.
 
+bun x commitlint --edit "$1" || exit 1
 exec bash "$(git rev-parse --show-toplevel)/.claude/hooks/commit-msg-hotfix-audit.sh" "$@"
 `;
   writeHook("commit-msg", content);
