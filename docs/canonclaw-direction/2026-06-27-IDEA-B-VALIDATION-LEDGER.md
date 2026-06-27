@@ -142,10 +142,62 @@ The honest residual risk (F2 own-transport) is explicitly a measured, reversible
   2503.17691, 2309.07363). Key insight: every surveyed secure gateway treats trust as one-directional (agent untrusted,
   provider trusted) — P7 inverts it for free-tier rotation. Arc novel-pillars work DONE; auto-resume cron `2b2bb73c`
   may now self-retire. Research/docs-only; S0+ still gated.
+- **2026-06-27** — **ARCH-VALIDATION PASS STARTED (Task #13).** Operator: adversarially validate/critique ALL critical
+  code/pseudo-code/spec'd arch (language, libs, stack, pillars) against independent best practice (high-profile sites,
+  agentic-system docs, GitHub, PyPI, context7) via thinking↔perplexity back-and-forth + subagents w/ context packages;
+  produce a NEW synthesis MD (`2026-06-27-ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md`) incl. OpenSpec+facts workflow
+  comprehension + solo-DX-velocity validation; then append a derived dogfoodable agent-skill workflow. Framing (3
+  seqthinking thoughts): 6 adversarial clusters — (1) Bun/TS vs Go for the hot path [aligns w/ Justin's Go expertise;
+  is Bun-mandatory reversible?], (2) rent-LiteLLM vs Portkey/Bifrost/LangDB + version-pin/port-thinness, (3) security
+  primitives [ZeroizingString = real or V8 theatre?; MerkleChain vs transparency-log; macaroons], (4) concurrency
+  [event-loop atomic-reserve soundness; KAME backoff vs token-bucket/AIMD; WFQ/DRR YAGNI], (5) 9 pillars vs OWASP LLM
+  Top10/NIST AI RMF, (6) OpenSpec+facts+skills + velocity/YAGNI. Intent-gaps derived from memory: fact-sheet is the IP
+  so the gateway must be velocity-optimized not gold-plated (YAGNI is a correctness criterion); rotation still UNPROVEN
+  pre-measurement. Dispatching 3 subagents next. Research/docs-only; S0+ gated.
+- **2026-06-27** — **ARCH-VALIDATION: 3 subagents RETURNED + first-party cross-exam.** Code-grounded, adversarial.
+  • **SA-1 stack/transport:** Bun/TS correct for the BRAIN (LiteLLM carries the bytes → "is Bun good at SSE" is moot);
+    reframe the reversibility hatch "→Bun-native" ⇒ "→Go-native" (Justin's lane; Go/Rust better for sustained SSE on
+    8GB; Bifrost proves it); scope "Bun-mandatory" to the brain. **LiteLLM March-2026 supply-chain incident CONFIRMED
+    independently** (malicious 1.82.7/1.82.8 swept AWS/SSH/K8s creds, ~3.4M daily installs, Mar 23–24; root = compromised
+    CI tooling; official advisory docs.litellm.ai/blog/security-update-march-2026; Strobes). We pin 1.89.2 (past it) but
+    isolation now NON-NEGOTIABLE: pin-by-digest + container/minimal-env + egress-restrict (treat the TRANSPORT as
+    untrusted — extends P4/P7). `litellm-config.yaml:44` ships `usage-based-routing-v2` (needs Redis) → LIVE BUG vs the
+    simple-shuffle S0 plan (context7-confirmed simple-shuffle = Redis-free default). InferencePort too thin → versioned
+    contract + conformance suite.
+  • **SA-2 security primitives (I re-read the src myself):** **ZeroizingString = THEATRE/partial** — Buffer-backed
+    (`zeroizable-string.ts:13,22`) ✓ but ctor takes `string` (`:20`) + `getValue()` mints a fresh un-wipeable String each
+    read (`:36`); 3-pass "magnetic remanence" overwrite (`:80-98`) is disk-wipe cargo-cult for RAM. **MerkleChain =
+    THEATRE** — linear hash chain not a tree; `verify()` (`:58-76`) checks against in-process `this.hashes`; "OS-keychain
+    head" (`:5-9`) NEVER implemented → defeatable by the co-located agent. Also: ExecutionProof default HMAC key +
+    non-const-time compare; CausalDAG signature never verified; key-at-rest needs KDF+salt not bare SHA256(master); P8 →
+    `biscuit-wasm` not dead JS macaroons; P7 model-swap detection real if statistical (LLMPrint arXiv 2509.25448).
+  • **SA-3 pillars/concurrency/DX:** atomic reserve = **VALIDATE** (reserveAndRecord async-but-zero-await → run-to-
+    completion atomic; HARDEN: drop `async`, assert single-process in .facts). KAME rotation sound but **NO JITTER**
+    (AWS/Google-SRE canon; ~3-line fix). **YAGNI headline:** moat = Fact Sheet (P3)+custody/audit/governance (P1/P2/P4);
+    DEFER WFQ/DRR (P9), dual-control (P8 — you ARE the human), cross-provider consensus (**P7c burns the very quota P9
+    conserves — self-contradiction**). 9 pillars → defensible **4** for S0/S1; P5/P6 mis-categorized (attack-surface /
+    table-stakes); GENUINE GAP = input-side prompt injection (OWASP LLM01) unowned. **OpenSpec/facts:** no value for THIS
+    research; for S0 build = the right scaffold (opsx:propose → facts:stage/cap → TDD → facts:promote → opsx:verify → CI
+    ratify). Next: synthesis → write `2026-06-27-ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` + append dogfoodable skill.
+- **2026-06-27** — **ARCH-VALIDATION PASS COMPLETE (Tasks #13–#17).** Wrote
+  `docs/canonclaw-direction/2026-06-27-ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` (19-row verdict table + §2–§9 cluster
+  analyses + §10 dogfoodable `adversarial-architecture-validation` skill). Adjudicated verdicts (mine, not rubber-stamped):
+  STACK ✅ brain=Bun/TS, amend hatch →Go-native, scope Bun-mandatory to brain. TRANSPORT ✅ rent LiteLLM **+ mandatory
+  isolation** (Mar-2026 supply-chain incident confirmed) + fix live `usage-based-routing-v2`→`simple-shuffle` config bug +
+  versioned port contract. SECURITY ❌ ZeroizingString = theatre/partial (fix I/O boundary or re-scope claim), MerkleChain
+  = theatre as-built (needs out-of-process anchor + signature or downgrade claim), key-at-rest→argon2id, ExecutionProof
+  default-HMAC + non-const-time → fix, CausalDAG signature unverified, P8→biscuit-wasm. CONCURRENCY ✅ atomic reserve
+  (drop `async`), add JITTER to KAME. PILLARS ⚠️ 9→**4 (+2 cheap)** for S0/S1; P5/P6 reclassified; **P7c↔P9 quota
+  self-contradiction** flagged; **OWASP LLM01 input-injection GAP** named. WORKFLOW: OpenSpec/facts = no for research, YES
+  for S0 build (propose→stage→TDD→promote→verify→ratify), and each moat fix should become a staged fact. Boundary kept:
+  docs-only, no ADR/config edited (recommendations only), S0+ gated. Ledger registry corrected (crons retired; CronList
+  empty).
 
 ## Adaptive loop registry
-- Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
-  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
+- ~~Active cron id: **53c745cc**~~ (durable, recurring `17 */3 * * *`) — **RETIRED** (research arc complete; CronDelete,
+  no successor; commit `3804abf`). Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.
+- Resume cron **2b2bb73c** (3:10 PM daily, created+self-retired 2026-06-27 after Task #12 novel-pillars hunt completed
+  live). **`CronList` is currently EMPTY** — no scheduled jobs active.
 - Replacement count: 6 · **RESEARCH ARC COMPLETE** — Phases 0–5 all done; Clusters A–E green; ADR-0004 holds
   (Phase-5 council sharpened, not reversed). Per the completion guard (delete-no-successor only when Phase 5 GREEN),
   the loop is to be **RETIRED (CronDelete, no successor)** — the next step (build S0) is operator-gated, not loop-driven.
