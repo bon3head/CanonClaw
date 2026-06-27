@@ -19,6 +19,12 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   quota tracker, key-custody (ZeroizingString) and immutable audit (MerkleChain). A1✅ A2🔧 A3✅ A4✅, plus
   code-grounded head-start B1✅ B3✅ B5✅(half) B7🔧 D2🔧. Architectural refinement: the gateway is an
   OpenAI-compatible endpoint ⇒ **host-decoupled** (A2 low-stakes for Idea B). Next: cluster B (seam/security).
+- **2026-06-27** — Phase 2 CLUSTER B done (seam/security/state/observability) + free-llm-gateway clean-room
+  STARTED. LiteLLM source proves B2 ✅ (per-req key via clientside_credential_handler + per-entry cooldown_time
+  → prior "gap" REFUTED). KAME source proves B4 ✅ (7-class). B5✅ B6🔧 B7✅(no Redis) B8🔧. Machine sweep +
+  user pulled **free-llm-gateway** (PRIMARY prior art, ~80% of Idea B shipped) → new clean-room ledger
+  `2026-06-27-CLEANROOM-EXTRACTION.md` (3 modules encoded by main agent; extraction subagent running for the
+  rest + KAME carousel). Added extracted-feature atoms E1–E7. Next: integrate subagent output → §4/§5; cluster C.
 
 ## Adaptive loop registry
 - Active cron id: **618ef8e1** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
@@ -29,6 +35,47 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
 
 ---
 
+## Repo map + key code locations (2026-06-27 full-tree recon)
+Full dir tree (4546 dirs) saved to `$CLAUDE_JOB_DIR/tmp/treemap_dirs.txt`. High-signal locations:
+- **Existing TS substrate** `src/ash-core/`: `inference/` (port, liteLLMAdapter, quotaTracker, freeModelScore,
+  freeOnlyGuard), `vault/` (zeroizable-string), `audit/` (merkle-chain, causal-dag, execution-proof, types),
+  `executor/` (openCode* adapters, a0Adapter), `factsheet/` (adapters, layers), `auth/`, `security/`, `sandbox/`,
+  `isolation/`, `claims/`, `contract/`, `orchestration/`, `memory/`, `dwm/`, `elasticity/`, `ko/`, `watchdog/`.
+- **LiteLLM INSTALLED LOCALLY** `.venv/.../litellm/` v**1.89.2** → primary source on disk: `router.py`,
+  `router_utils/clientside_credential_handler.py`, `router_utils/cooldown_cache.py` + `cooldown_handlers.py` +
+  `cooldown_callbacks.py`, `router_strategy/base_routing_strategy.py` (+ lowest_tpm_rpm_v2, budget_limiter,
+  tag_based_routing), `caching/dual_cache.py`+`redis_cache.py`+`in_memory_cache.py`. (B2/B4/B7/B8/D3 primary source.)
+- **DNA** `docs/claw-research/`: `kame-api-engine/{kame_engine.py,hooks.py,default_config.yaml,extensions}` (B4 brain),
+  `openrouter-mcp/src/openrouter_mcp/collective_intelligence/consensus_engine.py` + `free/quota.py` (D2 council + quota),
+  `master_harness_dna/` (claude_* + hermes_* + openclaw_* DNA: streaming, sandbox, gateway_protocol — B5/B8),
+  `crush/internal/*` (Go runtime ref: oauth, permission, lsp, server — A2/REC-2(b)).
+- **CI gates** `.github/workflows/`: adversarial-review, promote-facts, quality-gate, spec-staging-lint, test-gate,
+  test-quality-lint + `.github/scripts/adversarial_review.py` (C1 factsheet/CI coexist; C2 categorical-sup). `.git/hooks/`: commit-msg, pre-commit.
+
+## Machine-wide DNA (OUTSIDE the repo — 2026-06-27 ingestion sweep; the appended task paid off)
+Best-practice sweep (fd/find on ~, venvs, sibling checkouts) surfaced live DNA the repo alone hid:
+- **Live KAME plugin install:** `~/agent-zero/agent-zero/usr/plugins/api_rotation_by_kame/` — KAME running in a real Agent Zero (its production context; compare vs the `docs/claw-research/kame-api-engine` copy).
+- **TWO MORE CanonClaw LiteLLM stacks (in A0):** `~/agent-zero/agent-zero/usr/projects/canonclaw/stack/litellm/` and `~/agent-zero/agent-zero/usr/projects/canonclaw-gptoss/stack/litellm/` — prior wiring of LiteLLM under the CanonClaw banner; inspect their configs for how rotation was attempted (D1/B2 context).
+- **Standalone KAME checkout:** `~/projects/kame-api-engine/` (possibly newer than the claw-research copy — diff before porting, D1).
+- **Agent Zero checkouts:** `~/projects/Agent_Zero/agent-zero/`, `~/agent-zero/agent-zero/`, `~/.agent-zero/`.
+- **OpenCode installed/configured (the runtime):** `~/.config/opencode/`, `~/.local/share/opencode/`, `~/.local/state/opencode/`, `~/.cache/opencode/` (A2 host evidence — OpenCode is the live runtime on this box).
+- **GPU inference:** `~/inference-server/`. · Gemini-CLI A0 traces: `~/.gemini/{history,tmp}/agent-zero/`.
+- ⚠️ NOT relevant: `~/linux/.../crush` = Ceph kernel CRUSH, NOT Charm Crush — ignore.
+- **In-repo LiteLLM (v1.89.2) primary-source files** `.venv/.../litellm/`: `router.py`,
+  `router_utils/{clientside_credential_handler,cooldown_cache,cooldown_handlers,cooldown_callbacks}.py`,
+  `router_strategy/base_routing_strategy.py`, `caching/{dual_cache,in_memory_cache,redis_cache}.py`.
+- **KAME IP map** `docs/claw-research/kame-api-engine/kame_engine.py` (1715 ln): `_classify_error` L812,
+  `_get_best_key` L1040, `_mark_key_health` L614, `_thaw_server_cooled_keys` L699, `_extract_retry_delay` L739,
+  `_is_auth_error` L1117, `_get_all_api_keys` L1157, registry `_KAME_KEY_HEALTH` L164 (threading.Lock).
+- **Prior art (external):** github.com/MrFadiAi/free-llm-gateway (OpenAI-compat, 14+ providers, fallback +
+  rate-limit tracking + dashboard) — closest analog to Idea B; github.com/Mirrowel/LLM-API-Key-Proxy,
+  github.com/berry-13/key-cycle-proxy (from RESUME prior-art).
+
+## Phase-4 dogfood target (IDENTIFIED)
+Append the MCP research flow into the PRE-EXISTING skill draft **`docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`**
+(header: "reusable workflow (future agent skill)"; already has phase contracts + tool choreography). The from-scratch
+`2026-06-27-MCP-RESEARCH-FLOW-DOGFOOD.md` consolidates INTO it at Phase 4 (don't maintain two).
+
 ## Atom verdict table
 
 | Atom | Claim (abbrev) | Verdict | Primary source | Pain-point patched (cite) | Clean-room DNA | Notes |
@@ -38,22 +85,32 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
 | A3 | Bun OpenAI-compat gateway + streaming feasible | ✅ | Bun docs `oven-sh/bun` http/sse.mdx | streaming-proxy feasibility | greenfield (Bun.serve) | `Response(upstream.body)` passthrough; `server.timeout(req,0)`; `cancel()` on disconnect; ReadableStream+async-gen |
 | A4 | Front-proxy latency/hop overhead acceptable | ✅ | perplexity forum synth + Bun streaming | DX latency | greenfield | localhost colocation ≈ sub-ms; SSE **passthrough not buffering**. ⚠️TENSION w/ D3 (buffering aids retry, hurts latency) |
 | B1 | Hexagonal: rotation = infra adapter behind port | ✅ | `inference/inferencePort.ts:4`, `executor/executorPort.ts:3` | tangled infra | own code | ports ALREADY exist |
-| B2 | Front-of-LiteLLM seam: per-req key + class cooldown | ⬜ | | | | decision-gating spike (cluster B) |
+| B2 | Front-of-LiteLLM seam: per-req key + class cooldown | ✅ | LiteLLM `clientside_credential_handler.py` (per-request api_key) + `cooldown_cache.py` `CooldownCacheValue.cooldown_time` (per-entry duration) | "which key served" opacity | free-llm-gateway `rate_tracker.set_cooldown`/`is_on_cooldown` | **Seam works BOTH ways:** LiteLLM accepts per-req key + per-entry cooldown_time (prior "gap" REFUTED); AND free-llm-gateway rotates+cools WITHOUT LiteLLM at all. So gateway can rent OR replace transport. |
 | B3 | Server-side key custody, masked, off agent context | ✅ | `vault/zeroizable-string.ts` (MASTER_SPEC §5.1) | key-leak-into-context (OpenClaw #8615) | own code | ZeroizingString 3-pass erase + FinalizationRegistry |
-| B4 | KAME 7-class state machine maps to 2026 errors | ⬜ | | | | cluster B |
-| B5 | Immutable audit log + dual-mode control API | ✅ | `audit/merkle-chain.ts` (MASTER_SPEC §6.1) | audit tampering | own code | SHA256(prev‖entry), verify(), head in OS keychain (audit-log half; control-API half = cluster B) |
-| B6 | Sidecar security attack surface hardenable (no HSM) | ⬜ | | | | cluster B; feeds categorical-sup |
-| B7 | Cooldown state store: file-atomic vs Redis (local-first) | 🔧 | `inference/quotaTracker.ts` | LiteLLM state/budget bugs (HN 45986731) | own code (clean-room of openrouter-mcp) | in-mem **atomic synchronous reserve, no mutex** (test-proven); file/Redis persistence still OPEN |
-| B8 | Sidecar observability (Prometheus + per-decision logs) | ⬜ | | | | cluster B |
+| B4 | KAME 7-class state machine maps to 2026 errors | ✅ | `kame_engine.py` `_classify_error` L812, `_extract_retry_delay` L739 | misclassified cooldowns / dead-key re-probe | KAME (port concept) | 7 classes timeout/server/per_minute/daily/insufficient_quota/auth/other; 5xx-status-wins, daily-vs-minute markers, ignore-misleading-retryDelay, Google RetryInfo + Groq compound parse. **Exceeds** LiteLLM's status-only + free-llm-gateway's simpler categorization. |
+| B5 | Immutable audit log + dual-mode control API | ✅ | `audit/merkle-chain.ts` (§6.1) + perplexity inference-gateway pattern ([tianpan.co 2026-04](https://tianpan.co/blog/2026-04-13-inference-gateway-pattern)) | audit tampering; "which key served" | merkle-chain + free-llm-gateway analytics/admin API + fgk roles | audit half = SHA256(prev‖entry) verify(); control-plane pattern = data/control split + read-only scoped tokens + hash-chained log; free-llm-gateway is the control-plane reference impl |
+| B6 | Sidecar security attack surface hardenable (no HSM) | 🔧 | perplexity web+social+scholar (loopback bind, OS keychain/DPAPI, dedicated-user+seccomp, egress allow-list, OWASP LLM01); free-llm-gateway `key_encryptor.py`+`gateway_auth.py` | key-leak-into-context; agent-runtime RCE (OpenCode HN 46581095) | free-llm-gateway (AES-256-GCM + fgk roles + timing-safe) — but with custody GAPS to fix | hardenable w/o HSM; their gap: resident decrypted dict + raw `get_keys` → we add JIT-decrypt + ZeroizingString + egress control. Prior art: MrFadiAi/free-llm-gateway, Mirrowel, berry-13 |
+| B7 | Cooldown state store: file-atomic vs Redis (local-first) | ✅ | LiteLLM `base_routing_strategy.py` (in-mem first, Redis only multi-instance) + `inference/quotaTracker.ts` + free-llm-gateway SQLite | LiteLLM state/budget bugs (HN 45986731) | quotaTracker (in-mem) + free-llm-gateway `request_db.py` (SQLite persist) | **No Redis needed** single-agent local-first: in-mem atomic + optional SQLite/file persistence across restart |
+| B8 | Sidecar observability (Prometheus + per-decision logs) | 🔧 | LiteLLM `cooldown_callbacks.py` (Prometheus, deployment-level only) + free-llm-gateway `request_db.py` 5 analytics endpoints | budget blowouts / opacity | free-llm-gateway analytics (product-grade) | LiteLLM telemetry = its side only; OWN richer per-key/per-class metrics. Bun Prometheus via npm prom-client (confirm). Observability-as-product is an EXTRACT target (E1) |
 | C1 | Coexists with factsheet/CI control | ⬜ | | | | cluster C |
 | C2 | Defeats OpenClaw failure classes (categorical-sup) | ⬜ | | | | cluster C |
 | C3 | Composable agent-first config beats YAML pain | ⬜ | | | | cluster C |
-| D1 | KAME portable (license + technical) | ⬜ | | | | cluster D |
-| D2 | openrouter-mcp consensus reusable for council | 🔧 | `inference/quotaTracker.ts` header (clean-room of openrouter-mcp `free/quota.py`) | — | openrouter-mcp | reuse PROVEN once (quota); consensus module itself still to verify |
-| D3 | Buffered streaming sidesteps mid-stream limit | ⬜ | | | | cluster D — resolve A4 tension here |
+| D1 | KAME portable (license + technical) | ✅ | `kame-api-engine/LICENSE` present; pure-Python algorithm | — | KAME (concept→TS) | free-to-use (user-confirmed); algorithm is portable; 3 copies (docs=v1.0.3 canonical) |
+| D2 | openrouter-mcp consensus reusable for council | 🔧 | `inference/quotaTracker.ts` header (clean-room of openrouter-mcp `free/quota.py`) + `openrouter-mcp/.../collective_intelligence/consensus_engine.py` | — | openrouter-mcp | quota reuse PROVEN once; consensus_engine.py located (D2 read pending for Phase-5 council) |
+| D3 | Streaming: passthrough vs buffered (mid-stream retry) | 🔧 | free-llm-gateway README "SSE passthrough with mid-stream error handling" (main.py — subagent confirming) | DX latency vs resilience | free-llm-gateway main.py | **A4↔D3 resolved in principle:** SSE passthrough (low latency) + re-rotate ONLY pre-first-chunk; after first chunk, fail clean (matches KAME `got_any_chunk` guard). Confirm exact main.py behavior via subagent. |
+| **E1** | Observability-as-product (request log + analytics) | 🔧 | free-llm-gateway `request_db.py` (SQLite + 5 analytics endpoints) | budget/opacity pain | request_db.py → MerkleChain | PORT-IMPROVED: analytics queries over our tamper-evident log |
+| **E2** | Dashboard (web UI) | 🔧 | free-llm-gateway `templates/` `static/` (18 tabs) | DX | extract Keys/RateTracking/Logs/Fallbacks | the "webui" half of the harness; extract subset |
+| **E3** | Tool-call OpenAI↔Gemini translation | ⏳ | free-llm-gateway `tool_call_translator.py` `format_translator.py` | cross-provider tool calling | subagent | needed for coding-agent function-calling across free providers |
+| **E4** | Token pre-flight estimation | ✅ | free-llm-gateway `token_estimator.py` + `rate_tracker.would_exceed_token_limit` | avoid hitting TPM/TPD mid-call | PORT-AS-IS | pre-route TPM/TPD guard |
+| **E5** | Sticky sessions (provider affinity) | ⏳ | free-llm-gateway `sticky_sessions.py` (30-min) | conversation continuity | subagent | affinity vs rotation tradeoff for multi-turn coding |
+| **E6** | Model auto-discovery + alias/tier map | ✅ | free-llm-gateway `sync_providers.py` + `smart_router.py` + `models.yaml` | "260+ free models" upkeep | PORT-AS-IS (free-only filter) | aliases→config; auto-sync awesome-free-llm-apis |
+| **E7** | Gateway keys (fgk-) + roles + timing-safe auth | 🔧 | free-llm-gateway `gateway_auth.py` | access control | PORT-IMPROVED | bind to governance/immutability; the client-facing auth layer |
 
 ## Decisive-question rollup
-- **Q1 seam (B2/D3/B7):** _pending cluster B_ — but B7 partly answered: in-mem atomic state works single-agent.
+- **Q1 seam (B2/D3/B7):** **ANSWERED.** The front-proxy seam works *two ways*: (a) rent LiteLLM (it accepts
+  per-request api_key + per-entry cooldown_time — the prior "class-specific cooldown gap" is REFUTED), OR
+  (b) own transport entirely (free-llm-gateway proves a from-scratch rotating proxy works w/o LiteLLM). State
+  is in-mem + optional SQLite/file; no Redis for single-agent local-first (B7✅).
 - **Q2 language (A1/A2/A3/A4):** **ANSWERED → TS/Bun.** Settled by existing TS substrate (A1✅) + Bun streaming
   feasibility (A3✅) + acceptable localhost latency (A4✅). Gateway is host-decoupled, so OpenCode-vs-Crush (A2)
   does NOT change this. Go would have to re-port 5 existing TS primitives to compete — net negative (DG-8 honest).
@@ -61,12 +118,18 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   primitives already exist, which competitors lack.
 
 ## Two-recommendation draft (sharpened each phase)
-- **REC-1 (strengthening):** "Compose, don't build" — assemble the EXISTING TS primitives (`inferencePort`,
-  `liteLLMAdapter`, `quotaTracker`, `vault/ZeroizingString`, `audit/MerkleChain`) + the KAME 7-class brain
-  into a Bun OpenAI-compatible rotation gateway in front of LiteLLM. Feasibility much higher than assumed.
-- **REC-2 (candidate narrowing):** Go-native/Crush gateway looks WEAK (would discard the TS substrate; no
-  proxy advantage found). Leading REC-2 = **Idea A "Sculpt LiteLLM"** (Python custom strategy) as the
-  fast/max-reuse fallback — pending the cluster-B seam spike (B2) which decides how much brain we must own.
+- **REC-1 (strengthening):** "Compose + extract, then layer the moat." Assemble EXISTING TS primitives
+  (`inferencePort`, `quotaTracker`, `vault/ZeroizingString`, `audit/MerkleChain`) + KAME's rotation brain
+  (7-class classify + RPM-aware round-robin) + **extracted free-llm-gateway commodity** (per-key RPM/RPD/TPM/TPD
+  tracker, smart-router alias/tier map, SSE passthrough, analytics, tool-call translation, dashboard subset)
+  into a **Bun OpenAI-compatible gateway**. Seam: B2 shows we can rent LiteLLM OR own transport — **lean
+  own-transport** (free-llm-gateway proves it; drops the Python dep; keeps stack-purity). Layer the 6 pillars
+  (custody+zeroize / factsheet / immutable-audit / categorical-sup / agent-control-plane / free-only).
+- **REC-2 (the honest alternative):** **"Fork free-llm-gateway (Python) wholesale + layer our IP."** + fastest
+  to a running 24-provider gateway (it already works); − off-stack (Python vs our TS substrate), vibe-coded
+  (trust/correctness risk), custody GAPS (resident decrypted dict, raw get_keys), harder to weld our TS
+  factsheet/merkle/vault onto. (Idea A "Sculpt LiteLLM" demoted: B2 shows LiteLLM is rent-able transport, not
+  the differentiator.) Atom verdicts favor REC-1 for our stack+pillars; REC-2 is the speed-over-purity fallback.
 
 ## Per-atom evidence blocks
 ### Cluster A (2026-06-27)
