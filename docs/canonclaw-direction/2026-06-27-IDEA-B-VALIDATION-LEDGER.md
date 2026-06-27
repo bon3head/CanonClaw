@@ -21,9 +21,9 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   OpenAI-compatible endpoint ⇒ **host-decoupled** (A2 low-stakes for Idea B). Next: cluster B (seam/security).
 
 ## Adaptive loop registry
-- Active cron id: **771bc531** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
-  (Superseded 5da3c0f1 when the plan was frozen post-review.)
-- Replacement count: 1 · Last "CURRENT FOCUS": Phase 2 cluster A (runtime/language A1–A4).
+- Active cron id: **618ef8e1** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
+  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1.)
+- Replacement count: 2 · Last "CURRENT FOCUS": Phase 2 cluster B (seam spike B2 + KAME-error-map B4).
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
 
