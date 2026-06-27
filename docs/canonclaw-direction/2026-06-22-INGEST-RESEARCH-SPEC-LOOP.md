@@ -116,8 +116,58 @@ one and revealed the single-rule design is both more robust AND faster (1 spawn 
 was **blocked by our own `block-tdd-bypass` hookify rule** (T4) — live proof the deterministic guard fires on a real
 bypass attempt, even one the controller issued by reflex. Recorded as a positive enforcement event, not a nuisance.
 
+## The ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant (proven 2026-06-27 on the rotation-gateway arc)
+
+A third reusable choreography — for *deciding whether & how to build a thing* when working prior art exists. The
+operator's frame: **facts>vibes** — decompose the idea into atomic, testable claims and validate EACH against the
+strongest available evidence before committing to an architecture. Proven on the SP2 rotation-gateway arc (validated
+"Idea B" against LiteLLM source + KAME + free-llm-gateway + key-cycle-proxy → ADR-0004 + a 7-stage build plan).
+
+```
+DECOMPOSE idea → ATOMS (A1…E7: each a testable claim, verdict ✅/🔧/⬜ + crux + source + risk) → LEDGER
+   ──► VALIDATE each atom by evidence STRENGTH order:
+        (1) PRIMARY SOURCE   — read the actual dependency source (LiteLLM in .venv) + our own repo substrate
+        (2) PRIOR ART        — repomix-pack the donor → background CLEAN-ROOM extraction subagent →
+                               per-feature pseudocode (file:line + correctness-confidence); clean-room, NEVER fork
+        (3) EXTERNAL         — perplexity (web+social+scholar), targeted gap-patch queries
+   ──► ARBITER before any keystone output: perplexity ×N + gentleman-book ×N → sequentialthinking → write
+   ──► RECORD after EACH cluster (atom table + per-atom evidence block + progress log) — compaction survival
+   ──► DECIDE → formal ADR (conform to existing ADR format) + INCREMENTAL fact-gated build plan
+       (each stage traced to a validated atom/pseudocode; TDD DONE-WHEN; critical path; YAGNI defer list)
+   ──► MEASURE-FIRST gate: a thin S0 baseline de-risks the riskiest INFRA bet BEFORE building the domain
+   ──► STOP at the build boundary: research/docs-only; first production code gated on operator authorization
+```
+
+| Phase | Tools (in order) | Output (recorded where) | Guardrails |
+|---|---|---|---|
+| **V1 DECOMPOSE** | `Write` the atom ledger | atoms A–E, each a falsifiable claim → LEDGER atom table | one claim = one atom; no vibes — every atom needs a verdict + crux + source |
+| **V2 PRIMARY** | `Read`/`Bash` the dependency source (`.venv`) + own repo (`sg`/`rg`/`Read`) | per-atom verdict + `file:line` → LEDGER | read the SOURCE, not the docs, for load-bearing behavior; refuting a prior assumption is a valid win |
+| **V3 PRIOR-ART** | `bun x repomix` → `Agent` (background clean-room extractor) | reimplementation pseudocode pkg (file:line + confidence) → CLEANROOM doc | clean-room only (read freely, never fork); subagent writes a FILE, returns summary — controller context stays clean |
+| **V4 EXTERNAL** | `mcp__perplexity__perplexity_ask` (web/social/scholar), `WebFetch` repos | cited answers → LEDGER | queries DERIVED from atom gaps; cross-check ≥3 prior arts to prove a moat is *unmet field-wide* |
+| **V5 ARBITER** | `perplexity ×N` + `gentleman-book ×N` → `sequentialthinking` | the decided shape → ADR | NEVER write a keystone (decision/plan/§) without the arbiter pass first |
+| **V6 DECIDE** | `Write` ADR + incremental plan, `git commit` | `docs/decisions/ADR-NNNN-*.md` + `<date>-*-INCREMENTAL-PLAN.md` | ADR records rejected alternatives; plan stages trace to atoms; YAGNI defer list explicit |
+| **V7 LOOP** | `CronCreate` (durable, self-replacing) | adaptive cron: read state→next unblocked unit→commit→CronDelete self+CronCreate successor | completion guard (delete-no-successor only when the terminal gate is GREEN); prune duplicates |
+| **V8 STOP** | — | research/docs-only; await "build" | building = first production code; never cross the doc-only line unprompted |
+
+**Variant-specific guardrails that earned their keep (2026-06-27):** (a) **evidence-strength order** — reading
+LiteLLM's actual source REFUTED a prior "class-specific cooldown gap" assumption (B2) and a config stress-test
+caught a `usage-based-routing-v2`-needs-Redis gotcha (S0 F2) *before* a line of code; (b) **MEASURE-FIRST on the
+riskiest seam** — rent-vs-own transport is deferred behind a port to an empirical S0 latency checkpoint, not
+pre-decided; (c) **3rd/4th prior-art cross-check** — validating the moat by confirming it's unmet across the WHOLE
+field (FLG, KAME, key-cycle-proxy, Mirrowel), not just the primary donor; (d) **record-after-each-cluster** — the
+arc survived multiple compaction/session-limit boundaries because every cluster wrote verdicts to the ledger +
+progress log before advancing; (e) **adaptive self-replacing cron** kept the research progressing autonomously
+between operator check-ins, with a hard STOP at the build boundary.
+
+---
+
 ## Provenance
 First exercised on: TDD-Guard clean-room study (2026-06-22). Derived verbatim from operator directives this session;
 see `2026-06-22-TDD-GUARD-CLEANROOM-STUDY.md` §0 GUIDEPOST + §1 PHASE PLAN. The zero-trust review variant was proven on
-the same layer (2026-06-22); see `2026-06-22-TDD-GUARD-ZEROTRUST-REVIEW-LEDGER.md`. When this proves out, lift §"The
-loop" + §"Phase contracts" + §"The ZERO-TRUST CODE-REVIEW loop variant" into `~/.claude/skills/` (or a plugin skill).
+the same layer (2026-06-22); see `2026-06-22-TDD-GUARD-ZEROTRUST-REVIEW-LEDGER.md`. The **atomic-validation / prior-art
+clean-room variant** was proven on the SP2 rotation-gateway arc (2026-06-27); see
+`2026-06-27-IDEA-B-VALIDATION-LEDGER.md`, `2026-06-27-CLEANROOM-EXTRACTION.md`,
+`docs/decisions/ADR-0004-rotation-gateway-own-brain-rent-transport.md`, and
+`2026-06-27-ROTATION-GATEWAY-INCREMENTAL-PLAN.md`. When this proves out, lift §"The loop" + §"Phase contracts" +
+§"The ZERO-TRUST CODE-REVIEW loop variant" + §"The ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant" into
+`~/.claude/skills/` (or a plugin skill).

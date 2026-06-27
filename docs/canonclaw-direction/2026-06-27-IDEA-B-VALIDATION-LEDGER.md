@@ -57,13 +57,19 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   (`round_robin_health_weighted`+`unhealthy_penalty`+Prometheus) — independent 3rd confirmation of the two-layer
   design, SAME moat gaps, nothing to extract; Mirrowel same category, no moat evidence. **Net: the moat is unmet
   across the entire field → hardens ADR-0004.** Clusters A–E all green. Next: Phase 4 dogfood → Phase 5 council.
+- **2026-06-27** — PHASE 4 DOGFOOD done. Appended the **ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant**
+  (V1–V8 phase table + guardrails + provenance) to `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md` — the reusable
+  methodology this arc proved (decompose→atoms; validate by evidence-strength order primary>prior-art>external;
+  repomix+clean-room subagent; arbiter perplexity+gentleman→seqthinking before keystones; record-per-cluster;
+  ADR+incremental plan; measure-first; adaptive self-replacing cron; STOP at build boundary). Next: Phase 5 council.
 
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
   (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
-- Replacement count: 6 · Current "CURRENT FOCUS": **Phase 4 dogfood (append MCP research-flow) → Phase 5 council.**
-- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness research DONE** (Task #7). **Cluster C DONE**
-  (C1✅ C2✅ C3✅; berry-13/Mirrowel checked — moat unmet field-wide). Clusters A–E green. Build of S0+ gated on operator auth.
+- Replacement count: 6 · Current "CURRENT FOCUS": **Phase 5 — verification-before-completion + perplexity AUDIT COUNCIL stress-testing ADR-0004.**
+- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness DONE** (Task #7). **Cluster C DONE**
+  (C1✅ C2✅ C3✅; moat unmet field-wide). **Phase 4 dogfood DONE** (atomic-validation loop variant appended).
+  Clusters A–E green. Build of S0+ gated on operator auth.
 - Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.

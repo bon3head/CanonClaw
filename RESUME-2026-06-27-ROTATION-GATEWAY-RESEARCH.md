@@ -23,9 +23,10 @@ increments S0→S6 (critical path S0→S1→S5).
   (refines B2); TDD split + secret handling confirmed.
 - ✅ Cluster C DONE (C1 factsheet-coexist ✅, C2 categorical-superiority ✅, C3 config ✅; berry-13/key-cycle-proxy
   [Rust] + Mirrowel checked — moat unmet field-wide → hardens ADR-0004). Clusters A–E all green.
-- ⬜ Remaining research tail: Phase 4 dogfood (append MCP-research-flow into
-  `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`) · Phase 5 (verification-before-completion +
-  perplexity AUDIT COUNCIL stress-testing ADR-0004).
+- ✅ Phase 4 dogfood DONE — appended the ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant (V1–V8) to
+  `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
+- ⬜ Remaining: **Phase 5** — `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL
+  stress-testing ADR-0004 (then research tail is complete; build of S0+ still gated).
 - ⛔ Build S0+ : DEFERRED until operator says "build" (and all research done).
 - Task tracker (TaskList): #1✅ #2✅ #3 (Phase2) in_progress(effectively done) #4✅ #5 (dogfood) pending
   #6 (Phase5) pending #7 (S0-readiness) in_progress.
@@ -154,8 +155,8 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
    F1–F5; committed). Result: S0 must use `simple-shuffle` not the repo's `usage-based-routing-v2` (Redis);
    native rotation-on-429 confirmed; TDD split + secrets confirmed. **NEXT real action = step 3.**
 3. ✅ **DONE — Cluster C** (C1/C2/C3 ✅; berry-13[Rust]/Mirrowel checked → moat unmet field-wide; committed).
-   **NEXT real action = step 4 (Phase 4 dogfood).**
-4. Phase 4 dogfood: APPEND the MCP research-flow into `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`. Commit.
+4. ✅ **DONE — Phase 4 dogfood** (atomic-validation loop variant appended to `…-INGEST-RESEARCH-SPEC-LOOP.md`).
+   **NEXT real action = step 5 (Phase 5 council).**
 5. Phase 5: `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL (N differently-framed calls
    stress-testing ADR-0004 vs real agentic-efficiency + pain points + arxiv/prior-art → delta/merge; openrouter
    consensus DNA may help). If it contradicts ADR-0004, RECORD it (don't silently override). Commit.
