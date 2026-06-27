@@ -74,6 +74,41 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   version-pin = rent-vs-own gate inputs). Recorded in ADR-0004 §Amendments + plan S0/S1. **Research arc COMPLETE;
   build of S0+ gated on operator authorization.**
 
+## POST-ARC REVIEW (2026-06-27) — ADR-0004 seqthinking review + S0-readiness verification
+- **ADR-0004 seqthinking review (4 thoughts):** decision is SOUND + well-hardened; Phase-5 amendments hold; no change
+  warranted. Spine validated: (a) moat is the real differentiator & unmet field-wide ✅, (b) 24-adapter tax is the
+  dominant cost LiteLLM removes ✅, (c) rent-vs-own is reversible behind `InferencePort` ✅ (protected by R1 owning
+  `classifyError` so the domain stays portable — the MySQL→Postgres analogy only holds if we don't leak LiteLLM-
+  specific semantics into the domain). **Two under-headlined properties surfaced** (candidates for novel-pillars step):
+  (1) **deterministic key-reservation** (no double-spend of a rate-limited key under concurrent agent calls) — buried
+  in cleanroom §4 pillar-6, arguably a load-bearing correctness property; (2) **observability == the other face of the
+  agent-control-plane** (Pillar 5 needs per-decision introspection: which key served & why). Action: dispatch a
+  read-only subagent to statically confirm S0 readiness (substrate shape, config↔.env contract, test baseline) WITHOUT
+  building or touching secrets.
+
+### S0-readiness subagent verdict + best-practice grounding (2026-06-27)
+- **Subagent (read-only, no secrets, no boot):** **S0-READY-WITH-GAPS (4)**. Substrate present & shape-correct —
+  `InferencePort.chat(req)` single-method (key bound at construction; S1 adds per-call injection); `quotaTracker`
+  **atomic synchronous reserve CONFIRMED** (no await in critical section; single global, per-key is S1);
+  `ZeroizingString`/`MerkleChain.verify()`/`factsheet` + `layers/tamperEvidence.ts` all match S1 assumptions.
+  Config: free-* groups + `os.environ` wiring correct; `routing_strategy: usage-based-routing-v2` (Redis) confirmed;
+  **env-var names all match `.env.example` (no mismatch)**. LiteLLM **1.89.2** in `.venv` (unpinned). Report:
+  `$CLAUDE_JOB_DIR/tmp/s0-readiness-review.md`.
+  **4 gaps = S0's own build steps:** (1) no minimal `simple-shuffle` S0 config; (2) `.env` not populated; (3) no
+  `tests/smoke/` scaffold; (4) LiteLLM unpinned. **Corrections to repo lore:** test baseline is **197 pass / 0 fail**
+  (CLAUDE.md "42 pass / 1 RED" is STALE); one stray `vitest` import in `tests/ash/memory/dwm-scaling.test.ts`.
+- **Best-practice grounding (perplexity ×2 + gentleman-book) — all findings GROUNDED, none contradicts best practice:**
+  - **Per-call credential injection** = documented best practice: an explicit `CredentialProvider` port (domain selects
+    key → adapter consumes per-call, credential-stateless → fetchFn injected for tests → zeroize in success+failure
+    paths). Matches KeySelector→ZeroizingString→adapter. **Refinement:** name the S1 seam `CredentialProvider` (WHAT,
+    not HOW) rather than just parameterizing `chat()`.
+  - **Atomic synchronous reserve** sound **iff** single-process + no-await-in-critical-section + no worker_threads
+    (true for local-first). Breaks under multi-process → external atomic store (`rate-limiter-flexible`/Redis).
+    **Refinement:** make the single-process assumption an EXPLICIT documented invariant; keep no-await-in-critical-
+    section as a guarded property; note the external-atomic-store escape hatch for any future multi-process mode.
+  - **Version pinning** confirmed (pin exact + lockfile + in-repo wrapper to insulate upstream drift — `InferencePort`
+    is that wrapper). gentleman-book reconfirms ports/adapters reversibility ("ports define WHAT not HOW").
+
 ## PHASE 5 — AUDIT COUNCIL (adversarial stress-test of ADR-0004, 2026-06-27)
 Method: 4 differently-framed perplexity calls (steelman the rejected alternatives) → sequentialthinking delta/merge.
 

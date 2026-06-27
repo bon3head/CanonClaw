@@ -116,6 +116,39 @@ one and revealed the single-rule design is both more robust AND faster (1 spawn 
 was **blocked by our own `block-tdd-bypass` hookify rule** (T4) — live proof the deterministic guard fires on a real
 bypass attempt, even one the controller issued by reflex. Recorded as a positive enforcement event, not a nuisance.
 
+### context7 worked example #2 — exact infra contracts (rotation-gateway arc, 2026-06-27)
+Second demonstration of the FIX-DESIGN rule *"for exact-contract questions, go to context7 first"*, on real S0
+dependencies. Both pulled **version-pinned** from context7 (`/websites/litellm_ai` · `/animir/node-rate-limiter-flexible`)
+— ground truth a builder can cite instead of guessing from memory.
+
+**LiteLLM `router_settings` (`docs.litellm.ai/docs/proxy/config_settings`):**
+- `routing_strategy` ∈ `simple-shuffle` (DEFAULT, "RECOMMENDED for best performance") | `least-busy` |
+  `usage-based-routing` | `latency-based-routing`. **`simple-shuffle` needs NO Redis for a single instance** —
+  Redis (`redis_host/redis_password/redis_port`) is only for shared state across instances / usage-based TPM
+  tracking. ⇒ confirms S0 **F2** (use `simple-shuffle`, not the repo's `usage-based-routing-v2` which pulls Redis).
+- per-key pool = repeated `model_name` entries, each `api_key: os.environ/<VAR>` (the docs' own *"Free … Account"*
+  example uses `os.environ/OPENAI_FREE_API_KEY` — exactly our free-tier pattern).
+- failure knobs (exact keys): `allowed_fails: 3` + `cooldown_time: 30` + `retry_policy{AuthenticationErrorRetries,
+  TimeoutErrorRetries, RateLimitErrorRetries, ContentPolicyViolationErrorRetries, InternalServerErrorRetries}` +
+  `allowed_fails_policy{…ErrorAllowedFails}` (per-error-type) + `enable_pre_call_checks: true` (context-window guard).
+
+**rate-limiter-flexible (the multi-process escape hatch for per-key reservation — grounding caveat from Task #10):**
+- `new RateLimiterMemory({points, duration, blockDuration})` = in-memory, single-process (our local-first default);
+  `RateLimiterRedis` swaps in for multi-process — same shared API.
+- `consume(key, points=1, {customDuration})` → resolves `RateLimiterRes{consumedPoints, remainingPoints,
+  msBeforeNext, isFirstInDuration}`; **rejects** with the same object on limit-exceeded (use `msBeforeNext` as
+  retry-after) or with an `Error` on store failure. Shared API: `consume/get/set/block/delete/penalty/reward`;
+  `keyPrefix` avoids collisions; `inMemoryBlockOnConsumed` = fast in-process DoS block; `insuranceLimiter` = fallback
+  when the store is down.
+- **Use-decision (recorded so a future builder doesn't reinvent it):** for single-agent local-first, our own
+  `quotaTracker` atomic-synchronous-reserve suffices (zero deps); adopt `rate-limiter-flexible` ONLY if the gateway
+  goes multi-process / worker_threads (the Task-#10 concurrency caveat — synchronous critical sections stop being
+  atomic across processes).
+
+**Lesson reinforced:** context7 gave the *exact* `routing_strategy` Literal + the Redis-only-for-shared-state nuance
+that perplexity stated only fuzzily — and the precise `RateLimiterRes` shape. For "what are the exact config keys /
+method signatures", context7 (version-pinned) beats both memory and web search.
+
 ## The ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant (proven 2026-06-27 on the rotation-gateway arc)
 
 A third reusable choreography — for *deciding whether & how to build a thing* when working prior art exists. The
