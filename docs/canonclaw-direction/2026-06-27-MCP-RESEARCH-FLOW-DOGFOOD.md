@@ -40,4 +40,29 @@ this doc distills directly into an agent skill, not a raw notes dump.
 - _perplexity calls: pending Phase 2._
 - _gentleman-book calls: pending Phase 2 (B1/B5/C1)._
 
-_(Phase 2+ appends each call: query → source → yield → which atom it moved.)_
+### Session 2026-06-27 — Phase 2 Cluster A (runtime/language)
+**Query-shaping transcript (what was known before each call + why that query):**
+- Ran the branch-state preamble FIRST (`git log --all`, `ls src/ infra/`) → discovered `src/ash-core/inference/`,
+  `vault/`, `audit/` exist. This *reshaped* every downstream query: I no longer asked "is X buildable?" but
+  "does the EXISTING X suffice?" → cheap local `Read` BEFORE any external call (DG-1). Reading 5 small files
+  (port, adapter, quota, vault, merkle) pre-empted ~3 external feasibility queries.
+- Only AFTER local reads did I shape externals, via seqthinking: (1) context7 Bun — a *feasibility fact*, so
+  official docs not perplexity; (2) ONE perplexity web+social bundling A2+A4 — *market/forum* questions, so
+  perplexity not docs. This is the "cheapest sufficient tool per atom-type" rule in action.
+
+**Calls:**
+- `Read ×5` (local DNA) → established A1✅, B1✅, B3✅, B5✅(half), B7🔧, D2🔧. *Cheapest, highest-signal.*
+- `perplexity_ask` (web+social): OpenCode-vs-Crush + proxy latency → A2🔧, A4✅. Yield: host-decoupling insight
+  + localhost-makes-latency-negligible + SSE-passthrough-not-buffering.
+- `context7 /oven-sh/bun` (SSE/streaming) → A3✅. Yield: `Response(upstream.body)` passthrough + `server.timeout(req,0)`.
+
+**Brainstorming-style self-Q&A (cluster A):**
+- Q: Is the gateway language really an open question? → A: No — the existing TS substrate + Bun streaming settle it;
+  the *host* runtime (A2) is the open part, and it's decoupled, so it doesn't move the gateway-lang verdict.
+- Q: What would falsify TS/Bun? → A: If Bun couldn't proxy SSE (refuted by docs) or if Go bought a real proxy
+  advantage (perplexity found none; and Go would discard 5 existing TS primitives). DG-8 honored: tested, not assumed.
+- Q: Any hidden tension introduced? → A: Yes — A4 (low latency = passthrough) vs D3 (mid-stream retry = buffering).
+  Logged for cluster B/D resolution. (Skill lesson: always ask "did this verdict create tension with another atom?")
+
+**Proto-skill contribution:** add a STEP-0 "cheap-local-recon-before-external-calls" rule — a branch/code scan +
+targeted local reads routinely pre-empt external queries and reframe them from "feasible?" to "already exists?".
