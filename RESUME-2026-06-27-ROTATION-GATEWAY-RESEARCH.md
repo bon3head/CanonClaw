@@ -128,11 +128,11 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
   modules (key_encryptor, smart_router, rate_tracker read directly; rest via subagent).
 
 ## §H — Adaptive loop state
-- Active durable cron: **a4c5b1a2** (`17 */3 * * *`, 7-day expire). Chain: 5da3c0f1→771bc531→618ef8e1→68ebe044→
-  117a6717→a4c5b1a2 (replacement count 5). Self-replacing protocol in INCREMENTAL/VALIDATION docs §6: each fire
-  reads state → does next unblocked unit → updates ledger+commits → CronDelete self + CronCreate adapted successor
-  → completion guard (delete-no-successor only when Phase 5 GREEN). **On resume, the loop's CURRENT FOCUS should be
-  updated to: finish S0-readiness research (P-A/P-B/P-C) FIRST, then cluster C → Phase 4 → Phase 5.**
+- Active durable cron: **53c745cc** (`17 */3 * * *`, 7-day expire). Chain: 5da3c0f1→771bc531→618ef8e1→68ebe044→
+  117a6717→a4c5b1a2→53c745cc (replacement count 6). Self-replacing protocol: each fire reads state → does next
+  unblocked unit → updates ledger+commits → CronDelete self + CronCreate adapted successor → completion guard
+  (delete-no-successor only when Phase 5 GREEN). CURRENT FOCUS already set to **finish S0-readiness (P-A/P-B/P-C)
+  first**, then cluster C → Phase 4 → Phase 5. Invariant #1 points here (this primer).
 
 ## §I — Constraints / invariants to preserve (verbatim)
 - RESEARCH/DOCS ONLY until operator authorizes building S0; building = first production code.

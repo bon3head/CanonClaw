@@ -39,10 +39,11 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   append → INGEST-RESEARCH-SPEC-LOOP.md, Phase-5 audit-council. Build of S0+ = first code → needs operator go-ahead.
 
 ## Adaptive loop registry
-- Active cron id: **a4c5b1a2** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
-  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2.)
-- Replacement count: 5 · Last "CURRENT FOCUS": cluster C completeness + berry-13 → Phase 4 dogfood → Phase 5 council.
-- Phase 3 COMPLETE (ADR-0004 + incremental plan). Build of S0+ gated on operator authorization.
+- Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
+  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
+- Replacement count: 6 · Last "CURRENT FOCUS": FINISH S0-readiness (P-A/P-B/P-C) → cluster C → Phase 4 → Phase 5.
+- Phase 3 COMPLETE (ADR-0004 + incremental plan). S0-readiness research IN PROGRESS. Build of S0+ gated on operator auth.
+- Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
 
