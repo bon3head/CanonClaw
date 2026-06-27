@@ -25,8 +25,10 @@ increments S0→S6 (critical path S0→S1→S5).
   [Rust] + Mirrowel checked — moat unmet field-wide → hardens ADR-0004). Clusters A–E all green.
 - ✅ Phase 4 dogfood DONE — appended the ATOMIC-VALIDATION / PRIOR-ART CLEAN-ROOM loop variant (V1–V8) to
   `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`.
-- ⬜ Remaining: **Phase 5** — `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL
-  stress-testing ADR-0004 (then research tail is complete; build of S0+ still gated).
+- ✅ **Phase 5 audit-council DONE** — 4 adversarial perplexity frames → **ADR-0004 HOLDS, sharpened** (R1 justify on
+  moat+free-tier not rotation; R2 sharpen S0: 8GB footprint+supervision+version-pin; R3 reject OS-keychain/short-tokens
+  for this context; new measure-first C-MF1 [S1 native-vs-KAME] + C-MF2 [S0 gate]). See ADR-0004 §Amendments + ledger
+  §PHASE 5. **RESEARCH ARC COMPLETE.** Loop retired (CronDelete, no successor — next step is operator-gated build).
 - ⛔ Build S0+ : DEFERRED until operator says "build" (and all research done).
 - Task tracker (TaskList): #1✅ #2✅ #3 (Phase2) in_progress(effectively done) #4✅ #5 (dogfood) pending
   #6 (Phase5) pending #7 (S0-readiness) in_progress.
@@ -156,10 +158,10 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
    native rotation-on-429 confirmed; TDD split + secrets confirmed. **NEXT real action = step 3.**
 3. ✅ **DONE — Cluster C** (C1/C2/C3 ✅; berry-13[Rust]/Mirrowel checked → moat unmet field-wide; committed).
 4. ✅ **DONE — Phase 4 dogfood** (atomic-validation loop variant appended to `…-INGEST-RESEARCH-SPEC-LOOP.md`).
-   **NEXT real action = step 5 (Phase 5 council).**
-5. Phase 5: `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL (N differently-framed calls
-   stress-testing ADR-0004 vs real agentic-efficiency + pain points + arxiv/prior-art → delta/merge; openrouter
-   consensus DNA may help). If it contradicts ADR-0004, RECORD it (don't silently override). Commit.
-6. Adapt/retire the loop per its completion guard.
-7. **STOP — await operator "build S0"** before any code. Then execute S0 per the incremental plan (TDD red-first:
-   adapter unit tests first; the live proxy call is the gated smoke).
+5. ✅ **DONE — Phase 5 audit-council** (ADR-0004 HOLDS, sharpened: R1/R2/R3 + C-MF1/C-MF2; recorded in ADR §Amendments
+   + ledger §PHASE 5). Research arc complete.
+6. ✅ Loop retired (CronDelete, no successor — Phase-5-GREEN completion guard satisfied; next step operator-gated).
+7. **← YOU ARE HERE. STOP — await operator "build S0"** before any code. Then execute S0 per the incremental plan
+   (TDD red-first: adapter unit tests first; the live proxy call is the gated smoke), honoring the Phase-5
+   checkpoints — C-MF2 at S0 (8GB footprint + supervision + LiteLLM version-pin; `simple-shuffle` not usage-based-v2)
+   and C-MF1 at S1 (native-rotation vs KAME-carousel on free providers before building the custom carousel).

@@ -62,14 +62,40 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   methodology this arc proved (decompose→atoms; validate by evidence-strength order primary>prior-art>external;
   repomix+clean-room subagent; arbiter perplexity+gentleman→seqthinking before keystones; record-per-cluster;
   ADR+incremental plan; measure-first; adaptive self-replacing cron; STOP at build boundary). Next: Phase 5 council.
+- **2026-06-27** — PHASE 5 AUDIT COUNCIL done (4 adversarial perplexity frames + seqthinking merge). **VERDICT:
+  ADR-0004 HOLDS — sharpened, not reversed.** No frame reversed it; strongest anti-thesis (own-transport-in-TS for a
+  lean machine) is absorbed by the reversible-port+measure-first design; strongest pro-thesis (custody+audit+gov is an
+  unfilled gap) independently CONFIRMED at scholar level. 3 refinements: **R1** justify "own the brain" on the MOAT +
+  free-tier specificity, NOT generic rotation superiority (LiteLLM native rotation suffices for paid tiers); **R2**
+  sharpen S0 criteria — measure 8GB sidecar footprint, define supervision/startup-order, **pin LiteLLM version**
+  (drift proven); **R3** OS-keychain/short-lived-tokens rejected for this context (free static keys + co-located
+  prompt-injectable agent). 2 new measure-first checkpoints: **C-MF1** (S1: native-rotation vs KAME-carousel on free
+  providers — build carousel only if it beats native on free-tier edges) + **C-MF2** (S0: footprint/supervision/
+  version-pin = rent-vs-own gate inputs). Recorded in ADR-0004 §Amendments + plan S0/S1. **Research arc COMPLETE;
+  build of S0+ gated on operator authorization.**
+
+## PHASE 5 — AUDIT COUNCIL (adversarial stress-test of ADR-0004, 2026-06-27)
+Method: 4 differently-framed perplexity calls (steelman the rejected alternatives) → sequentialthinking delta/merge.
+
+| Frame | Adversarial thesis | Finding | Effect on ADR-0004 |
+|---|---|---|---|
+| **F1 NIH** | "Just use LiteLLM end-to-end; a custom rotation brain is NIH" | LiteLLM natively does retries+backoff+fallback+cooldown+routing; custom brain "overkill unless gains proven beyond config" | **HOLD + R1:** reframe — own the brain for the MOAT + free-tier edges, not rotation superiority. New checkpoint C-MF1. |
+| **F2 sidecar cost** | "Own transport in TS; the Python sidecar is hidden cost for a solo dev" | Real costs: supervision, startup order, **version drift (we hit it)**, double memory on 8GB; "own-transport-in-TS typically simpler on a lean machine" | **HOLD + R2:** already reversible behind the port + measure-first; sharpen S0 (footprint/supervision/version-pin). New checkpoint C-MF2. |
+| **F3 extra hop** | "Bespoke gateway in front of OSS gateway not worth it for a lone user" | Justified only for "niche req: strict credential isolation / custom routing"; simpler alts = short-lived tokens, OS keychain | **HOLD + R3:** our niche IS strict isolation of free static keys from a co-located prompt-injectable agent; simpler alts don't apply. Latency localhost ≈ sub-ms (A4). |
+| **F4 scholar/prior-art** | "Maybe the moat already exists in the literature" | "A fully integrated framework with server-side key custody + tamper-evident per-request audit + agent-immutable governance for a key-rotation proxy is NOT yet standard — a gap"; alts Portkey/Bifrost/Cloudflare/Vercel/OpenRouter lack the combo | **STRENGTHENS** — independent scholar-level confirmation of the moat (corroborates Cluster C). |
+
+**Net:** the council made ADR-0004 *more rigorous* without overturning it — the "survive stress tests" bar is met.
+The honest residual risk (F2 own-transport) is explicitly a measured, reversible call at S0, not a silent assumption.
 
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
   (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
-- Replacement count: 6 · Current "CURRENT FOCUS": **Phase 5 — verification-before-completion + perplexity AUDIT COUNCIL stress-testing ADR-0004.**
-- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness DONE** (Task #7). **Cluster C DONE**
-  (C1✅ C2✅ C3✅; moat unmet field-wide). **Phase 4 dogfood DONE** (atomic-validation loop variant appended).
-  Clusters A–E green. Build of S0+ gated on operator auth.
+- Replacement count: 6 · **RESEARCH ARC COMPLETE** — Phases 0–5 all done; Clusters A–E green; ADR-0004 holds
+  (Phase-5 council sharpened, not reversed). Per the completion guard (delete-no-successor only when Phase 5 GREEN),
+  the loop is to be **RETIRED (CronDelete, no successor)** — the next step (build S0) is operator-gated, not loop-driven.
+- Phase 3 COMPLETE (ADR-0004 + plan). **S0-readiness DONE** (Task #7). **Cluster C DONE** (moat unmet field-wide).
+  **Phase 4 dogfood DONE**. **Phase 5 audit-council DONE** (ADR-0004 HOLD + R1/R2/R3 + C-MF1/C-MF2). Build of S0+
+  gated on operator auth.
 - Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.

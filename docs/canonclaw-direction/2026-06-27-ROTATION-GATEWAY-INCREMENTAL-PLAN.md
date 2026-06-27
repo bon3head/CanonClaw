@@ -26,6 +26,11 @@ one stage = one commit, Fact-Sheet entries for stage claims, all §8 invariants 
   (never echoed); the hop latency is **measured** (empirical A4).
 - **RISK GATE:** if the proxy won't cleanly serve free providers, or latency is unacceptable → **revisit
   rent-vs-own transport BEFORE building the brain** (the architecture decision's deferred measurement).
+- **C-MF2 (Phase-5 council R2) — sidecar acceptance criteria, now part of S0 DONE-WHEN:** measure the LiteLLM
+  sidecar **memory footprint on 8GB**; define **process supervision + startup ordering** (proxy-up-before-gateway);
+  and **pin the LiteLLM version** (schema drift is proven — `usage-based-routing-v2`→Redis). These measurements are
+  the inputs to the rent-vs-own reversibility call. If the sidecar is too heavy/fragile → swap to Bun-native
+  transport (reversible, behind the port).
 
 ### S0-READINESS — research-validated (2026-06-27, before any code) · facts>vibes
 Sources: LiteLLM routing doc (primary, `docs.litellm.ai/docs/routing`) + perplexity P-A/P-B/P-C
@@ -79,6 +84,13 @@ test scaffold exists per F4. RISK GATE unchanged (latency/serve-fail → revisit
   (ii) key plaintext absent outside the `ZeroizingString` scope (test asserts buffer disposed); (iii) every call
   appends a Merkle entry, `verify()` passes, tamper → `verify()` fails; (iv) `freeOnlyGuard` rejects a non-free model.
 - **Pillars:** 2 (custody), 3 (audit), 6 (free-only), partial 4 (agent calls the port, never sees keys).
+- **C-MF1 (Phase-5 council R1) — justify the custom carousel before building it:** empirically compare
+  **LiteLLM-native rotation vs the KAME key carousel on FREE providers**. The council's honest finding: LiteLLM's
+  native rotation is largely sufficient for paid tiers, so the KAME brain must earn its place on **free-tier edge
+  cases** (daily-vs-minute, misleading retry hints, Groq compound delays) + being the per-attempt integration point
+  for custody+audit. Build the custom carousel **only if it measurably beats native on free-tier edges**; otherwise
+  rent rotation too and concentrate the build on the MOAT (S5). The moat — not rotation superiority — is the primary
+  reason to own the brain (ADR-0004 Amendment R1).
 - **RISK GATE:** hop latency too high for interactive coding → swap transport to Bun-native for the hot path
   (reversible — behind the port).
 

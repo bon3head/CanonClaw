@@ -59,3 +59,34 @@ Build the gateway as **"own the brain, rent the transport, grow incrementally"**
 - **Out of scope here:** actually writing the gateway code. Executing S0+ is the first production code of this arc
   and requires Justin's explicit authorization (the arc has been research/docs-only); never pushed without
   per-action approval (`[[ash_push_policy]]`).
+
+## Amendments
+
+### 2026-06-27 — Phase-5 audit-council refinements (decision HELD, sharpened)
+A 4-frame adversarial perplexity council (NIH/just-use-LiteLLM · Python-sidecar hidden costs · extra-hop maintenance ·
+scholar/prior-art) stress-tested this ADR. **Verdict: HOLD** — no frame reversed the decision; the strongest
+anti-thesis (own-transport-in-TS for a lean solo machine) is already absorbed by the reversible-port + measure-first
+design, and the strongest pro-thesis (the custody+audit+governance combination is an unfilled gap) was independently
+confirmed at scholar level. Three refinements + two new measure-first checkpoints:
+
+- **R1 (justification reframe).** Justify "own the brain" primarily on the **MOAT** (server-side key custody,
+  tamper-evident audit, fact-sheet, agent-can't-override governance — which LiteLLM/Portkey/Bifrost/Cloudflare/
+  Vercel/OpenRouter all lack) **and on free-tier specificity** (daily-vs-minute classification, misleading-retry-hint
+  parsing, Groq compound delays, free-only enforcement that LiteLLM's coarse `allowed_fails_policy` buckets crudely)
+  — **NOT** on generic rotation superiority. LiteLLM's native rotation is largely sufficient for paid tiers; the
+  custom brain must earn its place on the moat + free-tier edges, not on out-rotating LiteLLM.
+- **R2 (S0 acceptance criteria sharpened).** The Python-sidecar costs are real (process supervision, startup
+  ordering, port mgmt, cross-language debugging, double memory on 8GB, and **config-schema drift — already hit via
+  `usage-based-routing-v2`→Redis**). S0 must therefore additionally: measure sidecar memory footprint on 8GB; define
+  process supervision + startup ordering; and **pin the LiteLLM version**. If S0 shows the sidecar is too heavy/
+  fragile, the reversible port → Bun-native transport.
+- **R3 (alternatives explicitly rejected for THIS context).** OS-keychain / short-lived scoped tokens / env-isolation
+  (the council's "simpler" credential options) do not apply here: free providers issue only static keys (no
+  short-lived token flow), and a coding agent co-located on the same host with env access cannot be kept from keys by
+  OS-keychain alone — a custody proxy is the fitting control. Build-vs-buy gateways (Portkey/Bifrost/Cloudflare/
+  Vercel/OpenRouter) do not provide integrated custody+audit+governance for free-tier local-first sovereignty.
+- **New measure-first checkpoint C-MF1 (at S1).** Empirically compare LiteLLM-native rotation vs the KAME key
+  carousel on FREE providers; build the custom carousel only if it measurably beats native on free-tier edge cases —
+  otherwise rent rotation too and concentrate effort on the moat. (Recorded in the incremental plan S1.)
+- **New measure-first checkpoint C-MF2 (at S0).** R2's footprint/supervision/version-pin measurements are the S0
+  gate inputs for the rent-vs-own-transport reversibility call.
