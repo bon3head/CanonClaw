@@ -27,6 +27,47 @@ one stage = one commit, Fact-Sheet entries for stage claims, all §8 invariants 
 - **RISK GATE:** if the proxy won't cleanly serve free providers, or latency is unacceptable → **revisit
   rent-vs-own transport BEFORE building the brain** (the architecture decision's deferred measurement).
 
+### S0-READINESS — research-validated (2026-06-27, before any code) · facts>vibes
+Sources: LiteLLM routing doc (primary, `docs.litellm.ai/docs/routing`) + perplexity P-A/P-B/P-C
+(`docs/proxy/prod`, `docs/proxy/configs`, `docs/proxy/master_key_rotations`). All findings cite primary source —
+no behavior assumed. This section makes S0 buildable "intelligently"; it is the stress-test output the operator asked for.
+
+- **F1 — native key-rotation is CONFIG, confirmed (refines B2).** N `model_list` entries sharing one `model_name`,
+  each `litellm_params.api_key: os.environ/<VAR>`, = an N-key pool. On a `429`, `num_retries` **rotates to a
+  DIFFERENT deployment** (the failed one is excluded via `metadata._failover_excluded_ids`); `RateLimitError`
+  gets exponential backoff; generic errors retry immediately. So key-rotation-on-429 is **native**, not something
+  S0 must build. `cooldown_time` + `allowed_fails` cool an individual deployment (keyed by a deterministic hash of
+  `litellm_params` ⇒ per-key) and auto-recover. `allowed_fails_policy` (`RateLimitErrorAllowedFails`,
+  `ContentPolicyViolationErrorAllowedFails`) + `retry_policy` (`RateLimitErrorRetries`, `BadRequestErrorRetries`)
+  decouple thresholds/retries by error type — a COARSE map of our KAME 7-class (our brain refines what LiteLLM
+  buckets crudely; that refinement is the S1 moat, not S0).
+- **F2 — ⚠ GOTCHA that changes the S0 config (the key stress-test result).** The repo's
+  `infra/litellm/litellm-config.yaml` sets `routing_strategy: usage-based-routing-v2`, which **requires Redis**
+  to track TPM across instances. That contradicts ADR-0004 / atom B7 (no Redis for single-agent local-first).
+  → **S0 baseline uses `routing_strategy: simple-shuffle`** (Redis-free; weight- and rpm/tpm-aware; random
+  fallback). Defer `usage-based-routing-v2` until Redis is independently justified. **Do NOT boot S0 against the
+  existing config unchanged** — write a minimal S0 config (2–3 free providers, `simple-shuffle`).
+- **F3 — env/secret boot gotchas (→ feed S5 hardening).** `api_key: os.environ/<VAR>` resolves at **proxy
+  startup** — rotating a key needs a restart (no hot-reload). Bind to **`127.0.0.1` only**; set a `master_key`;
+  never echo `os.environ`. (master-key rotation has a documented procedure — `docs/proxy/master_key_rotations`.)
+- **F4 — TDD-for-S0 (confirmed split, satisfies strict TDD Guard).** Hermetic UNIT tests inject a `fetchFn` and
+  use **hand-written streaming SSE fakes** (preferred over record/replay cassettes for SSE determinism); drive
+  retry/rotation with a **counter-based fetchFn** emitting deterministic 429/5xx sequences; use **fake timers**
+  for backoff so tests are instant. A **separate, env-gated live smoke** (`tests/smoke/`, `SMOKE_LITELLM=1`,
+  excluded from the unit loop) hits the real proxy and **measures latency** — never in the TDD-guard one-test loop.
+- **F5 — secrets (confirmed).** `.env` `chmod 600` inside a `chmod 700` dir on the **native Linux fs** (the repo
+  `~/projects/CanonClaw` is native ✅; the master file at `/mnt/c/_DEVELOPMENT/.secret/…` is read **once** to
+  populate `.env`, never the runtime path). `.gitignore` + a secret-scan pre-commit (detect-secrets/git-secrets);
+  load without logging; **spawn the LiteLLM child with an explicit minimal env** so the agent process can't read
+  the parent's full secret env (→ Pillar 4 / S5); audit `/proc/<pid>/environ`. Graduate to age/sops only if/when
+  cross-machine.
+
+**S0 DONE-WHEN (refined by the above):** (a) `.env` populated from the master file for 2–3 free providers
+(chmod 600); (b) a **minimal S0 config** with `routing_strategy: simple-shuffle` (NOT the repo's usage-based-v2);
+(c) proxy boots bound to `127.0.0.1` with a `master_key`; (d) one `/v1/chat/completions` returns a free-model
+completion (keys never echoed); (e) **hop latency measured** (empirical A4); (f) the hermetic-unit + gated-smoke
+test scaffold exists per F4. RISK GATE unchanged (latency/serve-fail → revisit rent-vs-own before the brain).
+
 ## S1 — Rotation MVP (the brain, thinnest vertical slice) · CRITICAL PATH
 - **Build:** TS `KeySelector` (KAME `_get_best_key` RPM-aware LRU + anti-dogpile, in-mem health map) + single
   `classifyError` (KAME 7-class, 5xx-wins) + `vault` JIT-decrypt→`ZeroizingString`→dispose around the call +

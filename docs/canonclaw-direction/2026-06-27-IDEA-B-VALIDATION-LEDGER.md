@@ -37,12 +37,23 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   documented as rejected. Docs: `ADR-0004-rotation-gateway-own-brain-rent-transport.md` +
   `2026-06-27-ROTATION-GATEWAY-INCREMENTAL-PLAN.md`. Remaining (research): cluster C completeness, Phase-4 dogfood
   append → INGEST-RESEARCH-SPEC-LOOP.md, Phase-5 audit-council. Build of S0+ = first code → needs operator go-ahead.
+- **2026-06-27** — S0-READINESS RESEARCH DONE (Task #7). Perplexity P-A/P-B/P-C + LiteLLM routing doc (primary).
+  Wrote `…-INCREMENTAL-PLAN.md` §S0-READINESS (F1–F5). Findings: **F1** native key-rotation is config — on 429
+  `num_retries` rotates to a DIFFERENT deployment (`metadata._failover_excluded_ids`), per-key cooldown via
+  `cooldown_time`/`allowed_fails`, `allowed_fails_policy`+`retry_policy` decouple by error type (coarse map of
+  our 7-class) → refines **B2 ✅**. **F2 (stress-test result):** repo config uses `usage-based-routing-v2` which
+  **requires Redis** — contradicts B7/ADR-0004 no-Redis → **S0 must use `simple-shuffle`** (Redis-free) with a
+  minimal S0 config, NOT the repo config unchanged. **F3** env resolves at startup (restart to rotate), bind
+  127.0.0.1 + master_key. **F4** TDD split confirmed (DI fetchFn + hand-written SSE fakes > cassettes; fake-timers;
+  gated `tests/smoke/` SMOKE_LITELLM=1). **F5** secrets: .env chmod 600 native-fs, secret-scan pre-commit,
+  minimal-env child spawn (→ Pillar 4). S0 DONE-WHEN refined. Next: cluster C → Phase 4 dogfood → Phase 5 council.
 
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
   (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
-- Replacement count: 6 · Last "CURRENT FOCUS": FINISH S0-readiness (P-A/P-B/P-C) → cluster C → Phase 4 → Phase 5.
-- Phase 3 COMPLETE (ADR-0004 + incremental plan). S0-readiness research IN PROGRESS. Build of S0+ gated on operator auth.
+- Replacement count: 6 · Last "CURRENT FOCUS": cluster C completeness + berry-13 → Phase 4 dogfood → Phase 5 council.
+- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness research DONE** (Task #7, §S0-READINESS F1–F5).
+  Build of S0+ gated on operator auth.
 - Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.

@@ -17,8 +17,10 @@ increments S0→S6 (critical path S0→S1→S5).
 ## §B — Phase / task state
 - ✅ Phase 0 (plan) · ✅ Phase 1 (subagent plan review MINOR-FIX) · ✅ Phase 2 research (atoms A–E validated)
   · ✅ Phase 3 (synthesis → ADR-0004 + incremental plan).
-- ⏳ **Task #7 IN PROGRESS — S0-readiness research** (the operator's CURRENT focus; see §F — local configs read,
-  perplexity P-A/P-B/P-C + LiteLLM proxy-docs NOT yet run).
+- ✅ **Task #7 DONE — S0-readiness research** (perplexity P-A/P-B/P-C + LiteLLM routing doc run; written to
+  `…-INCREMENTAL-PLAN.md` §S0-READINESS F1–F5). **Key result:** repo config uses `usage-based-routing-v2`
+  (needs Redis) → **S0 baseline must use `simple-shuffle`** (Redis-free); native key-rotation-on-429 confirmed
+  (refines B2); TDD split + secret handling confirmed.
 - ⬜ Remaining research tail: Cluster C completeness (C1/C2/C3) + berry-13/Mirrowel relevance check ·
   Phase 4 dogfood (append MCP-research-flow into `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`)
   · Phase 5 (verification-before-completion + perplexity AUDIT COUNCIL stress-testing ADR-0004).
@@ -131,8 +133,8 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
 - Active durable cron: **53c745cc** (`17 */3 * * *`, 7-day expire). Chain: 5da3c0f1→771bc531→618ef8e1→68ebe044→
   117a6717→a4c5b1a2→53c745cc (replacement count 6). Self-replacing protocol: each fire reads state → does next
   unblocked unit → updates ledger+commits → CronDelete self + CronCreate adapted successor → completion guard
-  (delete-no-successor only when Phase 5 GREEN). CURRENT FOCUS already set to **finish S0-readiness (P-A/P-B/P-C)
-  first**, then cluster C → Phase 4 → Phase 5. Invariant #1 points here (this primer).
+  (delete-no-successor only when Phase 5 GREEN). CURRENT FOCUS now = **cluster C completeness + berry-13 →
+  Phase 4 dogfood → Phase 5 council** (S0-readiness DONE). Invariant #1 points here (this primer).
 
 ## §I — Constraints / invariants to preserve (verbatim)
 - RESEARCH/DOCS ONLY until operator authorizes building S0; building = first production code.
@@ -146,11 +148,9 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
 
 ## §J — EXACT resume actions (ordered)
 1. Re-read this primer + the LEDGER + the INCREMENTAL-PLAN + ADR-0004.
-2. **Finish S0-readiness research:** seqthinking → run perplexity P-A (LiteLLM proxy rotation best-practice),
-   P-B (TDD for proxy-backed adapter), P-C (secret/.env local-first) + LiteLLM proxy-config docs/source →
-   write an "S0-READINESS" section (into the incremental plan + ledger) capturing: the config-is-already-written
-   finding, the confirmed native-rotation behavior, the TDD-for-S0 split (hermetic adapter unit + gated live smoke),
-   secret handling, and any gotchas that reshape S0. Commit. Mark Task #7 done.
+2. ✅ **DONE — S0-readiness research** (P-A/P-B/P-C + LiteLLM routing doc → `…-INCREMENTAL-PLAN.md` §S0-READINESS
+   F1–F5; committed). Result: S0 must use `simple-shuffle` not the repo's `usage-based-routing-v2` (Redis);
+   native rotation-on-429 confirmed; TDD split + secrets confirmed. **NEXT real action = step 3.**
 3. Cluster C completeness (C1/C2/C3) + berry-13/Mirrowel relevance check. Commit.
 4. Phase 4 dogfood: APPEND the MCP research-flow into `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`. Commit.
 5. Phase 5: `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL (N differently-framed calls
