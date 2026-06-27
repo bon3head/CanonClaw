@@ -41,7 +41,8 @@ In `docs/canonclaw-direction/`:
 3. **`2026-06-26-INFERENCE-RUNTIME-DECISION.md`** — OpenCode verdict + matrix + extensibility + the "tool can't intercept provider calls" constraint.
 4. **`2026-06-26-KAME-ROTATION-EXTRACTION.md`** — full KAME engine extraction (7-class state machine, in-memory health map, per-call `api_key=` injection) + the 6 portable units for a TS port.
 5. **`2026-06-26-KAME-PORT-ARCHITECTURE-OPTIONS.md`** — O1–O5 options, tradeoffs, phased recommendation, honest mid-stream contract.
-6. **`2026-06-26-LITELLM-SOURCE-MAP.md`** — skeleton w/ all 21 LiteLLM source links; **sections still ⏳ (cluster-1 data extracted in §G below but not yet written into it).**
+6. **`2026-06-26-LITELLM-SOURCE-MAP.md`** — ✅ all 21 LiteLLM router source files ingested + INTEGRATION SUGGESTION PLAN written.
+7. **`2026-06-26-PAINPOINTS-AND-DIFFERENTIATION.md`** — forum pain-points→pillar validation, competition/security (incl. OpenCode RCE), + the **2 best gateway ideas** (A "Sculpt LiteLLM" vs B "Own the brain, rent the transport"; B recommended for user context).
 Memory: `~/.claude/projects/-home-justin-projects-CanonClaw/memory/inference_rotation_not_wired.md` (+ MEMORY.md pointer).
 **NOT yet created (TODO):** `2026-06-26-LITELLM-GROUNDING-AND-PRIORART.md` (its content = §D + §E below — write it next session).
 
