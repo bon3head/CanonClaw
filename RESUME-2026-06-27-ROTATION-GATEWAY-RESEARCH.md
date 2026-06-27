@@ -1,0 +1,161 @@
+# RESUME PRIMER — Rotation-Gateway Research Arc (2026-06-27)
+
+> **Supersedes** `RESUME-2026-06-26-LITELLM-ROTATION-RESEARCH.md` for this arc. Read this first on resume.
+> **Mode all arc:** RESEARCH/DOCS ONLY. Building the gateway (S0+) is **gated on explicit operator
+> authorization** — operator chose "finish ALL research + stress-test methods BEFORE any building." facts>vibes.
+
+---
+
+## §A — Long-horizon goal + the locked decision
+Build CanonClaw's bespoke **rotation inference gateway** (SP2) across 25+ free providers, as the swappable
+free-inference port under the Agentic Fact Sheet IP. **DECISION (ADR-0004, Accepted):** *"Own the brain, rent
+the transport, grow incrementally."* Domain/app (KAME rotation brain + single `classifyError` + `vault`
+custody + `MerkleChain` audit + Fact-Sheet/governance) = OURS in TS/Bun; transport = RENT LiteLLM behind a
+swappable `InferencePort` adapter (reversible). Clean-room donor algorithms, never fork. Build in 7 fact-gated
+increments S0→S6 (critical path S0→S1→S5).
+
+## §B — Phase / task state
+- ✅ Phase 0 (plan) · ✅ Phase 1 (subagent plan review MINOR-FIX) · ✅ Phase 2 research (atoms A–E validated)
+  · ✅ Phase 3 (synthesis → ADR-0004 + incremental plan).
+- ⏳ **Task #7 IN PROGRESS — S0-readiness research** (the operator's CURRENT focus; see §F — local configs read,
+  perplexity P-A/P-B/P-C + LiteLLM proxy-docs NOT yet run).
+- ⬜ Remaining research tail: Cluster C completeness (C1/C2/C3) + berry-13/Mirrowel relevance check ·
+  Phase 4 dogfood (append MCP-research-flow into `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`)
+  · Phase 5 (verification-before-completion + perplexity AUDIT COUNCIL stress-testing ADR-0004).
+- ⛔ Build S0+ : DEFERRED until operator says "build" (and all research done).
+- Task tracker (TaskList): #1✅ #2✅ #3 (Phase2) in_progress(effectively done) #4✅ #5 (dogfood) pending
+  #6 (Phase5) pending #7 (S0-readiness) in_progress.
+
+## §C — ALL session context files (the pointer list — read these to resume)
+**Decision + plans:**
+- `docs/decisions/ADR-0004-rotation-gateway-own-brain-rent-transport.md` — THE decision.
+- `docs/canonclaw-direction/2026-06-27-ROTATION-GATEWAY-INCREMENTAL-PLAN.md` — S0–S6 build plan (fact-gated).
+- `docs/canonclaw-direction/2026-06-27-IDEA-B-VALIDATION-PLAN.md` — the research plan (atoms, drift guards, loop §6).
+**Ledgers / findings (high-signal):**
+- `docs/canonclaw-direction/2026-06-27-IDEA-B-VALIDATION-LEDGER.md` — atom verdict table A1-A4,B1-B8,C1-C3,D1-D3,
+  E1-E7 + decisive-Q rollup + REC draft + ARCHITECTURE DECISION block + machine-wide DNA pointers + loop registry.
+- `docs/canonclaw-direction/2026-06-27-CLEANROOM-EXTRACTION.md` — KEYSTONE: free-llm-gateway + KAME full
+  pseudocode (§3), moat (§4), port plan (§5), COMBINED ARCHITECTURE (§7), top8/top5 (§8), KAME×FLG matrix (§9).
+- `docs/canonclaw-direction/2026-06-27-MCP-RESEARCH-FLOW-DOGFOOD.md` — the tool-flow trail (proto-skill).
+- `docs/canonclaw-direction/2026-06-26-*.md` (prior session): PAINPOINTS-AND-DIFFERENTIATION, LITELLM-SOURCE-MAP,
+  KAME-PORT-ARCHITECTURE-OPTIONS, KAME-ROTATION-EXTRACTION, INFERENCE-RUNTIME-DECISION, ROTATION-GATEWAY-USER-INTENT.
+- `RESUME-2026-06-26-LITELLM-ROTATION-RESEARCH.md` — prior arc (verified LiteLLM findings §D; don't re-fetch).
+- Phase-4 dogfood APPEND target: `docs/canonclaw-direction/2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md` (the
+  pre-existing "future agent skill" draft — operator wants the MCP flow folded INTO it).
+**Existing TS substrate (the build reuses — do NOT re-port):** `src/ash-core/inference/{inferencePort,
+liteLLMAdapter,quotaTracker,freeModelScore,freeOnlyGuard}.ts`, `vault/zeroizable-string.ts`,
+`audit/merkle-chain.ts` (+ causal-dag, execution-proof, types), `executor/{executorPort,openCode*Adapter}.ts`,
+`factsheet/{adapters,layers}`.
+**Transport config (S0 — see §F):** `infra/litellm/litellm-config.yaml`, `.env.example`.
+**repomix pack (tool artifact, NOT committed):** `$CLAUDE_JOB_DIR/tmp/flg-repomix.md` (free-llm-gateway, 56 files/191k tok).
+
+## §D — Atom verdicts (all clusters validated; key facts)
+- **A (runtime):** A1✅ TS/Bun (substrate exists) · A2🔧 OpenCode host (gateway host-decoupled) · A3✅ Bun.serve SSE
+  passthrough (oven-sh/bun docs) · A4✅ localhost hop negligible. **Q2 language ANSWERED → TS/Bun.**
+- **B (seam/security):** B2✅ **seam works BOTH ways** — LiteLLM accepts per-request api_key
+  (`clientside_credential_handler`) + per-entry `cooldown_time` (`cooldown_cache`) → prior "class-specific cooldown
+  gap" REFUTED; own-transport also proven (free-llm-gateway). B3✅ vault custody. B4✅ KAME 7-class classify
+  (5xx-wins, daily-vs-minute) EXCEEDS LiteLLM status-only. B5✅ MerkleChain + inference-gateway control-plane.
+  B6🔧 hardenable w/o HSM (loopback/OS-keychain/egress/OWASP-LLM01). B7✅ in-mem first, NO Redis single-agent.
+  B8🔧 own per-key/per-class metrics (LiteLLM Prometheus = its side only). **Q1 seam ANSWERED.**
+- **C (pillars):** PENDING completeness (architecture decision pre-answers C1: gateway=infra, factsheet=domain →
+  coexist by clean layering).
+- **D:** D1✅ KAME portable · D2🔧 openrouter-mcp consensus reusable (consensus_engine.py located, read pending)
+  · D3✅ SSE passthrough + re-rotate-only-pre-first-chunk (resolves A4↔D3).
+- **E (extracted features):** E1 analytics→Merkle · E2 dashboard(TUI subset) · E3✅ tool-call translation ·
+  E4✅ token pre-flight · E5🔧 sticky(SHA-256 id) · E6✅ model auto-discovery · E7🔧 fgk gateway-keys.
+
+## §E — Architecture + incremental plan (the build target)
+Combined architecture (CLEANROOM §7): inbound → auth(fgk/master) → validate → format/translate → smart-resolve →
+cache → sticky → **ProviderRouter [FLG penalty-decay + 7-gate + pre-flight + queue]** → **KeySelector [KAME
+RPM-aware LRU + anti-dogpile + carousel]** → vault.decrypt→ZeroizingString → upstream (LiteLLM transport) →
+**ONE classifyError** (KAME 5xx-wins, replaces FLG's 3 dispatchers) → adaptive cooldown + thaw → SSE safe_stream
+(re-rotate pre-first-chunk only) → MerkleChain audit + analytics → response. Stages S0–S6 in the incremental plan.
+
+## §F — S0-READINESS — RAW PROGRESS (in-flight; resume HERE)
+**S0 = transport baseline:** `.env` from key file + boot LiteLLM proxy w/ free providers + one `/v1/chat/completions`
+call + measure latency. **MAJOR FINDING (just read):** the proxy config + native rotation is **ALREADY WRITTEN**:
+- `infra/litellm/litellm-config.yaml` has full `model_list` groups **free-coder / free-chat / free-util / free-any**
+  with **multiple `api_key: os.environ/<VAR>` deployments per group** (= LiteLLM rotates/load-balances across keys
+  natively), `router_settings: {routing_strategy: usage-based-routing-v2, cooldown_time: 60, allowed_fails: 1,
+  num_retries: 3, enable_pre_call_checks: true, fallbacks: [free-coder→[free-chat,free-any], …]}`,
+  `litellm_settings: {drop_params: true, request_timeout: 120, num_retries: 3}`. NO key literals (env only); free-only.
+  ⇒ **Stress-test result (Q-D): native rotation across keys is CONFIG, not code — validates the rent-LiteLLM
+  decision.** S0 reduces to: populate `.env` + boot + one call + measure.
+- `.env.example` contract: `GEMINI_KEY_1..3 · OPENROUTER_KEY_1..6 · GROQ_KEY_1..3 · CEREBRAS_KEY_1..5`
+  (SambaNova/Mistral/NVIDIA NOT wired). Validate keys: `bun run keys:check` (or `bun run dash`).
+- **Boot command (from the config header):**
+  `source .venv/bin/activate && set -a && source .env && set +a && litellm --config infra/litellm/litellm-config.yaml`
+- Master key material: `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt` (NEVER commit; .env chmod 600).
+- The two agent-zero stacks (`~/agent-zero/.../usr/projects/canonclaw{,-gptoss}/stack/litellm/config.yaml`) are an
+  OLDER tiered approach (Fast/Code-Fast/Expert/Heavy + LM Studio + NIM + Hydra) — reference only; the repo's
+  free-* group config is current.
+
+**S0-readiness OPEN QUESTIONS still to research (NEXT ACTIONS):**
+- **Q-A (perplexity P-A):** LiteLLM proxy best practices — confirm `usage-based-routing-v2` + multi-key groups +
+  `retry_policy`/`allowed_fails_policy` give true per-key rotation+class cooldown; loopback bind + master_key;
+  env interpolation gotchas; free-tier gotchas. (Cite docs + GitHub issues.)
+- **Q-B (perplexity P-B):** TDD strategy for a proxy-backed adapter — hermetic UNIT (inject `fetchFn`/mock,
+  record-replay fixtures, contract tests) vs a GATED live smoke (manual, measures latency). **TDD-for-S0 nuance
+  (DECIDED):** TDD'd part = the InferencePort adapter (given a fetch stub → parses/returns; given 429 → surfaces);
+  the live proxy call = a SEPARATE gated smoke (evidence, not a TDD-Guard-watched test). Keeps strict TDD Guard
+  satisfiable.
+- **Q-C (perplexity P-C):** secure local .env handling for 25+ keys (chmod 600, .gitignore, no log leakage,
+  loopback, proxy master-key).
+- **LiteLLM proxy-config docs/source (primary):** confirm exact `router_settings` keys for native rotation/fallback
+  (reuse RESUME-2026-06-26 §D; only fetch proxy-config specifics).
+**Then:** write an "S0-READINESS" section into the incremental plan (or a dedicated note) + ledger; THEN cluster C
++ berry-13 + Phase 4 dogfood + Phase 5 audit-council; THEN await operator "build" for S0.
+
+## §G — All MCP calls / research done this session (don't re-run; cite)
+- **sequential-thinking:** ~52 thoughts (planning, cluster gates, arbiter syntheses, architecture decision,
+  incremental plan, S0 framing). Thought history is ephemeral — conclusions are in the docs above.
+- **perplexity (web+social, tokenless):** (1) OpenCode-vs-Crush + proxy latency; (2) machine-wide DNA ingestion
+  best-practice; (3) sidecar security (B6) — MrFadiAi/free-llm-gateway surfaced, hardening patterns, OWASP LLM01;
+  (4) control-plane prior art (B5) — tianpan.co inference-gateway pattern, control/data-plane split; (5) fork-vs-
+  rewrite-vs-wrap → strangler-fig; (6) own-transport-vs-rent-LiteLLM → blend, 24-adapter tax is dominant cost;
+  (7) MVP/YAGNI + language → rotation-first MVP, TS-repo + LiteLLM-as-service. Key forum cites in PAINPOINTS doc +
+  ledger. **S0 perplexity P-A/P-B/P-C NOT yet run.**
+- **gentleman-book (keyword search_book; semantic DOWN — needs OPENAI_API_KEY/Ollama):** Hexagonal Architecture,
+  Clean Architecture (Ch.5 Plugins, Ch.11 maintenance MySQL→PostgreSQL, Ch.13 Adapters), **AI Orchestration
+  Patterns** ("LLMs are external infrastructure; domain pure; never let the model make architecture decisions").
+- **context7:** `/oven-sh/bun` SSE/streaming (A3 ✅).
+- **repomix:** packed free-llm-gateway → `$CLAUDE_JOB_DIR/tmp/flg-repomix.md`.
+- **clean-room extraction subagent** `aaee37206b4d93902` (sonnet, 149k tok): full pseudocode → CLEANROOM-EXTRACTION.md.
+- **plan-review subagent** (sonnet): MINOR-FIX verdict (Phase 1 gate).
+- **Primary source read:** LiteLLM v1.89.2 in `.venv` (clientside_credential_handler, cooldown_cache,
+  cooldown_handlers, base_routing_strategy, cooldown_callbacks); KAME `kame_engine.py` v1.0.3; free-llm-gateway
+  modules (key_encryptor, smart_router, rate_tracker read directly; rest via subagent).
+
+## §H — Adaptive loop state
+- Active durable cron: **a4c5b1a2** (`17 */3 * * *`, 7-day expire). Chain: 5da3c0f1→771bc531→618ef8e1→68ebe044→
+  117a6717→a4c5b1a2 (replacement count 5). Self-replacing protocol in INCREMENTAL/VALIDATION docs §6: each fire
+  reads state → does next unblocked unit → updates ledger+commits → CronDelete self + CronCreate adapted successor
+  → completion guard (delete-no-successor only when Phase 5 GREEN). **On resume, the loop's CURRENT FOCUS should be
+  updated to: finish S0-readiness research (P-A/P-B/P-C) FIRST, then cluster C → Phase 4 → Phase 5.**
+
+## §I — Constraints / invariants to preserve (verbatim)
+- RESEARCH/DOCS ONLY until operator authorizes building S0; building = first production code.
+- NEVER: `git push` w/o explicit auth · `git add -A`/`.` · `--no-verify` · touch `.facts`/`.facts.staging` ·
+  blanket `facts check`. Commit footer needs a BLANK LINE before `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
+  (commitlint warns otherwise — non-blocking).
+- Free-only (group aliases free-coder|free-chat|free-util|free-any; never hardcode a model id/key literal).
+- Keys: `/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt`; `.env` chmod 600, never committed; keys never in agent context.
+- Stack: Bun/TS, `bun:test`; sovereign/local-first/8GB/no-telemetry. Avoid `cd` in Bash (CWD persists → use absolute paths).
+- One stage/cluster = one commit; explicit file staging.
+
+## §J — EXACT resume actions (ordered)
+1. Re-read this primer + the LEDGER + the INCREMENTAL-PLAN + ADR-0004.
+2. **Finish S0-readiness research:** seqthinking → run perplexity P-A (LiteLLM proxy rotation best-practice),
+   P-B (TDD for proxy-backed adapter), P-C (secret/.env local-first) + LiteLLM proxy-config docs/source →
+   write an "S0-READINESS" section (into the incremental plan + ledger) capturing: the config-is-already-written
+   finding, the confirmed native-rotation behavior, the TDD-for-S0 split (hermetic adapter unit + gated live smoke),
+   secret handling, and any gotchas that reshape S0. Commit. Mark Task #7 done.
+3. Cluster C completeness (C1/C2/C3) + berry-13/Mirrowel relevance check. Commit.
+4. Phase 4 dogfood: APPEND the MCP research-flow into `2026-06-22-INGEST-RESEARCH-SPEC-LOOP.md`. Commit.
+5. Phase 5: `superpowers:verification-before-completion` + perplexity AUDIT COUNCIL (N differently-framed calls
+   stress-testing ADR-0004 vs real agentic-efficiency + pain points + arxiv/prior-art → delta/merge; openrouter
+   consensus DNA may help). If it contradicts ADR-0004, RECORD it (don't silently override). Commit.
+6. Adapt/retire the loop per its completion guard.
+7. **STOP — await operator "build S0"** before any code. Then execute S0 per the incremental plan (TDD red-first:
+   adapter unit tests first; the live proxy call is the gated smoke).
