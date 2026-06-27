@@ -25,11 +25,18 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   user pulled **free-llm-gateway** (PRIMARY prior art, ~80% of Idea B shipped) → new clean-room ledger
   `2026-06-27-CLEANROOM-EXTRACTION.md` (3 modules encoded by main agent; extraction subagent running for the
   rest + KAME carousel). Added extracted-feature atoms E1–E7. Next: integrate subagent output → §4/§5; cluster C.
+- **2026-06-27** — Clean-room extraction subagent COMPLETE (149k tok, 22 tool-uses). CLEANROOM-EXTRACTION.md
+  finalized: full per-feature pseudocode (§3-cont), §4 moat (6 pillar gaps), §5 port plan, §7 **combined target
+  architecture** (FLG provider-layer × KAME key-layer × our pillars — validated vs gentleman-book separation-of-
+  concerns), §8 top-8-extract/top-5-avoid, §9 divergence matrix. Key synthesis: ONE `classifyError` (KAME's,
+  5xx-wins) replaces FLG's 3 divergent dispatchers; re-rotate only pre-first-chunk (D3✅). E3✅ E5🔧 confirmed.
+  REC-2 (fork-FLG-Python) further weakened by subagent's top-5-defects. Next: cluster C + berry-13 check → Phase 3.
 
 ## Adaptive loop registry
-- Active cron id: **618ef8e1** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
-  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1.)
-- Replacement count: 2 · Last "CURRENT FOCUS": Phase 2 cluster B (seam spike B2 + KAME-error-map B4).
+- Active cron id: **68ebe044** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
+  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044.)
+- Replacement count: 3 · Last "CURRENT FOCUS": integrate clean-room subagent → §4/§5 + cluster C.
+- Background extraction subagent: **aaee37206b4d93902** (free-llm-gateway + KAME pseudocode; running).
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
 
@@ -97,12 +104,12 @@ Append the MCP research flow into the PRE-EXISTING skill draft **`docs/canonclaw
 | C3 | Composable agent-first config beats YAML pain | ⬜ | | | | cluster C |
 | D1 | KAME portable (license + technical) | ✅ | `kame-api-engine/LICENSE` present; pure-Python algorithm | — | KAME (concept→TS) | free-to-use (user-confirmed); algorithm is portable; 3 copies (docs=v1.0.3 canonical) |
 | D2 | openrouter-mcp consensus reusable for council | 🔧 | `inference/quotaTracker.ts` header (clean-room of openrouter-mcp `free/quota.py`) + `openrouter-mcp/.../collective_intelligence/consensus_engine.py` | — | openrouter-mcp | quota reuse PROVEN once; consensus_engine.py located (D2 read pending for Phase-5 council) |
-| D3 | Streaming: passthrough vs buffered (mid-stream retry) | 🔧 | free-llm-gateway README "SSE passthrough with mid-stream error handling" (main.py — subagent confirming) | DX latency vs resilience | free-llm-gateway main.py | **A4↔D3 resolved in principle:** SSE passthrough (low latency) + re-rotate ONLY pre-first-chunk; after first chunk, fail clean (matches KAME `got_any_chunk` guard). Confirm exact main.py behavior via subagent. |
+| D3 | Streaming: passthrough vs buffered (mid-stream retry) | ✅ | free-llm-gateway `main.py:219-246` `safe_stream` + KAME `got_any_chunk` guard | DX latency vs resilience | PORT-IMPROVED | **A4↔D3 RESOLVED:** SSE passthrough (low latency); on mid-stream error emit terminal `data:{error}`+`[DONE]`; re-rotate ONLY pre-first-chunk, after first chunk fail clean |
 | **E1** | Observability-as-product (request log + analytics) | 🔧 | free-llm-gateway `request_db.py` (SQLite + 5 analytics endpoints) | budget/opacity pain | request_db.py → MerkleChain | PORT-IMPROVED: analytics queries over our tamper-evident log |
 | **E2** | Dashboard (web UI) | 🔧 | free-llm-gateway `templates/` `static/` (18 tabs) | DX | extract Keys/RateTracking/Logs/Fallbacks | the "webui" half of the harness; extract subset |
-| **E3** | Tool-call OpenAI↔Gemini translation | ⏳ | free-llm-gateway `tool_call_translator.py` `format_translator.py` | cross-provider tool calling | subagent | needed for coding-agent function-calling across free providers |
+| **E3** | Tool-call OpenAI↔Gemini translation | ✅ | free-llm-gateway `tool_call_translator.py:1-297` + `format_translator.py:1-523` | cross-provider tool calling | PORT-AS-IS (fix stable IDs, per-group merge) | type-map STRING/NUMBER/OBJECT/ARRAY; OpenAI-canonical ↔ claude/gemini/vertex |
 | **E4** | Token pre-flight estimation | ✅ | free-llm-gateway `token_estimator.py` + `rate_tracker.would_exceed_token_limit` | avoid hitting TPM/TPD mid-call | PORT-AS-IS | pre-route TPM/TPD guard |
-| **E5** | Sticky sessions (provider affinity) | ⏳ | free-llm-gateway `sticky_sessions.py` (30-min) | conversation continuity | subagent | affinity vs rotation tradeoff for multi-turn coding |
+| **E5** | Sticky sessions (provider affinity) | 🔧 | free-llm-gateway `sticky_sessions.py:1-216` (TTL 1800s) | conversation continuity | PORT-IMPROVED | use SHA-256 conv-id (their `hash()` is PYTHONHASHSEED-unstable) |
 | **E6** | Model auto-discovery + alias/tier map | ✅ | free-llm-gateway `sync_providers.py` + `smart_router.py` + `models.yaml` | "260+ free models" upkeep | PORT-AS-IS (free-only filter) | aliases→config; auto-sync awesome-free-llm-apis |
 | **E7** | Gateway keys (fgk-) + roles + timing-safe auth | 🔧 | free-llm-gateway `gateway_auth.py` | access control | PORT-IMPROVED | bind to governance/immutability; the client-facing auth layer |
 

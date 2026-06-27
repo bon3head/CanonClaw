@@ -99,13 +99,187 @@ equipped to build the optimal CanonClaw inference gateway from the extracted DNA
 - **Correctness:** HIGH (clean rolling-window math; per-bucket lock). Minor: `get_all_usage` reconstructs a "dummy full_key" from suffix (cosmetic). O(n) scans per check — fine at this scale.
 - **Port verdict:** ✅ PORT-AS-IS, layered OVER our `quotaTracker` (which already does daily+minute atomic). Add TPM/TPD + the pre-flight `would_exceed` + the provider-limits table. **Pillar 5** (expose usage via control-plane), **Pillar 1** (usage is provenance).
 
-## §4 — What they LACK (our moat) — fill at synthesis
-_(pending subagent's "things done badly" + the gap-vs-pillars analysis)_
+## §4 — What BOTH donors LACK (our moat — concretely evidenced)
+Neither FLG nor KAME has any of these; each maps to a CanonClaw pillar:
+1. **Server-side key custody** — both pass RAW key strings into the upstream call (FLG: `Bearer {provider.api_key}` in httpx headers; KAME: `api_key=key` into `acompletion`). FLG keeps a **resident decrypted dict** + a raw `get_keys()`. Neither zeroizes; neither keeps keys out of agent reach. → **Pillar 2** (`vault/ZeroizingString` JIT-decrypt, never-in-agent-context).
+2. **Tamper-evidence** — FLG's audit is a plain **mutable SQLite** table (`DELETE/UPDATE` undetectable). → **Pillar 3** (`audit/MerkleChain` SHA256(prev‖row)).
+3. **Fact Sheet / hallucination control** — neither has spec↔code↔test provenance or an un-fakeable gate. → **Pillar 1** (wholly ours).
+4. **Governance the agent can't override** — neither isolates a semi-trusted (prompt-injectable) agent from the key vault / config / egress. → **Pillar 4** (categorical-superiority: key-exfil, egress, token-forgery, prompt-injection).
+5. **Agent-orchestratable control plane** — FLG has a human HTML dashboard; neither exposes a scoped, **secret-free, agent-drivable** control API. → **Pillar 5**.
+6. **Determinism/correctness** — unlocked module-level global mutable state (both); FLG tumbling-window TOCTOU; unstable `hash()` session/tool IDs (PYTHONHASHSEED). → we use class instances + explicit locks + sliding windows + stable BLAKE2/SHA-256 IDs.
 
-## §5 — Unified port plan — fill at synthesis
-_(PORT-AS-IS / PORT-IMPROVED / OURS-ALREADY / REJECT consolidated; sequence)_
+## §5 — Unified port plan (consolidated)
+- **PORT-AS-IS** (algorithm → TS, free-only filter applied): smart-router resolution (alias/tier/family), `rate_tracker` sliding-window + pre-flight `would_exceed_token_limit`, `token_estimator` (~4 chars/tok), `response cache` (default **OFF** for agents; `X-Cache-Bypass`), `custom_combos` (= our `free-coder|free-chat|free-util|free-any` group aliases), `request_queue` (bounded + `[5,15,30,60]s` backoff; fix leak + shared client).
+- **PORT-IMPROVED** (concept, our hardening): KAME `_classify_error`/`_extract_retry_delay`/per-kind backoff/`_get_best_key`/`_thaw_server_cooled_keys`/carousel → TS `KeySelector`+`classifyError` (single source of truth) wrapping keys in `ZeroizingString` + audit per iteration; FLG `PenaltyTracker` (provider-level decay); `safe_stream` (mid-stream guard + `got_any_chunk`); `gateway_auth` (fgk- + hmac.compare_digest + Fernet-at-rest, **separate enc key**, async write, rotation API); `request_db` (+`hash`+`session_id` columns → Merkle chain); `health` (cheap single-token probe not `/models`, lock `disabled_keys`); `format_translator`/`tool_call_translator` (stable IDs, fix merge); `sticky_sessions` (SHA-256 id); `token_compressor` (null-content guard, rename strat-4 "context_windowing").
+- **OURS-ALREADY** (don't re-port): `quota_tracker` (our `quotaTracker.ts` = sliding atomic, theirs is tumbling/TOCTOU — but steal their free-tier limit CONSTANTS), `key_encryptor` (our `vault` — but keep the AES/Fernet-at-rest pattern for persisted stores).
+- **REJECT**: `oauth_manager` (we use static keys; their Claude-Pro/Cursor OAuth endpoints are speculative), HTML dashboard (we use Bubbletea TUI — keep its API surface as control-plane layout reference).
 
 ## §6 — Open questions / vibe-coded correctness risks to verify
 - key_encryptor: resident decrypted dict + raw `get_keys` = custody gap (we fix via JIT+zeroize).
 - Confirm whether `router.py` does TRUE round-robin or penalty-priority (subagent).
-- Confirm SSE mid-stream: do they re-rotate after first chunk (A4↔D3 tension) or fail clean? (subagent → main.py).
+- Confirm SSE mid-stream: **RESOLVED** — FLG `safe_stream` passes chunks through and on exception emits a terminal
+  `data: {"error":...}` + `data: [DONE]`; KAME's `got_any_chunk` guard re-raises (does NOT re-stream) once a chunk
+  emitted. ⇒ our rule: **re-rotate ONLY pre-first-chunk; after first chunk, fail clean** (A4 low-latency passthrough
+  preserved; D3 retry confined to connect time). B2 own-transport confirmed (FLG uses no LiteLLM).
+
+---
+
+## §3-cont — Full per-feature PSEUDOCODE (clean-room extraction subagent `aaee37206b4d93902`, 2026-06-27)
+> Reimplementation reference for an independent Opus agent. Cite-as: `free-llm-gateway/<file>:L…`. Vibe-coded →
+> each block carries a correctness-confidence. Constants are reproduced with values.
+
+### Request lifecycle — `main.py:L274-443` (PORT-IMPROVED, conf MED)
+```
+1 verify auth: hmac.compare_digest(master) OR sha256-hash lookup for fgk- gateway key
+2 pydantic validate (roles∈{system,user,assistant,tool}; assistant needs content|tool_calls; tool needs tool_call_id)
+3 detect_format → translate_to_openai if claude/gemini/vertex   (detection in format_translator)
+4 if len(messages)>=6 and RTK_COMPRESSION!=false: compress_messages (4-strategy)
+5 smart_router.resolve(model)  (alias→family→tier→fallback)
+6 if tools requested and !model.supports_tools: find_model_with_capability("supports_tools") else 400
+7 cache check (non-stream): key=sha256(json({model,messages,temperature},sort_keys))[:32]
+8 sticky: extract conversation_id → preferred (provider,model)
+9 result,provider,pmodel = router.route_request(model, body, client)   # AllRateLimited→queue/429
+10 update sticky + per-key rate tracker + usage + quota_tracker.record + request_db.log
+11 non-stream: cache response
+12 stream→StreamingResponse(safe_stream(...)) headers{Cache-Control:no-cache,X-Accel-Buffering:no,X-Provider,X-Routed-Via}
+   non-stream→JSONResponse(result, headers{X-Provider,X-Cache,X-Routed-Via})
+```
+`safe_stream` (L219-246): `for chunk in stream: yield chunk` / `except: yield data:{"error":{type:"stream_error"}}; yield data:[DONE]`.
+`_handle_rate_limited` (L446-477): stream→429; else enqueue→(id,wait); BLOCKING wait≤120s else 202+poll_url.
+⚠ FLG defects here: `_sync_keys_to_config()` + `global config` reassignment unlocked (races); raw key reaches httpx headers.
+
+### Provider PenaltyTracker (decay) — `router.py:L36-100` (PORT-IMPROVED, conf MED)
+```
+PENALTY_PER_429=3  MAX_PENALTY=10  DECAY_INTERVAL_S=120  DECAY_AMOUNT=1
+record_hit:  penalty=min(penalty+3,10); last_hit=now
+record_success: penalty=max(penalty-1,0); if 0 del
+get_penalty: steps=floor((now-last_hit)/120); penalty=max(penalty-steps,0); last_hit=now; return penalty
+```
+### Provider selection + retry — `router.py:L164-434` (PORT-IMPROVED)
+```
+_select_provider: estimated=estimate_request_tokens(payload)
+  candidates = fallbacks where: enabled & provider.api_key & !rate_limiter.is_limited & health.is_available
+    & !per_key.is_limited & !per_key.would_exceed_token_limit(estimated) & !per_key.is_on_cooldown
+  if >1: sort by penalty_tracker.get_penalty; round-robin: idx=rr_index[model]%n; rotate list; rr_index[model]+=1
+route_request: MAX_RETRIES=10 providers; per-provider RETRY_MAX_ATTEMPTS=2; BACKOFF_BASE=1.0
+  for (provider,model) in candidates[:10]:
+    for attempt in 0..2:
+      send; on success→penalty.record_success; return
+      on timeout(status0)→break to next provider
+      on 429→ if retry_after & attempt<max: sleep(retry_after);continue; else rotate_key; penalty.record_hit; per_key.set_cooldown(30s); break
+      on 5xx→ if attempt<max: sleep(1.0*2^attempt); continue
+      on 401/403→ rotate_key; fall through
+  if all errors were 429→ raise AllRateLimitedError else RuntimeError
+```
+⚠ `_rr_index` unlocked; classification duplicated here vs health vs KAME (consolidate to one classifyError).
+
+### KAME `_classify_error` — `kame_engine.py:L812-859` (PORT-IMPROVED, conf HIGH — best in either codebase)
+```
+timeout (asyncio.Timeout|"timeout") → (3,"timeout")
+5xx STATUS WINS over body text: status∈{500,502,503,504,529} or msg has "service unavailable"/"bad gateway"/... → (5,"server",status)
+429 or rate-limit indicator:
+  parsed=_extract_retry_delay(exc)
+  if daily/account markers in msg {"perday","per day","/day","rpd","daily","insufficient_quota",...}:
+     kind = "insufficient_quota" if "insufficient" in msg else "daily"; delay=max(parsed, DAILY_COOLDOWN=3600); → (delay,kind)
+  else → (parsed,"per_minute")
+else → (20,"other")
+```
+### KAME `_extract_retry_delay` — `kame_engine.py:L739-809` (conf HIGH)
+```
+priority: exc.retry_after(float) → exc.retry_delay(Google RetryInfo .seconds/.nanos) → headers["retry-after"]
+  → regex on msg: r'(?:retry[_\s-]*(?:after|delay|in)|try\s+again\s+in)[:\s"\']*([0-9][0-9hms\.\s]*)'
+  parse compound "6m 11.52s"/"2h 30m"/"90s"; accept 0<v<=86400; default 20
+```
+### KAME `_mark_key_health` (per-kind adaptive backoff) — `kame_engine.py:L614-696` (conf HIGH)
+```
+success: last_used=now; sick_until=0; request_log.append(now){double-count→even dispersion}; consecutive_rl=consecutive_server=0
+fail(kind,delay):
+  daily|insufficient_quota: consecutive_rl++; applied=max(delay, min(20*2^(rl-1), 3600))
+  per_minute: consecutive_rl++; if rl>=2: applied=max(delay, min(20*2^(rl-2), RL_CAP=300))   # trust hint on 1st strike
+  server: consecutive_server++; applied=max(delay, min(5*2^(sv-1), SERVER_CAP=90))            # 5→10→20→40→80→90
+  sick_until=now+applied; last_sick_at=now
+```
+### KAME `_get_best_key` (RPM-aware LRU + anti-dogpile/herd) — `kame_engine.py:L1040-1093` (conf HIGH)
+```
+LOCK: prune request_log<now-60 for all keys
+ healthy=[k where sick_until<now]; if none: return min(all,key=sick_until),"EXHAUSTED_RETRY"
+ if "Compress" ctx and len(healthy)>1: fresh=[k where last_sick_at==0 or now-last_sick_at>5]; if fresh: healthy=fresh
+ best=min(healthy,key=(len(request_log), last_used))           # fewest-in-60s, LRU tiebreak
+ best.last_used=now            # ANTI-DOGPILE (mark used before unlock)
+ best.request_log.append(now)  # ANTI-THUNDERING-HERD (looks busier to concurrent selectors)
+ return best,"SUCCESS"
+```
+### KAME `_thaw_server_cooled_keys` — `kame_engine.py:L699-736` (conf HIGH)
+```
+# on success after a full-pool sleep: only SHORTEN server-cooled keys, never daily/quota/auth, never extend
+for i,(k,kd) in keys: if k!=success_key and kd.consecutive_server>0 and kd.sick_until>now:
+   target=now+3.0+(i%5)*0.4; if target<kd.sick_until: kd.sick_until=target
+```
+### KAME eternal carousel — `kame_engine.py:L1289-1541` (conf HIGH)
+```
+loop: key,status=_get_best_key
+  EXHAUSTED_RETRY: eta=min(sick_until-now); sleep(min(eta+0.5,60)+jitter) in 1s slices honoring intervention; continue (NEVER call with sick key)
+  try acompletion(api_key=key, stream); if stream: for chunk: got_any_chunk=True; (empty→mark 3s "other"; continue)
+      mark success; if slept: _thaw_server_cooled_keys; return
+  except A0-passthrough: raise; except (got_any_chunk): raise   # don't re-stream
+  except terminal(400/404/422/content_policy): raise
+  except auth(401|invalid-key text): mark(3600,"auth"); continue   # quarantine, next key
+  except other: delay,kind=_classify_error; mark(delay,kind); sleep(0.05); continue
+```
+### gateway_auth — `gateway_auth.py:L72-265` (PORT-IMPROVED, conf MED)
+```
+generate: "fgk-"+secrets.token_urlsafe(32)
+validate(raw): if !startswith("fgk-"):None; h=sha256(raw); for stored: if hmac.compare_digest(h,stored): ok
+  if !enabled:None; touch last_used/count; return key{permissions:{allowed_models[],allowed_providers[],max_rpm,max_tpm,is_admin}}
+store: data/gateway_keys.json, Fernet(master) at rest    ⚠ sync-write every validate; enc key == auth key (fix: separate)
+```
+### request_db (audit substrate) — `request_db.py:L25-415` (PORT-IMPROVED → MerkleChain, conf MED)
+```
+schema requests(id,timestamp,model,provider,provider_model,success,error,latency_ms,prompt/completion/total_tokens,attempt)
+  PRAGMA journal_mode=WAL; index(timestamp,provider,model,success)
+queries: summary | by_model | by_provider | timeline(strftime hour|day) | errors(CASE-WHEN text categorize)
+OUR CHANGE: + hash=sha256(prev_hash‖row) + session_id + request_id; move error-categorize to app layer
+```
+### Supporting (concise): 
+- `health.py:L1-377` 2-threshold (2 fail→down, 3 auth-fail→auto-disable key); 180s cycle alternating provider/key; cooldown 300s. FIX: probe cheap completion not `/models` (a daily-dead key still 200s on /models); lock disabled_keys.
+- `request_queue.py:L1-221` bounded(100), workers retry `[5,15,30,60]s`, blocking(≤120s)|202-poll. FIX: shared client, expire pending, audit on completion.
+- `format_translator.py:L1-523` OpenAI canonical ↔ claude/gemini/vertex (role+finish_reason maps). FIX: claude-detect add `&& messages present`.
+- `tool_call_translator.py:L1-297` OpenAI tools ↔ Gemini functionDeclarations (type map STRING/NUMBER/.../OBJECT/ARRAY). FIX: stable IDs (not hash(name)), per-group merge.
+- `sticky_sessions.py:L1-216` conv_id→(provider,model) TTL 1800s, cleanup 300s. FIX: SHA-256 id (their hash() is PYTHONHASHSEED-unstable).
+- `token_compressor.py:L1-197` 4 strat (merge_system, dedup_consecutive, whitespace, context_window keep_recent=20). FIX: null-content guard; strat4 is truncation not summary.
+- `token_estimator.py:L1-71` chars//4 + len(msgs)*4 + tools//4 + 10. PORT-AS-IS.
+- `cache.py:L1-121` OrderedDict LRU, TTL 1800s, max 1000, key=sha256({model,messages,temperature})[:32]. PORT-AS-IS (default OFF for agents).
+- `custom_combos.py:L1-199` named fallback chains (weight desc) → ModelConfig. = our free-* group aliases.
+- `quota_tracker.py:L1-291` tumbling RPM/RPD/TPM/TPD — ⚠ TOCTOU + boundary 2× burst. OURS-ALREADY (steal free-tier constants only).
+- `oauth_manager.py` PKCE — REJECT (static keys; speculative endpoints).
+
+## §7 — COMBINED TARGET ARCHITECTURE (the build target — two complementary layers + our pillars)
+**Insight (arbiter-validated vs gentleman-book "separation of concerns/hexagonal"):** FLG = PROVIDER layer, KAME = KEY layer. Compose both behind our `InferencePort`:
+```
+inbound /v1/chat/completions
+ → fgk/master auth (hmac) → validate → format-detect/translate → (compress if>=6) → smart-resolve+capability-route
+ → cache(off-default) → sticky-lookup
+ → PROVIDERROUTER  [FLG]: 7-gate filter + penalty-decay sort + round-robin + pre-flight token gate + queue-on-all-429
+   → for chosen provider, KEYSELECTOR [KAME]: RPM-aware LRU + anti-dogpile/herd + eternal carousel
+     → vault.decrypt → ZeroizingString(key) → upstream (rent LiteLLM transport OR direct httpx)
+     → on error: classifyError() [ONE KAME-based fn for router+health+selector] → adaptive cooldown + thaw
+     → SSE safe_stream passthrough (re-rotate only pre-first-chunk; got_any_chunk→fail clean)
+ → record → MerkleChain audit + SQLite analytics → response (+X-Routed-Via/X-Provider/X-Fallback headers)
+```
+Layered pillars: vault custody (2), MerkleChain audit (3), Fact-Sheet checkpoints per step (1), agent-can't-override governance + egress (4), scoped agent control-plane API (5), free-only guard at resolve (6).
+
+## §8 — Top-8 EXTRACT / Top-5 AVOID
+**Extract:** (1) KAME classify+extract_retry+per-kind backoff; (2) KAME _get_best_key carousel+anti-dogpile/herd; (3) KAME _thaw_server_cooled_keys; (4) FLG PenaltyTracker decay (provider-level); (5) FLG safe_stream mid-stream guard; (6) gateway_auth fgk+hmac+Fernet-at-rest; (7) rate_tracker sliding-window + pre-flight would_exceed; (8) request_db schema+WAL+5 analytics (→Merkle).
+**Avoid:** (1) raw keys flowing through app/headers; (2) module-level global mutable state w/o locks; (3) tumbling-window TOCTOU quota; (4) plain mutable SQLite audit (no tamper-evidence); (5) tripled/divergent error classification.
+
+## §9 — KAME (key layer) vs FLG router (provider layer) divergence
+| Dim | FLG router | KAME |
+|---|---|---|
+| Granularity | per provider+model (keys aggregated) | per KEY within provider:model identity |
+| Selection | penalty-sort → round-robin | RPM-aware LRU (fewest-in-60s, LRU tiebreak) |
+| Cooldown | flat 30s after any 429 | per-kind adaptive (min→300, daily→3600 floor, server 5→90, auth 3600) |
+| Pool exhaustion | raise AllRateLimited→queue | eternal ETA-driven sleep (never raises) |
+| Fast recovery | none (cooldowns expire individually) | _thaw server-cooled to now+3s+stagger on first post-outage success |
+| Daily vs minute | not distinguished | strictly separated (markers + ignore misleading retryDelay) |
+| Anti-dogpile/herd | round-robin only | mark used + append-at-selection |
+**Combine:** FLG provider-penalty + pre-flight + queue at the routing layer; KAME key-carousel + classify + adaptive backoff + thaw at the key layer; ONE classifyError shared.
