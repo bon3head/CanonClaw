@@ -33,10 +33,10 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   REC-2 (fork-FLG-Python) further weakened by subagent's top-5-defects. Next: cluster C + berry-13 check → Phase 3.
 
 ## Adaptive loop registry
-- Active cron id: **68ebe044** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
-  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044.)
-- Replacement count: 3 · Last "CURRENT FOCUS": integrate clean-room subagent → §4/§5 + cluster C.
-- Background extraction subagent: **aaee37206b4d93902** (free-llm-gateway + KAME pseudocode; running).
+- Active cron id: **117a6717** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
+  (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717.)
+- Replacement count: 4 · Last "CURRENT FOCUS": Phase 2 cluster C + berry-13 → Phase 3 synthesis.
+- Extraction subagent **aaee37206b4d93902**: COMPLETE (output integrated into CLEANROOM-EXTRACTION.md).
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
 
@@ -137,6 +137,30 @@ Append the MCP research flow into the PRE-EXISTING skill draft **`docs/canonclaw
   (trust/correctness risk), custody GAPS (resident decrypted dict, raw get_keys), harder to weld our TS
   factsheet/merkle/vault onto. (Idea A "Sculpt LiteLLM" demoted: B2 shows LiteLLM is rent-able transport, not
   the differentiator.) Atom verdicts favor REC-1 for our stack+pillars; REC-2 is the speed-over-purity fallback.
+
+## ARCHITECTURE DECISION (2026-06-27) — "Own the brain, rent the transport, grow incrementally"
+Grounded in 3 perplexity (fork-vs-rewrite-vs-wrap · own-transport-vs-rent-LiteLLM · MVP/YAGNI+language) + 2
+gentleman-book (Hexagonal/Ports-Adapters · Plugins; plus the **"AI Orchestration Patterns"** chapter: "LLMs
+are external infrastructure; domain stays pure; adapters live in infrastructure; never let the model make
+architecture decisions") → 5 sequentialthinking. **→ Flag ADR-0004.**
+- **Verdict:** build **REC-1, refined.** DOMAIN/APPLICATION (KAME rotation brain + single `classifyError` +
+  `vault` custody + `MerkleChain` audit + Fact-Sheet/governance) = **ours, TS/Bun, stack-pure.** INFRASTRUCTURE
+  **transport = RENT LiteLLM behind a swappable `InferencePort` adapter** — it absorbs the biggest solo-dev
+  maintenance tax (24+ provider auth/drift/**tool-call formats**/streaming) that FLG had to hand-build
+  (`format_translator`+`tool_call_translator` = that tax made visible). Python is contained to a **transport
+  service boundary** (not codebase-polyglot), and is **REVERSIBLE** — the book's MySQL→PostgreSQL analogy: a
+  later swap to own-adapters/Bun-native transport touches only the infra layer, never the domain.
+- **Rejected:** FORK FLG wholesale (REC-2) — its security defects (raw keys in RAM, unlocked globals, mutable
+  SQLite audit, TOCTOU) are disqualifying + off-stack Python. CLEAN-ROOM the good algorithms into TS
+  **incrementally** (strangler-style behind the port); never fork.
+- **Sequence (YAGNI):** rotation-only MVP (KeySelector+vault+1 LiteLLM adapter+Merkle, 2-3 free providers) →
+  rate-tracker+pre-flight → penalty+queue → tool-translation → control-plane+analytics → TUI subset.
+  Defer: oauth, benchmarks, combos-as-product, dashboard breadth, sticky (until multi-turn needs it).
+- **Why it resolves the uncertainty:** captures REC-1's stack-purity + pillar-moat WITHOUT its feared cost
+  (rebuilding transport) — rented away, reversibly; the only open call (own-transport later) is deferred behind
+  a port = measure-first. Sources: P1 strangler/refactor-not-rewrite; P2 thin-brain-front-of-LiteLLM common +
+  24-adapter tax is the dominant cost; P3 rotation-first MVP + TS-repo/LiteLLM-as-service; book: hexagonal =
+  canonical + infra swaps are reversible.
 
 ## Per-atom evidence blocks
 ### Cluster A (2026-06-27)
