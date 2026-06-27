@@ -131,6 +131,17 @@ The honest residual risk (F2 own-transport) is explicitly a measured, reversible
   **P8 active confused-deputy hardening at agent control plane**, **P9 quota-as-ledgered-economy**. **EXACT resume =
   RESUME primer §K** (next: fire Q2 on provider-response trust → Q3 quota+control-plane → synthesize → append to
   CLEANROOM §4). Research/docs-only; S0+ gated.
+- **2026-06-27** — **#12 NOVEL-PILLARS HUNT COMPLETE.** iter-2 Q2 (provider-response trust, web+scholar) + iter-3 Q3
+  (quota-economy + control-plane confused-deputy) fired, each digested via sequentialthinking, grounded once more via
+  gentleman-book (hexagonal/clean-separation framing). Synthesis: all three candidates survive as DISTINCT, cited,
+  project-grounded pillars → **CLEANROOM §4 extended 6→9** (new §4.1): **P7** untrusted-provider response containment
+  / two-way trust boundary (moat = rotation-as-cheap-cross-provider-consensus; cite arXiv 2510.27140, 2410.21218,
+  2504.21034, Countermind); **P8** bounded-delegation / confused-deputy containment for the agent-driven control plane
+  (resolves the P4↔P5 tension; cite Hardy 1988, Macaroons, OAuth2.1, SAGA); **P9** quota-as-ledgered-economy (reuses
+  MerkleChain as the append-only quota ledger; WFQ/DRR fair-queueing + daily-reset horizon planning; cite arXiv
+  2503.17691, 2309.07363). Key insight: every surveyed secure gateway treats trust as one-directional (agent untrusted,
+  provider trusted) — P7 inverts it for free-tier rotation. Arc novel-pillars work DONE; auto-resume cron `2b2bb73c`
+  may now self-retire. Research/docs-only; S0+ still gated.
 
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).

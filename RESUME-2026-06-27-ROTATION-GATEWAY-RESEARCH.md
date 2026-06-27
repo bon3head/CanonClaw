@@ -168,7 +168,7 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
 
 ---
 
-## §K — RESUME EXACTLY FROM HERE (2026-06-27, post-arc review + NOVEL-PILLARS HUNT in flight)
+## §K — RESUME POINT (2026-06-27, post-arc review + NOVEL-PILLARS HUNT — COMPLETE)
 **Meta-context:** After the research arc completed, the operator ran a 5-step review request (tasks #8–#12):
 (8) seqthinking review of ADR-0004 → **DONE** (sound, no change; surfaced 2 under-headlined props). (9) read-only
 S0-readiness review subagent → **DONE** (verdict **S0-READY-WITH-GAPS(4)**; report at
@@ -179,7 +179,7 @@ atomic reserve CONFIRMED; stray `vitest` in `tests/ash/memory/dwm-scaling.test.t
 Redis escape hatch). (11) context7 seed into skill-info doc → **DONE** (exact LiteLLM `router_settings` +
 `rate-limiter-flexible` contracts; commit `06c07e2`). All of #8–#11 are committed: `06c07e2` (+ earlier arc commits).
 
-**(12) NOVEL-PILLARS HUNT — IN PROGRESS — THIS IS THE EXACT RESUME POINT.** Method per operator: iterative perplexity
+**(12) NOVEL-PILLARS HUNT — COMPLETE (2026-06-27).** Method per operator: iterative perplexity
 calls that jump off each other + sequentialthinking between, all grounded in CanonClaw context (sovereign, local-first,
 no-telemetry, 8GB, FREE-tier 25+ third-party providers, agent-orchestrated, fact-sheet-as-IP). Surface NOVEL pillars
 beyond the existing **6** (cleanroom §4: 1 custody+zeroize · 2 tamper-evident audit · 3 Agentic Fact Sheet · 4
@@ -208,13 +208,18 @@ agent-can't-override governance/egress · 5 agent-orchestratable control plane �
     enterprise $-budget governance).
   - (+ from ADR review, already in ledger: **deterministic key-reservation** sharpens P6; **observability==control-
     plane-face** sharpens P5.)
-- **EXACT NEXT ACTION (iter-2): fire Q2** — framing already written in the last seqthinking thought (history len 62):
-  provider-response trust → 2026 best practice + named patterns for output provenance, response integrity, model-swap/
-  drift detection, response-side prompt-injection, response-as-exfil-channel, + how a gateway CONTAINS it (response
-  schema/guardrail gates, content provenance, sandbox response before agent); fold the LLM-supply-chain angle
-  (arxiv 2410.21218). → digest → **iter-3 Q3** = quota-as-ledgered-economy + active confused-deputy control-plane
-  (jump off Q2). → optional iter-4 if a new thread opens. → **seqthinking synthesis** → select the genuinely-novel,
-  project-grounded pillars (likely P7/P8/P9) → **APPEND to `2026-06-27-CLEANROOM-EXTRACTION.md` §4** (extend the
-  6-pillar moat list to 7–9 with cited grounding) + log in the ledger progress + atom-style note + commit.
+- **DONE (iter-2 Q2 + iter-3 Q3 + synthesis):** Q2 (provider-response trust) and Q3 (quota-economy + control-plane
+  confused-deputy) fired web+scholar, each digested via sequentialthinking, grounded once more via gentleman-book, then
+  synthesized. All three candidates survived as DISTINCT, cited, project-grounded pillars → **CLEANROOM §4 extended
+  6→9** (new sub-section **§4.1**):
+  - **P7 — Untrusted-provider response containment / two-way trust boundary.** Novel thesis: every surveyed secure
+    gateway (Emergence, Enterprise Secure AI Execution Engine, SAGA, Countermind) treats trust as one-directional
+    (agent untrusted, provider trusted) — P7 inverts it; moat = free-tier rotation makes cross-provider consensus +
+    canary model-fingerprint nearly free. Cite arXiv 2510.27140 / 2410.21218 / 2504.21034 / Countermind.
+  - **P8 — Bounded delegation / confused-deputy containment for the agent-driven control plane.** Resolves the P4↔P5
+    tension (static immutability vs agent CAN drive the plane). Cite Hardy 1988 / Macaroons / OAuth2.1 / SAGA.
+  - **P9 — Quota-as-ledgered-economy.** Reuses MerkleChain as the append-only quota ledger; WFQ/DRR fair-queueing +
+    daily-reset horizon planning; structurally ≠ FinOps. Cite arXiv 2503.17691 / 2309.07363.
 - **Boundary unchanged:** research/docs-only; building S0+ gated on explicit operator authorization. Loop stays
-  RETIRED (do not recreate). Commit footer needs a blank line before `Co-Authored-By: Claude Opus 4.8`.
+  RETIRED. Auto-resume cron `2b2bb73c` (3:10 PM daily) may now self-retire — the hunt it guarded is done. Commit
+  footer needs a blank line before `Co-Authored-By: Claude Opus 4.8`.
