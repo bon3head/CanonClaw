@@ -192,6 +192,20 @@ The honest residual risk (F2 own-transport) is explicitly a measured, reversible
   for S0 build (propose→stage→TDD→promote→verify→ratify), and each moat fix should become a staged fact. Boundary kept:
   docs-only, no ADR/config edited (recommendations only), S0+ gated. Ledger registry corrected (crons retired; CronList
   empty).
+- **2026-06-27** — **CODE PROVENANCE AUDIT started (laptop ingest over Tailscale SSH).** New task per operator: ingest +
+  forensically audit pre-existing CanonClaw code built on the laptop (lacks .facts/factsheet/CI); theatre hypothesis
+  (falsifiable); falsify overstated claims AND surgically EXTRACT validated+E2E-functional parts (perplexity-grounded).
+  Skills used: brainstorming (plan), receiving-code-review, using-superpowers, verification-before-completion (=/validation),
+  sequentialthinking (5-thought phase map), perplexity SOTA agent-grounding call. **Full state → `RESUME-2026-06-27-
+  CANONCLAW-PROVENANCE-AUDIT.md` (root)** + BOM `docs/canonclaw-direction/2026-06-27-CANONCLAW-CODE-PROVENANCE-BOM.md`.
+  Phase-0 findings: Tailscale SSH live to justinlaptop (100.86.249.61, /var/home/justin, check-mode 12h window);
+  laptop repo `…/Misc/LinkedInAntonio(GoldenClaw-ASH)` 7.3G branch `stage3-hub-manager`; **🚨 leaked GitHub PAT in laptop
+  .git/config — user must revoke**; 6 dangling commits (orphaned security features); module delta (laptop-only:
+  architecture/plugins/repo/state/supply_chain/swarm); many commits = "port CC verbatim" (Claude Code, not novel) →
+  diff vs upstream CC. **memory-stack** (2364 LOC, ~35 tests, live qdrant+redis): empirical baseline **5 fail/204 pass/3
+  skip** — F1 ingest BROKEN E2E (2048 vs 1024-dim), F2 redis 512MB-claim vs 2GB-deploy; conftest flushdb disclosure (use
+  redis db15 henceforth). PAUSED at 91% ctx right before dispatching 2 pilot subagents (Seat A retrieval/embedding, Seat B
+  consolidation/router/tiered — specs in RESUME §H). Boundary: WSL docs-only/no-push; laptop read/run/scratch, never delete.
 
 ## Adaptive loop registry
 - ~~Active cron id: **53c745cc**~~ (durable, recurring `17 */3 * * *`) — **RETIRED** (research arc complete; CronDelete,
