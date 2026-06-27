@@ -31,6 +31,12 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   concerns), §8 top-8-extract/top-5-avoid, §9 divergence matrix. Key synthesis: ONE `classifyError` (KAME's,
   5xx-wins) replaces FLG's 3 divergent dispatchers; re-rotate only pre-first-chunk (D3✅). E3✅ E5🔧 confirmed.
   REC-2 (fork-FLG-Python) further weakened by subagent's top-5-defects. Next: cluster C + berry-13 check → Phase 3.
+- **2026-06-27** — ARCHITECTURE DECISION made (3 perplexity + 2 gentleman-book → 5 seqthinking): "own the brain,
+  rent the transport, grow incrementally." Then PHASE 3 synthesis → **incremental build plan** (S0-S6, fact-gated,
+  critical path S0→S1→S5) written + **ADR-0004** formalized. REC-1 finalized = the build target; REC-2 (fork)
+  documented as rejected. Docs: `ADR-0004-rotation-gateway-own-brain-rent-transport.md` +
+  `2026-06-27-ROTATION-GATEWAY-INCREMENTAL-PLAN.md`. Remaining (research): cluster C completeness, Phase-4 dogfood
+  append → INGEST-RESEARCH-SPEC-LOOP.md, Phase-5 audit-council. Build of S0+ = first code → needs operator go-ahead.
 
 ## Adaptive loop registry
 - Active cron id: **117a6717** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
