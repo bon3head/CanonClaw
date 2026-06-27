@@ -122,6 +122,16 @@ Method: 4 differently-framed perplexity calls (steelman the rejected alternative
 **Net:** the council made ADR-0004 *more rigorous* without overturning it — the "survive stress tests" bar is met.
 The honest residual risk (F2 own-transport) is explicitly a measured, reversible call at S0, not a silent assumption.
 
+- **2026-06-27** — POST-ARC REVIEW REQUEST (tasks #8–#12). #8 ADR-0004 seqthinking review DONE (sound, no change).
+  #9 read-only S0-readiness subagent DONE → **S0-READY-WITH-GAPS(4)** (baseline corrected 197 pass/0 fail; quotaTracker
+  atomic confirmed). #10 best-practice grounding DONE (CredentialProvider port; single-process atomic invariant +
+  rate-limiter-flexible escape hatch; version-pin). #11 context7 seed DONE (LiteLLM router_settings + rate-limiter-
+  flexible contracts → skill-info doc). Commit `06c07e2`. **#12 NOVEL-PILLARS HUNT IN PROGRESS** — iter-1 Q1 done;
+  3 candidate novel pillars surfaced: **P7 untrusted-provider response containment / two-way trust** (strongest),
+  **P8 active confused-deputy hardening at agent control plane**, **P9 quota-as-ledgered-economy**. **EXACT resume =
+  RESUME primer §K** (next: fire Q2 on provider-response trust → Q3 quota+control-plane → synthesize → append to
+  CLEANROOM §4). Research/docs-only; S0+ gated.
+
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
   (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)

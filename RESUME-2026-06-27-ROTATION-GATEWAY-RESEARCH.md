@@ -161,7 +161,60 @@ call + measure latency. **MAJOR FINDING (just read):** the proxy config + native
 5. ✅ **DONE — Phase 5 audit-council** (ADR-0004 HOLDS, sharpened: R1/R2/R3 + C-MF1/C-MF2; recorded in ADR §Amendments
    + ledger §PHASE 5). Research arc complete.
 6. ✅ Loop retired (CronDelete, no successor — Phase-5-GREEN completion guard satisfied; next step operator-gated).
-7. **← YOU ARE HERE. STOP — await operator "build S0"** before any code. Then execute S0 per the incremental plan
+7. STOP — await operator "build S0" before any code. Then execute S0 per the incremental plan
    (TDD red-first: adapter unit tests first; the live proxy call is the gated smoke), honoring the Phase-5
    checkpoints — C-MF2 at S0 (8GB footprint + supervision + LiteLLM version-pin; `simple-shuffle` not usage-based-v2)
    and C-MF1 at S1 (native-rotation vs KAME-carousel on free providers before building the custom carousel).
+
+---
+
+## §K — RESUME EXACTLY FROM HERE (2026-06-27, post-arc review + NOVEL-PILLARS HUNT in flight)
+**Meta-context:** After the research arc completed, the operator ran a 5-step review request (tasks #8–#12):
+(8) seqthinking review of ADR-0004 → **DONE** (sound, no change; surfaced 2 under-headlined props). (9) read-only
+S0-readiness review subagent → **DONE** (verdict **S0-READY-WITH-GAPS(4)**; report at
+`$CLAUDE_JOB_DIR/tmp/s0-readiness-review.md`; corrected stale CLAUDE.md baseline → **197 pass/0 fail**; `quotaTracker`
+atomic reserve CONFIRMED; stray `vitest` in `tests/ash/memory/dwm-scaling.test.ts`). (10) best-practice grounding
+(perplexity ×2 + gentleman-book) → **DONE** (all findings grounded; refinements: name the S1 key-injection seam a
+`CredentialProvider` port; make single-process atomic-reserve an explicit invariant + note `rate-limiter-flexible`/
+Redis escape hatch). (11) context7 seed into skill-info doc → **DONE** (exact LiteLLM `router_settings` +
+`rate-limiter-flexible` contracts; commit `06c07e2`). All of #8–#11 are committed: `06c07e2` (+ earlier arc commits).
+
+**(12) NOVEL-PILLARS HUNT — IN PROGRESS — THIS IS THE EXACT RESUME POINT.** Method per operator: iterative perplexity
+calls that jump off each other + sequentialthinking between, all grounded in CanonClaw context (sovereign, local-first,
+no-telemetry, 8GB, FREE-tier 25+ third-party providers, agent-orchestrated, fact-sheet-as-IP). Surface NOVEL pillars
+beyond the existing **6** (cleanroom §4: 1 custody+zeroize · 2 tamper-evident audit · 3 Agentic Fact Sheet · 4
+agent-can't-override governance/egress · 5 agent-orchestratable control plane · 6 determinism).
+
+- **Iterations done:** iter-0 framing (seqthinking) + **iter-1 Q1 fired & digested.** Q1 = "what architecture props
+  beyond rotation/custody/audit are load-bearing for an agent-orchestrated gateway over UNTRUSTED FREE providers
+  (two-way trust, prompt-injectable agent at control plane, local-first, quota-as-scarce-resource)?" (web+scholar).
+- **Q1 raw findings (don't re-run):** named patterns — continuous trust governance / output-provenance + guardrail
+  contracts (cryptographic receipts/attestations of model version + prompt fingerprint); confused-deputy hardening
+  (sandboxed delegation, runtime policy enforcers, **watchdogs that override/revoke agent actions**); local-first
+  governance/sovereignty primitives; **quota-aware routing = ledgered quotas + fair-queueing across a depleting pool**;
+  supply-chain transparency / provider-swap-without-lock-in; caching-with-integrity; federated **policy-as-code**;
+  local-first observability/tamper-evident logs. arxiv leads: **2410.21218 "Lifting the Veil on the LLM Supply Chain"**,
+  **2411.14513 "Towards a Middleware for LLMs"**.
+- **3 candidate NOVEL pillars already surfaced (validate + sharpen, then append):**
+  - **P7 — Untrusted-provider response containment / two-way trust boundary** (STRONGEST, most CanonClaw-specific):
+    our 6 pillars protect OUR side (keys, our audit, our fact-sheet) but NOTHING verifies/contains what a sketchy FREE
+    provider RETURNS — manipulated output, response-side prompt-injection (instructions in the completion), model-swap/
+    drift, response-as-covert-exfil/return-channel. Gateway must treat each provider response as untrusted input
+    (provenance + integrity gate + schema/guardrail before it reaches the agent).
+  - **P8 — Active confused-deputy hardening at the AGENT control plane** (sharpens pillar 4 with an ACTIVE dimension:
+    watchdog/revocation of agent-issued control actions, not just "agent can't edit config").
+  - **P9 — Quota-as-ledgered-economy** (sharpens pillar 6/rate-tracking: fair-queueing + horizon planning across a
+    depleting shared free-tier pool — quota, not $, is the scarce resource; this is structurally different from
+    enterprise $-budget governance).
+  - (+ from ADR review, already in ledger: **deterministic key-reservation** sharpens P6; **observability==control-
+    plane-face** sharpens P5.)
+- **EXACT NEXT ACTION (iter-2): fire Q2** — framing already written in the last seqthinking thought (history len 62):
+  provider-response trust → 2026 best practice + named patterns for output provenance, response integrity, model-swap/
+  drift detection, response-side prompt-injection, response-as-exfil-channel, + how a gateway CONTAINS it (response
+  schema/guardrail gates, content provenance, sandbox response before agent); fold the LLM-supply-chain angle
+  (arxiv 2410.21218). → digest → **iter-3 Q3** = quota-as-ledgered-economy + active confused-deputy control-plane
+  (jump off Q2). → optional iter-4 if a new thread opens. → **seqthinking synthesis** → select the genuinely-novel,
+  project-grounded pillars (likely P7/P8/P9) → **APPEND to `2026-06-27-CLEANROOM-EXTRACTION.md` §4** (extend the
+  6-pillar moat list to 7–9 with cited grounding) + log in the ledger progress + atom-style note + commit.
+- **Boundary unchanged:** research/docs-only; building S0+ gated on explicit operator authorization. Loop stays
+  RETIRED (do not recreate). Commit footer needs a blank line before `Co-Authored-By: Claude Opus 4.8`.
