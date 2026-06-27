@@ -99,6 +99,8 @@ The honest residual risk (F2 own-transport) is explicitly a measured, reversible
 - Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
+- **2026-06-27 — LOOP RETIRED:** `CronDelete 53c745cc` executed, NO successor (Phase-5-GREEN completion guard
+  satisfied; research arc complete; next step = operator-gated build, not loop-driven). `CronList` now empty for this arc.
 
 ---
 
