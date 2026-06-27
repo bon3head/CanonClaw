@@ -47,13 +47,23 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
   127.0.0.1 + master_key. **F4** TDD split confirmed (DI fetchFn + hand-written SSE fakes > cassettes; fake-timers;
   gated `tests/smoke/` SMOKE_LITELLM=1). **F5** secrets: .env chmod 600 native-fs, secret-scan pre-commit,
   minimal-env child spawn (→ Pillar 4). S0 DONE-WHEN refined. Next: cluster C → Phase 4 dogfood → Phase 5 council.
+- **2026-06-27** — CLUSTER C DONE (arbiter: 3 perplexity + gentleman-book + WebFetch + repo reads → seqthinking).
+  **C1 ✅** gateway slots UNDER the existing factsheet pipeline (`factsheet/*` + 9 layers) + CI Layer-4 — no parallel
+  trust path; MerkleChain ≅ `layers/tamperEvidence.ts`. **C2 ✅** `.facts` `# ash categorical superiority — e2e`
+  (L749+) already covers all 6 OpenClaw classes (perplexity-confirmed real/current: Trend Micro, securitysandman,
+  Cisco oh-my-opencode); gateway adds the **key-exfil-via-agent** fact (Pillar 2+4 = S5 DONE-WHEN). **C3 ✅(refined)**
+  static-YAML pain real & LiteLLM-acknowledged (GH Disc #1000; our F2 Redis = instance) → Pillar-5 control-plane is
+  a genuine differentiator, YAGNI-bound to S5. **3rd/4th prior art:** berry-13/key-cycle-proxy is **Rust**
+  (`round_robin_health_weighted`+`unhealthy_penalty`+Prometheus) — independent 3rd confirmation of the two-layer
+  design, SAME moat gaps, nothing to extract; Mirrowel same category, no moat evidence. **Net: the moat is unmet
+  across the entire field → hardens ADR-0004.** Clusters A–E all green. Next: Phase 4 dogfood → Phase 5 council.
 
 ## Adaptive loop registry
 - Active cron id: **53c745cc** (durable, recurring `17 */3 * * *`, created 2026-06-27, auto-expires 7d).
   (Chain: 5da3c0f1 → 771bc531 → 618ef8e1 → 68ebe044 → 117a6717 → a4c5b1a2 → 53c745cc.)
-- Replacement count: 6 · Last "CURRENT FOCUS": cluster C completeness + berry-13 → Phase 4 dogfood → Phase 5 council.
-- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness research DONE** (Task #7, §S0-READINESS F1–F5).
-  Build of S0+ gated on operator auth.
+- Replacement count: 6 · Current "CURRENT FOCUS": **Phase 4 dogfood (append MCP research-flow) → Phase 5 council.**
+- Phase 3 COMPLETE (ADR-0004 + incremental plan). **S0-readiness research DONE** (Task #7). **Cluster C DONE**
+  (C1✅ C2✅ C3✅; berry-13/Mirrowel checked — moat unmet field-wide). Clusters A–E green. Build of S0+ gated on operator auth.
 - Resume primer: `RESUME-2026-06-27-ROTATION-GATEWAY-RESEARCH.md`.
 - Protocol: each fire self-replaces (CronDelete self + CronCreate adapted successor) and prunes duplicates;
   deletes outright on completion. See PLAN §6.
@@ -117,9 +127,9 @@ Append the MCP research flow into the PRE-EXISTING skill draft **`docs/canonclaw
 | B6 | Sidecar security attack surface hardenable (no HSM) | 🔧 | perplexity web+social+scholar (loopback bind, OS keychain/DPAPI, dedicated-user+seccomp, egress allow-list, OWASP LLM01); free-llm-gateway `key_encryptor.py`+`gateway_auth.py` | key-leak-into-context; agent-runtime RCE (OpenCode HN 46581095) | free-llm-gateway (AES-256-GCM + fgk roles + timing-safe) — but with custody GAPS to fix | hardenable w/o HSM; their gap: resident decrypted dict + raw `get_keys` → we add JIT-decrypt + ZeroizingString + egress control. Prior art: MrFadiAi/free-llm-gateway, Mirrowel, berry-13 |
 | B7 | Cooldown state store: file-atomic vs Redis (local-first) | ✅ | LiteLLM `base_routing_strategy.py` (in-mem first, Redis only multi-instance) + `inference/quotaTracker.ts` + free-llm-gateway SQLite | LiteLLM state/budget bugs (HN 45986731) | quotaTracker (in-mem) + free-llm-gateway `request_db.py` (SQLite persist) | **No Redis needed** single-agent local-first: in-mem atomic + optional SQLite/file persistence across restart |
 | B8 | Sidecar observability (Prometheus + per-decision logs) | 🔧 | LiteLLM `cooldown_callbacks.py` (Prometheus, deployment-level only) + free-llm-gateway `request_db.py` 5 analytics endpoints | budget blowouts / opacity | free-llm-gateway analytics (product-grade) | LiteLLM telemetry = its side only; OWN richer per-key/per-class metrics. Bun Prometheus via npm prom-client (confirm). Observability-as-product is an EXTRACT target (E1) |
-| C1 | Coexists with factsheet/CI control | ⬜ | | | | cluster C |
-| C2 | Defeats OpenClaw failure classes (categorical-sup) | ⬜ | | | | cluster C |
-| C3 | Composable agent-first config beats YAML pain | ⬜ | | | | cluster C |
+| C1 | Coexists with factsheet/CI control | ✅ | `src/ash-core/factsheet/{deterministicGate,fullGate,pipeline,semanticConsensus,validateStage}.ts` + `layers/{tamperEvidence,executionGrounding,specProvenance,symbolVerify,mutation,testFirst,judge,confidence,roundTrip}.ts`; CLAUDE.md §3 four-layer | parallel/competing trust path | own code + gentleman-book (domain-pure) | gateway = INFRASTRUCTURE adapter behind InferencePort; its claims become @spec→@implemented facts under the SAME pipeline + CI-bot Layer-4 gate; MerkleChain audit aligns 1:1 with existing `layers/tamperEvidence.ts`. Slots UNDER the gate by construction, not beside it. |
+| C2 | Defeats OpenClaw failure classes (categorical-sup) | ✅ | `.facts` `# ash categorical superiority — e2e` (L749+): CVE-2026-44118 (L740/753), TOCTOU (L756), egress-kill (L769), runaway soft-land (L771); perplexity web+social (Trend Micro "CISOs in a Pinch", securitysandman, Cisco oh-my-opencode PI Feb-2026) | the 6 OpenClaw classes + key-exfil | `.facts` E2E section + pillars | classes confirmed REAL/current; map each→pillar (header-spoof→IdentityAnchor, TOCTOU→boundary, audit→MerkleChain, egress→allow-list, runaway→terminal fallback, token-forge→fgk hmac). **Adds gateway-specific fact: prompt-injected agent cannot exfil a provider key (Pillar 2 custody + Pillar 4 gov)** = already S5 DONE-WHEN. |
+| C3 | Composable agent-first config beats YAML pain | ✅ (refined) | perplexity (LiteLLM GH Disc #1000 "YAML Config v2.0", dev.to "docs failing"); our F2 Redis gotcha = a literal instance | static-YAML drift/hidden-deps/no-hot-reload/merge-friction | Pillar-5 control-plane API + typed TS config | pain is real & LiteLLM-acknowledged; trend = programmatic/typed/API-driven config. Differentiator real BUT **YAGNI-bounded**: S0 keeps minimal static YAML (rented transport); agent-drivable composable layer = S5, not now (no config DSL prematurely). |
 | D1 | KAME portable (license + technical) | ✅ | `kame-api-engine/LICENSE` present; pure-Python algorithm | — | KAME (concept→TS) | free-to-use (user-confirmed); algorithm is portable; 3 copies (docs=v1.0.3 canonical) |
 | D2 | openrouter-mcp consensus reusable for council | 🔧 | `inference/quotaTracker.ts` header (clean-room of openrouter-mcp `free/quota.py`) + `openrouter-mcp/.../collective_intelligence/consensus_engine.py` | — | openrouter-mcp | quota reuse PROVEN once; consensus_engine.py located (D2 read pending for Phase-5 council) |
 | D3 | Streaming: passthrough vs buffered (mid-stream retry) | ✅ | free-llm-gateway `main.py:219-246` `safe_stream` + KAME `got_any_chunk` guard | DX latency vs resilience | PORT-IMPROVED | **A4↔D3 RESOLVED:** SSE passthrough (low latency); on mid-stream error emit terminal `data:{error}`+`[DONE]`; re-rotate ONLY pre-first-chunk, after first chunk fail clean |
@@ -181,6 +191,37 @@ architecture decisions") → 5 sequentialthinking. **→ Flag ADR-0004.**
   canonical + infra swaps are reversible.
 
 ## Per-atom evidence blocks
+### Cluster C (2026-06-27) — coexistence / categorical-superiority / config + 3rd-4th prior art
+- **C1 (factsheet/CI coexist) ✅:** repo ships the full gate — `factsheet/{deterministicGate,fullGate,pipeline,
+  semanticConsensus,validateStage}.ts` + `layers/{tamperEvidence,executionGrounding,specProvenance,symbolVerify,
+  mutation,roundTrip,testFirst,judge,confidence}.ts`. The gateway is an INFRASTRUCTURE adapter behind
+  `InferencePort`; its claims flow @spec→@implemented through the SAME pipeline + CI-bot Layer-4 (CLAUDE.md §3).
+  Gateway `MerkleChain` audit ≅ existing `layers/tamperEvidence.ts`. gentleman-book (AI-Orchestration-Patterns
+  "Clean Architecture still applies; domain pure; AI adapters in infra"). ⇒ slots UNDER the gate, no parallel path.
+- **C2 (categorical superiority) ✅:** `.facts` `# ash categorical superiority — e2e` (L749+) already encodes E2E
+  facts for every named OpenClaw class — CVE-2026-44118 header-spoof (Ed25519 IdentityAnchor ignores caller
+  `is-owner`, L740/753), TOCTOU symlink abort (L756-7), egress kill (L769), runaway soft-landing (L771-2),
+  L7 egress/DNS-rebinding (L583/674). perplexity web+social confirms classes are REAL/current (Trend Micro
+  "CISOs in a Pinch: A Security Analysis of OpenClaw"; securitysandman "Your AI Agent Is The Attacker"; Cisco
+  flagged oh-my-opencode prompt injection Feb-2026). Gateway-specific ADDITION: a prompt-injectable agent must
+  not be able to exfil a provider key ⇒ keys never reach agent (Pillar 2 vault/ZeroizingString + Pillar 4 gov) =
+  already the S5 DONE-WHEN. Map class→pillar recorded in atom table.
+- **C3 (config) ✅ refined:** perplexity confirms static-YAML pain is real AND LiteLLM-acknowledged (GH Discussion
+  #1000 "YAML Config v2.0"; dev.to guide "docs failing a lot"): drift, hidden-deps (our F2 Redis = literal
+  instance), env-interp precedence, no hot-reload, validation gaps, merge friction. Trend → programmatic/typed/
+  API-driven composable config + runtime control plane = our Pillar-5 agent-drivable control-plane + typed TS
+  config. **YAGNI-bound:** S0 keeps minimal static YAML (rented transport); composable/agent-drivable layer = S5.
+- **3rd prior art — berry-13/key-cycle-proxy (WebFetch of repo):** **Rust** (87.6%), `round_robin_health_weighted`
+  + model-based routing + `unhealthy_penalty`(5) + latency monitoring + exp backoff (50→2000ms) + per-key RPS(3)/
+  global(50)/burst + Prometheus + `/health`. Keys in config.json/env, "redacted logging" but NO encryption,
+  OpenAI-compatible only. ⇒ INDEPENDENT THIRD confirmation of the two-layer design (provider health-weight × key
+  rotation + penalty + backoff) — but SAME moat gaps (no custody/encryption, no tamper-evident audit, no
+  governance, not 25+ providers). Nothing new to extract; Rust+Prometheus = observability reference only.
+- **4th prior art — Mirrowel:** same category (LLM key rotation/load-balancer, per-key cooldown/backoff);
+  perplexity surfaced no custody/audit/governance specifics. Category-confirming; not worth a deeper dig unless a
+  specific feature surfaces. **Net Cluster-C cross-check: the moat (custody / tamper-audit / governance / fact
+  sheet) is unmet across the ENTIRE field (FLG, KAME, key-cycle-proxy, Mirrowel) — hardens ADR-0004.**
+
 ### Cluster A (2026-06-27)
 - **A1 (TS/Bun):** `src/ash-core/inference/{inferencePort,liteLLMAdapter,quotaTracker,freeModelScore,freeOnlyGuard}.ts`,
   `vault/zeroizable-string.ts`, `audit/merkle-chain.ts`, `executor/*.ts` — entire substrate is TS. A polyglot
