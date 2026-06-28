@@ -78,7 +78,10 @@ Reusable methods produced: `adversarial-architecture-validation` skill (`…ARCH
 RESEARCH_DEPENDENCY / EXTERNAL / WAITING / OPTIONAL / COMPLETE + negative-knowledge + complexity budget). Validated
 little-coder architecture is committed as **ADR-0005** (Execution Middleware), **ADR-0006** (hashline edit, spike-gated),
 **ADR-0007** (Evidence→.facts) — all **Proposed**, awaiting operator ratification. Frontier currently has **no ungated
-EXECUTE_NOW**: the program is converged on operator ratification of ADR-0005/0007 to unblock the build.
+EXECUTE_NOW**: the program is converged on operator ratification of ADR-0005/0007 to unblock the build. Ratification is
+governed by the canonical **[`docs/ADR-RATIFICATION-PROTOCOL.md`](ADR-RATIFICATION-PROTOCOL.md)** (10-pillar engineering
+gate; quick-card at `docs/decisions/ADR-VALIDATION-PROTOCOL.md`). The inaugural review run has **not** completed — no ADR
+advances past `Proposed` and no verdict is recorded until the five isolated reviewers actually return findings.
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt

@@ -20,8 +20,11 @@ another item) · `OPTIONAL` (won't unblock anything) · `COMPLETE`.
 point: "systematically consume the validated backlog until only genuinely blocked work remains.")*
 
 ## ░ OPERATOR_GATED
-- **Ratify ADR-0005 (Execution Middleware) + ADR-0007 (Evidence→.facts).** HIGH-confidence, adversarially reviewed,
-  source-grounded → ready for Accept. Ratification is the architecture-council/commitment authority (operator). Unblocks the build.
+- **Ratify ADR-0005 (Execution Middleware) + ADR-0007 (Evidence→.facts).** HIGH-confidence, source-grounded → candidates
+  for Accept. Ratification runs the **[ADR Ratification Protocol](ADR-RATIFICATION-PROTOCOL.md)** (10 pillars, 5 isolated
+  reviewers, merge-not-vote, operator commitment boundary OC-2). NOTE: the inaugural adversarial review (stage [5]) has **not
+  yet completed** — no verdict exists until it does (the protocol forbids recording a verdict from an incomplete review).
+  Ratification is the architecture-council/commitment authority (operator). Unblocks the build.
 - **little-coder build start (S-LC0).** After ratification: OpenSpec propose the middleware → TDD red-first → first code.
 - **Provenance-audit arc resume** (paused by operator): pilot subagents, 3 diffs, recover 6 dangling security commits. (BOM §8.)
 - **Rotation-gateway build S0+** (ADR-0004 Accepted; first code operator-gated; C-MF2 footprint measure is the S0 gate).
