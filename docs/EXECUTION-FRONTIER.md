@@ -20,17 +20,17 @@ another item) · `OPTIONAL` (won't unblock anything) · `COMPLETE`.
 point: "systematically consume the validated backlog until only genuinely blocked work remains.")*
 
 ## ░ OPERATOR_GATED
-- **⛔ OC-2 decision on ADR-0005/0006/0007.** The inaugural ratification **ran** (5 isolated reviewers, all returned;
-  orchestrator-verified T0) and **drafted DENY for all three as written** — see
-  [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md). The prior
-  "HIGH-confidence, ready-for-Accept" framing is **falsified**: the architecture assumed CanonClaw owns its tool
-  router/inner loop/editor, but `executorPort.ts` is a black-box `run()→{ok,diff,output}` and the executor loop is external
-  (OpenCode/A0); there is no event-emit substrate in `src`. Operator action = fill the OC-2 table (Accept/Condition/Deny
-  + send-back-to-drafting). **No build unblocked by this** — the drafted path is re-scope, not Accept.
-- **Re-scoped ADR-0007 (call-site) is the cheapest ratifiable unit** once its controls land (separate evidence from any
-  CI-executed command · add `facts:unstage` · fix `facts:sync` · hash `promoted_by` · collapse EvidenceStore→call-site).
-  This becomes EXECUTE_NOW only after a re-draft + re-ratification.
-- **little-coder build start (S-LC0).** After ratification: OpenSpec propose the middleware → TDD red-first → first code.
+- ✅ **OC-2 RECORDED 2026-06-28** ("validate and continue"): ADR-0005 & ADR-0006 = **Rejected (as written)**; ADR-0007 =
+  **Superseded by ADR-0008**. The "HIGH-confidence, ready-for-Accept" framing was **falsified** — the architecture assumed
+  CanonClaw owns its tool router/inner loop/editor, but `executorPort.ts` is a black-box `run()→{ok,diff,output}`, the
+  executor loop is external (OpenCode/A0), and there is no event-emit substrate in `src`. Record:
+  [`RATIFICATION-2026-06-28-…`](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md).
+- **Ratify ADR-0008 (Evidence→.facts call-site)** — the re-scoped, decoupled successor to ADR-0007; the **cheapest
+  ratifiable unit**. Next OC-1 → run the ADR Ratification Protocol on it. (Build preconditions `facts:unstage` + `facts:sync`
+  are build-gated source work, see WAITING.)
+- **Owned-runtime (SP4) ADR — to be written** when SP4 opens: it would host the inner execution hooks (H2 salvage-execute,
+  H3/H4 guards, in-flight H5 corrections) + the hashline editor (ex-ADR-0006) that are **not buildable over the current
+  black-box executor**. Until then only an H1+coarse-H5 pre/post wrap of `executor.run()` is possible (no ADR needed).
 - **Provenance-audit arc resume** (paused by operator): pilot subagents, 3 diffs, recover 6 dangling security commits. (BOM §8.)
 - **Rotation-gateway build S0+** (ADR-0004 Accepted; first code operator-gated; C-MF2 footprint measure is the S0 gate).
 
@@ -45,8 +45,11 @@ point: "systematically consume the validated backlog until only genuinely blocke
 - R-A / R-1 both need a **running local Qwen** (inference infra) + the oh-my-pi benchmark (3rd-party repo).
 
 ## ░ WAITING
-- **OpenSpec proposal + spec + failing-test list for the middleware** — waiting on ADR-0005/0007 ratification (don't spec a
-  build on un-ratified architecture; discovery≠commitment).
+- **OpenSpec proposal + spec + failing-test list for ADR-0008 (Evidence→.facts call-site)** — waiting on ADR-0008
+  ratification (don't spec a build on un-ratified architecture; discovery≠commitment).
+- **Build preconditions for ADR-0008:** `facts:unstage` (new reverse op) + `facts:sync` (define/fix the undefined-but-called
+  script) — these are `scripts/` source work, **build-gated** (no source edits in the current docs-only phase); waiting on
+  operator build authorization *and* ADR-0008 Accept.
 
 ## ░ OPTIONAL
 - O-4 — fetch arXiv 2604.03515 "Inside the Scaffold" taxonomy (would refine Q4 universality; unblocks nothing).

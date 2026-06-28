@@ -1,7 +1,9 @@
 # ADR-0005 — Execution Middleware: a substrate-agnostic guard chain
 
-- **Status:** Proposed · ⛔ **ratification review 2026-06-28 drafted DENY-as-written** (two T0 FATALs: substrate
-  mismatch + gate-bypass) — see [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting operator OC-2. Do not implement.
+- **Status:** ❌ **Rejected (as written)** at OC-2 2026-06-28 (operator-validated; two T0 FATALs: substrate mismatch +
+  gate-bypass) — see [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md).
+  Salvage: H1+coarse-H5 pre/post wrap folds into `planExecuteLoop` (no standalone middleware ADR); inner hooks H2/H3/H4
+  defer to a **future owned-runtime (SP4) ADR**. Do not implement.
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** `docs/canonclaw-direction/2026-06-27-LITTLE-CODER-EXTRACTION-LEDGER.md` (§0 thesis, §4 integration map,

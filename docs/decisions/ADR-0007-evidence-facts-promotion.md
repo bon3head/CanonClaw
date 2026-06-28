@@ -1,8 +1,9 @@
 # ADR-0007 — Evidence→.facts promotion bridge
 
-- **Status:** Proposed · ⛔ **ratification review 2026-06-28: core idea survives, DENY as written** (two T0 FATALs:
-  model-authored command → CI `execSync` privesc; no revert path) — the most defensible of the three, but needs named
-  controls. See [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting OC-2.
+- **Status:** ⤳ **Superseded by [ADR-0008](ADR-0008-evidence-facts-promotion-callsite.md)** at OC-2 2026-06-28. The core
+  idea (gated promotion via `facts:stage`) was **validated**, but as written it carried two T0 FATALs (model-authored
+  command → CI `execSync` privesc; no revert path). Re-drafted as a decoupled call-site with the required controls. See
+  [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md).
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** `…-LITTLE-CODER-EXTRACTION-LEDGER.md` §6, §9, §13.2(5) — SA-3 code-grounded: `evidence/index.ts:8-11,19`

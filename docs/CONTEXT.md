@@ -80,14 +80,17 @@ little-coder architecture was drafted as **ADR-0005** (Execution Middleware), **
 **ADR-0007** (Evidence→.facts) — all **Proposed**. Ratification is governed by the canonical
 **[`docs/ADR-RATIFICATION-PROTOCOL.md`](ADR-RATIFICATION-PROTOCOL.md)** (10-pillar engineering gate; quick-card at
 `docs/decisions/ADR-VALIDATION-PROTOCOL.md`). **The inaugural ratification RAN on 2026-06-28** (5 isolated reviewers,
-merge-not-vote, orchestrator-verified T0) and **drafted DENY-as-written for all three**
+merge-not-vote, orchestrator-verified T0) and **OC-2 recorded the same day** ("validate and continue"): **ADR-0005 &
+ADR-0006 = Rejected (as written); ADR-0007 = Superseded by [ADR-0008](decisions/ADR-0008-evidence-facts-promotion-callsite.md)**
 ([record](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md)). ⚠️ **Correction to prior framing:** the earlier
 "HIGH-confidence, ready-for-Accept" claim was wrong — it rested on a review that never completed. The architecture assumed
 CanonClaw owns its tool router / inner loop / editor, but `src/ash-core/executor/executorPort.ts` is a black-box
 `run()→{ok,diff,output}` and the turn/tool/edit loop is **external** (OpenCode/Agent-Zero); there is no event-emit
 substrate in `src`. So the inner guards (H2/H3/H4) + "provenance event per decision" are **not buildable over the current
-executor** — they need a CanonClaw-owned runtime (SP4). Frontier is at **OC-2** (operator records the verdicts); the
-drafted path is **re-scope, not Accept**. No `EXECUTE_NOW`; no build unblocked.
+executor** — they fold into a future CanonClaw-owned runtime (SP4) ADR. **ADR-0008** (Evidence→.facts as a decoupled
+call-site, deleting the manufactured EvidenceStore + closing the CI-execSync/no-revert FATALs) is the re-scoped successor
+and the **next ratification candidate**. No `EXECUTE_NOW`; no build unblocked (ADR-0008's `facts:unstage`/`facts:sync`
+preconditions are build-gated source work).
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt

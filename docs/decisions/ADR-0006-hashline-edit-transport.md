@@ -1,8 +1,9 @@
 # ADR-0006 — Deterministic hashline edit transport (AUGMENT, spike-gated)
 
-- **Status:** Proposed — **GATED on the R-A spike** (cannot be Accepted until the spike clears the 5 failure modes below)
-  · ⛔ **ratification review 2026-06-28 drafted DENY/CONDITIONAL (blocked)** — inherits ADR-0005's FATAL; token math
-  regresses at 32k; zero local-Qwen evidence. See [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting OC-2.
+- **Status:** ❌ **Rejected (as written)** at OC-2 2026-06-28 (operator-validated) — inherits ADR-0005's FATAL (lives
+  behind the unbuildable H3); token math regresses at 32k; zero local-Qwen evidence. **Folded into the future owned-runtime
+  (SP4) ADR**; blocked on an owned editor + R-A/R-1 on a local Qwen. See
+  [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md).
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** The Harness Problem (`blog.can.ac/2026/02/12/the-harness-problem`, WebFetch 2026-06-27) + reference impl
