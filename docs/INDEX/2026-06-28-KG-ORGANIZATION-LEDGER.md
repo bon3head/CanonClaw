@@ -4,7 +4,7 @@
 > 1. **Deliverable #1** of the KG-Organization pass — the append-only **provenance ledger**.
 > 2. The **session leave-off / resume primer** — read this FIRST next session.
 >
-> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** (all assumptions classified w/ evidence) · Phases 2–4 NOT started.
+> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** (assumptions classified) · **Phase 2 DONE** (ignore files + scoped graphs built/verified + REPO-TREE + MASTER-INDEX) · Phases 3–4 NOT started.
 > **Date opened:** 2026-06-28 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration` · **HEAD at open:** `65899db`.
 > **Paused at:** ~95% session limit, immediately after the four KG tools were installed + smoke-tested.
 
@@ -26,7 +26,9 @@ spec/research that justified it.
    important Phase-1 sub-question: *"do they install and run in this WSL2/Bun env?"* → **YES, all four.**
 
 **The single next action (operator's stated resume point):**
-> ✅ Phase 1 finished this session (§6 fully classified). **Next = Phase 2** (scope config + ignore files + first graph builds), then Phase 3 (WHY-LEDGER), Phase 4 (agent routing + build-gated proposals).
+> ✅ Phases 1 + 2 finished this session. **Next = Phase 3** — author `docs/INDEX/WHY-LEDGER.md` (grounded WHY-RECORDS per subproject, traced to spec/ADR/research; `UNGROUNDED` orphans) + stand up `dg` over `docs/decisions/` with supersession links (`0007 --superseded_by--> 0008`) and an orphan scan. Then Phase 4 (agent routing ref + build-gated `.facts` emitter/refresh-hook proposals).
+>
+> **Phase-3 quick refs:** god-node + risk + flows + communities already harvested (see §9 Phase-2 entry / MASTER-INDEX). dg is installed; run every dg command with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
 >
 > ⚠️ **Phase-2 backend gate (NEW — from Phase-1 finding I):** `graphify update .` is zero-token for **code only**; the docs⇄code **"why" graph requires an LLM backend**. Decide the sovereign backend (Ollama/LM Studio local · LiteLLM free-proxy via `OPENAI_BASE_URL`/`ANTHROPIC_BASE_URL` · `--backend claude-cli`) before enriching the why-layer. The **code structural graph + the manually-authored WHY-LEDGER are both free/immediate** and do not block on this.
 
@@ -89,7 +91,7 @@ TypeScript best-practices for <code type>, because <engineering rationale>."*
 |---|---|---|---|
 | **0** | Posture + ground truth: read inputs, open THIS ledger, restate stack + scope-map, ack precedence + phase boundary | ledger open; stack+scope restated; precedence acked | ✅ **DONE** (this file) |
 | **1** | Validate the plan's assumptions; classify each **Validated / Partially / Contradicted / Uncertain** w/ evidence | every assumption carries a classification + evidence; contradicted items get a corrected recommendation | ✅ **DONE** — all 10 items classified w/ evidence (§6); 2 contradictions (B, I) carry corrected recs |
-| **2** | Centralized index: `docs/INDEX/REPO-TREE.md` + `docs/INDEX/MASTER-INDEX.md`; build graphs scoped per the map | reader navigates MASTER-INDEX → any file's purpose/owner/graph-neighborhood/why in ≤3 hops | ⬜ NOT started |
+| **2** | Centralized index: `docs/INDEX/REPO-TREE.md` + `docs/INDEX/MASTER-INDEX.md`; build graphs scoped per the map | reader navigates MASTER-INDEX → any file's purpose/owner/graph-neighborhood/why in ≤3 hops | ✅ **DONE** — ignore files + CRG/Graphify builds (verified, gitignored) + both index docs |
 | **3** | Encode the WHY layer into `docs/INDEX/WHY-LEDGER.md`; stand up `dg` over `docs/decisions/` (supersession links); flag `UNGROUNDED` | every god-node/hub has a grounded WHY-RECORD or explicit UNGROUNDED; ADR supersession queryable | ⬜ NOT started |
 | **4** | Agent alignment: `docs/agent/knowledge-graph.md` routing ref + CLAUDE.md/AGENTS.md trigger pointer; PROPOSE (not build) the `.facts` emitter + refresh hooks as operator-gated candidates | routing ref written; build-gated items are ADR/Frontier candidates w/ rationale+DONE_WHEN, NOT built | ⬜ NOT started |
 
@@ -208,12 +210,12 @@ empirical run with no backend key. Finding **B** is self-evident from `dg`'s own
 
 **Deliverables:**
 1. ✅ `docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md` (THIS FILE — incl. Phase-1 validation table §6).
-2. ⬜ `docs/INDEX/REPO-TREE.md` — hyper-granular annotated file tree.
-3. ⬜ `docs/INDEX/MASTER-INDEX.md` — navigation entry point (god-nodes, communities, subproject registry, doc-ownership map).
-4. ⬜ `docs/INDEX/WHY-LEDGER.md` — grounded WHY-RECORDS by subproject + `UNGROUNDED` orphan list.
-5. ⬜ Live graphs scoped per the map (Graphify whole-repo; CRG active-source; `dg` governance; ref repos as Repomix skills).
-6. ⬜ `docs/agent/knowledge-graph.md` + CLAUDE.md/AGENTS.md trigger-list pointer.
-7. ⬜ ADR/Frontier **candidates** for the build-gated `.facts` emitter + refresh hooks (PROPOSED, not built).
+2. ✅ `docs/INDEX/REPO-TREE.md` — hyper-granular annotated file tree (Phase 2).
+3. ✅ `docs/INDEX/MASTER-INDEX.md` — navigation entry point (god-nodes, communities, flows, risk, subproject registry, governance, build) (Phase 2).
+4. ⬜ `docs/INDEX/WHY-LEDGER.md` — grounded WHY-RECORDS by subproject + `UNGROUNDED` orphan list (Phase 3).
+5. 🟡 Live graphs scoped per the map: **CRG active-source ✅ built+verified** (344 files/2218 nodes); **Graphify code+doc-link ✅ built+verified** (6662 nodes); both **gitignored** (regenerable, machine-paths). Graphify **why-enrichment** = backend-gated (finding I). `dg` governance + ref-repo Repomix skills = Phase 3.
+6. ⬜ `docs/agent/knowledge-graph.md` + CLAUDE.md/AGENTS.md trigger-list pointer (Phase 4).
+7. ⬜ ADR/Frontier **candidates** for the build-gated `.facts` emitter + refresh hooks (PROPOSED, not built) (Phase 4).
 
 **Operator decisions still pending (plan §11):** O-1 adopt `dg` vs hand-roll frontmatter (leaning adopt — reversible;
 data survives if dropped) · O-2 Obsidian-union now vs Neo4j later (default: union now) · O-3 reference folders =
@@ -261,3 +263,19 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
   - *What changed in understanding:* the automated "why graph" is **not free** (the part that matters most for L2); CanonClaw's existing free-inference-as-a-port architecture is the intended backend for it. The pass is NOT blocked — code graph + manual WHY-LEDGER proceed immediately.
   - *Open Qs / operator gates:* which sovereign backend for the why-layer (O-2-adjacent); whether to bump dg 0.1.3→0.1.7.
   - *Affected components:* Phase-2 plan (now two-track), §5 constraints (manifest.json safe-to-commit; repomix `--skill-output`), §6 (all classified).
+
+- **2026-06-28 — Phase 2 COMPLETE (centralized index + scoped graph builds).**
+  - *Objective:* write the per-tool ignore files, build the scoped graphs, and produce REPO-TREE.md + MASTER-INDEX.md.
+  - *Artifacts produced:* `.code-review-graphignore` (denylist — see below), `.graphifyignore`, `.gitignore` (+graph outputs), `docs/INDEX/REPO-TREE.md`, `docs/INDEX/MASTER-INDEX.md`.
+  - *Builds (verified):* **CRG** `code-review-graph build` → 344 files / 2218 nodes / 19195 edges / 27s, languages js+py+bash+ts. **Graphify** `graphify update . --no-cluster --force` → 6662 nodes / 9136 links / 691 files (incl. a free markdown link-graph over governance docs). Both **gitignored** (regenerable; CRG `graph.db` stores machine-absolute `/home/justin/...` paths → non-portable; graphify `graph.json` 9 MB).
+  - *Exclusion empirically verified:* CRG nodes with `docs/`=0, `claw-research/Claude-Code`=0; Graphify leaks for claw-research/Claude-Code/tools/perplexity-space-staging/newpaltz-models/dashboard-ui/node_modules/.venv all = 0.
+  - *Graph signal harvested for the index:* god-node = `src/ash-core/safety/bash-parser/bashParser.ts` (also #1 risk, `nextToken` risk 1.0, 43 callers, security-relevant); flows `approve`/`dispatch` (113-114 nodes/7 files), `deriveCapabilities` (0.85); communities tests/ash(687), src/ash-core(414), memory-stack(253/182), scripts/lib, tier5.
+  - *Decisions / deviations:*
+    - **Allowlist `/*`+`!` does NOT work for CRG** — tested empirically (build ballooned past 2 min, re-indexed the full tracked set incl. vendored Claude-Code). Reverted to an **exhaustive denylist** (every non-active tracked top-dir). New non-source top dirs must be added there.
+    - **Deviated from README "commit graphify-out/"**: for a solo dual-env (WSL+Windows) repo the graph artifacts are regenerable + carry machine-absolute paths (CRG) / are large (graphify), so they are **gitignored**; only derived human-readable indices + reproducible build commands are committed.
+  - *Working-tree findings (surfaced, not fixed — see REPO-TREE §5):*
+    - **`stack/` is skip-worktree** (104 files marked `S` in `git ls-files -v`; `src/`=`H`). Tracked in HEAD, NOT on disk in this WSL checkout, `git status` clean. The ai-hub-manager FastAPI subproject is therefore ungraphable here. Root-caused after ruling out submodule, embedded-.git, nested-.gitignore, sparse-checkout. *Operator: confirm intended dual-env arrangement.*
+    - **Root junk artifacts** (botched Windows-path writes) + **secret-bearing untracked dirs** (`newpaltz-models/OpenWebUIToken.txt`) flagged; excluded from graphs; graphs gitignored so no leak path.
+  - *Confidence:* high (every exclusion + build verified empirically).
+  - *Open Qs / gates:* sovereign backend for Graphify why-layer; `stack/` skip-worktree intent; whether to bump dg 0.1.3→0.1.7.
+  - *Next:* Phase 3 — `WHY-LEDGER.md` (grounded WHY-RECORDS + UNGROUNDED orphans) + stand up `dg` over `docs/decisions/` with supersession links (`0007 --superseded_by--> 0008`).

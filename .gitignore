@@ -41,3 +41,11 @@ loom.key
 # the source itself is never committed into CanonClaw's tree (license + bloat + drift).
 docs/claw-research/oss-harness/*/
 node_modules
+
+# Knowledge-graph tool outputs (KG-Organization pass, 2026-06-28). Regenerable +
+# large + carry machine-absolute paths (CRG stores /home/justin/... in graph.db).
+# Rebuilt locally via `code-review-graph build` / `graphify update . --no-cluster`.
+# Scope is fixed by the committed .code-review-graphignore / .graphifyignore.
+# See docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md.
+graphify-out/
+.code-review-graph/

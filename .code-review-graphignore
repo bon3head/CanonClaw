@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# code-review-graph scope — ACTIVE FIRST-PARTY SOURCE ONLY  (denylist)
+# ─────────────────────────────────────────────────────────────────────────────
+# CRG computes blast-radius / change-impact / CI merge-gate context. Its graph must
+# NEVER traverse reference, vendored, generated, governance, or untracked-WIP content
+# — only the mutable first-party code whose "what breaks if I change X" is meaningful.
+#
+# Active roots KEPT (intentionally NOT listed below):
+#   src/  scripts/  tests/  infra/  stack/  memory-stack/
+#   (stack/ = ai-hub-manager FastAPI subproject; memory-stack/ = memory subsystem —
+#    both verified first-party source. See ledger §6 item H + §9.)
+#
+# NOTE: an allowlist (`/*` + `!`-reinclude) was tested and DOES NOT work with CRG's
+# ignore matcher (build ballooned past 2 min, indexing the full tracked set incl.
+# vendored Claude-Code). So this is an exhaustive denylist of every non-active tracked
+# top-level dir. ADD any new non-source top-level dir here.
+#
+# CRG also only indexes TRACKED files (git ls-files), so the 96k+ UNTRACKED vendored
+# working copies under docs/claw-research/ are auto-skipped regardless. This file drops
+# the *tracked* non-active content — chiefly docs/claw-research/Claude-Code/ (1,943
+# tracked reference files) plus governance/research/WIP dirs.
+# Evidence: docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md §6 (H, F) + §9.
+
+docs/**
+design-extract-output/**
+papers/**
+openspec/**
+.agents/**
+.github/**
+.claude/**
+newpaltz-models/**
+deploy/**
+tools/**
+memory/**
+node_modules/**
+.venv/**
+dist/**

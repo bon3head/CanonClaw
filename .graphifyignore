@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# graphify scope — WHOLE first-party repo (code + docs "why" layer)
+# ─────────────────────────────────────────────────────────────────────────────
+# Graphify builds the code⇄docs fused orientation / "why" graph. .gitignore is
+# respected automatically and MERGED with this file (these patterns are evaluated
+# last and win on conflict; they only ever EXCLUDE more — never re-include something
+# .gitignore already dropped). Evidence: ledger §6 items H + I, and the graphify README
+# "Ignoring files" section.
+#
+# NOTE on the docs "why" graph: graphify extracts CODE locally (tree-sitter, zero
+# token), but DOC semantic nodes require an LLM backend (ledger §6 finding I). The
+# code-only build is free; enriching docs is backend-gated (Ollama / LiteLLM proxy /
+# --backend claude-cli).
+
+# Dependencies / virtualenvs (.venv is NOT gitignored — must list here)
+node_modules/
+.venv/
+dist/
+
+# Our own tool outputs (don't graph the graph)
+graphify-out/
+.code-review-graph/
+
+# Generated / regenerable
+design-extract-output/
+papers/**/generated/
+
+# Reference / vendored corpus: 96k+ on-disk source files across full sub-repo
+# checkouts (Claude-Code, crush, openclaw, little-coder, hermes-agent, ...). Indexed
+# SEPARATELY (Repomix --skill-generate / a dedicated graphify community), NOT in the
+# main first-party orientation graph. Per scope map: reference content is its own pass.
+docs/claw-research/
+
+# Untracked WIP / staging / vendored-tool dirs. graphify walks the FILESYSTEM (not
+# git), so without these it pulls non-canonical, uncommitted content into the graph —
+# and SOME carry secrets (e.g. newpaltz-models/OpenWebUIToken.txt). The orientation
+# graph must equal the COMMITTED first-party repo. (Evidence: ledger §6/§9 — first
+# graphify build pulled tools=2231, perplexity-space-staging=909, dashboard-ui=95
+# nodes; all 0 tracked or near-0.) deploy/ (tracked, tiny) is intentionally kept.
+tools/
+perplexity-space-staging/
+newpaltz-models/
+dashboard-ui/
