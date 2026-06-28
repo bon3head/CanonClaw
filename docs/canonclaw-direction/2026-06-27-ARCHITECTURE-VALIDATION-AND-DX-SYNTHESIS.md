@@ -333,6 +333,46 @@ the ledger is fresh; nothing is claimed "done/fixed/safe" without evidence.
 ("tamper-evident", "zeroized") without reading the code; gold-plating a swappable component because it has impressive
 pillars; basing a decision on an unverified secondhand claim; doing all the research and forgetting to update the ledger.
 
+### §10.1 — Specialization: cross-machine FORENSIC PROVENANCE INGEST (auditing code you didn't build under .facts)
+
+> Proven 2026-06-27 against the laptop-built GoldenClaw-ASH stack (Tailscale SSH) + the Python memory-stack. Same loop as
+> §10, but the subject is *pre-existing code that never passed through `.facts`/factsheet/CI* — so the prior is **theatre
+> until falsified** and the evidence bar shifts from "cite a source" to "**reproduce the failure or read the leak**".
+
+**Extra inputs vs §10:** a second machine (the one that authored the commits) + its live services; the claim is whatever
+the README/docstring/pyproject *asserts*, not an ADR. **The deliverable is a Bill-of-Materials** (`*-CODE-PROVENANCE-
+BOM.md`) with a per-unit CLAIM↔CODE↔SPEC↔TEST↔PROVENANCE row, not a build/no-build verdict.
+
+**The forensic loop (added/changed steps):**
+- **Phase 0 — connect + git archaeology FIRST.** Over Tailscale SSH (auth `none`/WireGuard identity — do NOT force
+  `PreferredAuthentications=publickey`; check-mode wants browser SSO). Then `git fsck --lost-found` + reflog: **dangling
+  commits are orphaned features** (found 6 here — air-gap eval guard, schema allowlist, TOCTOU FD-fencing, unicode
+  sanitization — lost mitigations to recover, never delete). Inspect `.git/config` for **leaked secrets** before anything.
+- **Phase 1 — three diffs are first-class evidence:** (1) author-machine branch ↔ this-repo branch (module delta); (2)
+  "ported" files ↔ claimed upstream source (falsifies "verbatim" claims); (3) author `.facts` ↔ this `.facts`.
+- **Phase 3 — empirical baseline before opinion.** *Run the subject's own test suite* against its live services — but
+  **read `conftest.py`/fixtures FIRST**: teardown `flushdb()` flushed prod redis db0 here (tests not isolated from prod).
+  Pin a throwaway db (`redis db15`), snapshot durable stores, **never run+cat in one shot** on someone's live data.
+- **Provenance taxonomy (5-way, per *unit* not per *repo*):** `NOVEL` / `PORTED-VERBATIM` / `PORTED-MODIFIED` /
+  `WRAPPER-GLUE` / `THEATRE`(overstated-or-non-functional-vs-claim). 200 passing tests ⇒ NOT all theatre; the pilot must
+  separate real coverage from tautological/over-mocked assertions.
+- **Falsifier subagents** (vs §10's corroborators): each owns a claim-cluster and must produce a RUN reproduction for any
+  THEATRE verdict, or a code-read at the cited line, or a cited SOTA critique — *no verdict from vibes*.
+
+**High-signal findings this method surfaced (evidence-first, all reproducible):**
+| Finding | Class | Evidence |
+|---|---|---|
+| Leaked GitHub PAT in laptop `.git/config` origin URL (P0 — revoke/rotate) | security | read `.git/config`; WSL remote clean |
+| `conftest` `redis_client` teardown `flushdb()` flushes prod db0 | hazard | reproduced on suite run; tests not isolated |
+| Ingest emits **2048-dim** into a **1024-dim** (BGE-M3) qdrant collection → E2E ingest broken vs live store | THEATRE-lead | `test_pipeline.py` ×4 `Vector dimension error` |
+| Claim↔deploy drift: code asserts redis **512MB** maxmemory; live = **2GB** | OVERSTATED | `test_cache.py::test_redis_respects_512mb_maxmemory` fails |
+| `ZeroizingString` advertised "zeroized" but `string` ctor + `getValue():string` re-leak to GC heap | THEATRE | code-read (prior arc) |
+| `MerkleChain` "tamper-evident" verifies only an in-process baseline, no external anchor | THEATRE | code-read (prior arc) |
+| LiteLLM Mar-2026 malicious 1.82.7/1.82.8 (cred theft) — we pin 1.89.2, isolation now mandatory | external-risk | independently verified before keystone use |
+
+**What NOT to do (added):** never delete/flush/purge on the author's machine (read/run/scratch only); never claim a repo
+was "ingested" beyond the files you actually opened; don't let one orphaned-commit feature die silently (recover it).
+
 ---
 
 *Provenance: subagent reports `sa1-stack-transport.md` / `sa2-security-primitives.md` / `sa3-pillars-concurrency-dx.md`
