@@ -73,6 +73,13 @@ hybrid layer × provenance). Findings live in each arc's ledger; this is the ind
 Reusable methods produced: `adversarial-architecture-validation` skill (`…ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` §10
 + §10.1 forensic-provenance specialization). **All three arcs STOP at first code — implementation is operator-gated.**
 
+**Execution mode (2026-06-27):** convergence, not research expansion. The single action queue is
+[`docs/EXECUTION-FRONTIER.md`](EXECUTION-FRONTIER.md) (every open item classified EXECUTE_NOW / OPERATOR_GATED /
+RESEARCH_DEPENDENCY / EXTERNAL / WAITING / OPTIONAL / COMPLETE + negative-knowledge + complexity budget). Validated
+little-coder architecture is committed as **ADR-0005** (Execution Middleware), **ADR-0006** (hashline edit, spike-gated),
+**ADR-0007** (Evidence→.facts) — all **Proposed**, awaiting operator ratification. Frontier currently has **no ungated
+EXECUTE_NOW**: the program is converged on operator ratification of ADR-0005/0007 to unblock the build.
+
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt
 the upstream fix during the Solo Dev OS integration.** It is the Tier-5 Phase-5 unblocker,
