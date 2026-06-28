@@ -165,14 +165,14 @@ Priority = (evidence strength × leverage) ÷ build cost, biased by the UNIX "sh
 
 | # | Mechanism | Verdict | Priority | Evidence basis |
 |---|---|---|---|---|
-| M1 | **Retry scaffolding** (bounded re-attempt on failed task/edit) | CLEAN_ROOM | **P0** | Only causally-measured driver (~18% of passes, Q1). |
+| M1 | **Retry scaffolding** (bounded re-attempt on failed task/edit) — ⚠️ REVISED §13: lives at the **loop layer**, NOT in thinking-budget | CLEAN_ROOM | **P0** | Only causally-measured driver (~18% of passes, Q1). |
 | M2 | **write-guard** (refuse Write over existing file) | CLEAN_ROOM | **P0** | Highest activation ~57% (Q1); ~cheapest possible. |
 | M3 | **read-before-edit** (`read-guard-edit`) + deterministic **hashline** editor | CLEAN_ROOM + **EXTEND** | **P0/P1** | Q2 (hashline gains) + Q3 (universal). Hashline = P1 (higher risk, undocumented failure modes). |
 | M4 | **Output-salvage** (`output-parser`, but *execute* not just nudge) | EXTEND | **P1** | We transcend pi's API limit (read `output-parser/index.ts`). |
 | M5 | **Quality-monitor** (empty/hallucinated-tool/loop → capped steer) | CLEAN_ROOM | **P1** | Read first-party; loop-containment = categorical-superiority concern. |
-| M6 | **Thinking-budget** (cap + retry-thinking-off) | CLEAN_ROOM | **P1** | Q1 activation; pairs with M1. |
+| M6 | **Thinking-budget** (cap + force-thinking-**off** continuation; NOT a re-roll — ⚠️ REVISED §13) | CLEAN_ROOM | **P1** | Q1 activation; distinct mechanism from M1. |
 | M7 | **Evidence store → `.facts` promotion** | EXTEND | **P1** | The moat fold (provenance integration §9). |
-| M8 | **turn-cap / loop-governor** | ADAPT | P2 | Runaway-loop defeat. |
+| M8 | **Loop-governor signals** (turn-cap itself ⚠️ REVISED §13 → DO_NOT_PORT: duplicates CanonClaw loop governance) | REFERENCE_ONLY | P2 | Feed runaway-loop signals into the existing governor, don't build a parallel cap. |
 | M9 | **read-guard trim + search directive** | ADAPT | P2 | Token economy. |
 | M10 | **Knowledge/skill injection scoring** (mechanism only) | ADAPT | P2 | Clean retrieval heuristic; CanonClaw corpus. |
 | M11 | **Tool skill-card progressive disclosure** | ADAPT | P3 | Token economy. |
@@ -218,10 +218,14 @@ the harness is *auditable* — which is CanonClaw's whole reason to exist. The m
   wrapping executor adapters; policies are middleware, not provider-coupled plugins; every decision is a provenance event.
   Alternatives: adopt pi as substrate (rejected — lock-in, monkey-patch, local-only); per-adapter ad-hoc guards (rejected
   — duplication). Tradeoff: one more abstraction layer vs. composability + cloud/local unification + auditability.
-- **ADR-0006 — Deterministic hashline edit transport as primary editor.** Decision: replace exact-string `str_replace`
-  with content-addressed `<line>:<hash>|<content>` tags + optimistic-concurrency reject. Alternatives: keep guarded
-  str_replace (lower risk, lower gain); diff/patch apply (brittle for small models). Tradeoff: large reliability/token win
-  (Q2) vs. **undocumented failure modes** (collisions, line-drift, multi-file) → must be spiked & benchmarked first.
+- **ADR-0006 — Deterministic hashline edit transport (⚠️ REVISED §13: AUGMENT, not replace).** Decision: add the
+  content-addressed `<line>:<hash>|<content>` + optimistic-concurrency editor as an **opt-in transport behind a per-adapter
+  flag**, with guarded `str_replace` remaining the **default/fallback**; promote hashline to default only after a spike
+  passes on CanonClaw's own corpus. Alternatives: replace str_replace wholesale (rejected — undocumented failure modes);
+  diff/patch apply (brittle for small models). Tradeoff: reliability/token win (Q2) vs. **failure modes that MUST be
+  spiked first** — (1) truncated-hash collisions, (2) line-drift across multi-edit batches, (3) multi-file tag
+  namespacing, (4) tag-token overhead vs. the ~20% saving on small-context executors, (5) precedence between hash-mismatch
+  reject and the read-before-edit guard.
 - **ADR-0007 — Evidence→`.facts` promotion bridge.** Decision: the middleware Evidence-Store can promote working-memory
   evidence into staged `.facts` (via the sanctioned `facts:stage` path, never raw append). Alternatives: keep evidence
   ephemeral (loses the moat); auto-promote everything (pollutes the ledger). Tradeoff: provenance continuity vs. ledger
@@ -255,6 +259,7 @@ the harness is *auditable* — which is CanonClaw's whole reason to exist. The m
 | R-E | **Go/Rust small-model weakness** (38.5% / 30%, Q1) — Justin's primary languages | MED | Route Go/Rust tasks to premium fallback or extra scaffolding; don't promise small-model autonomy there. |
 | R-F | **Apache-2.0 attribution** — clean-room extraction of policies | LOW | We reimplement policies (not copy files); retain NOTICE-style attribution in CanonClaw docs/ADRs. |
 | R-G | **pi coupling leaks into pseudocode** | LOW | Subagent packages forbid pi types in deliverables; pseudocode must be substrate-agnostic. |
+| R-H | **Output-salvage bypasses the security gate** (executing a parsed malformed tool call) | **HIGH** | Salvaged calls MUST route through the same `.facts`/action-class gate as native calls ([[ash_gate_action_class]]); **no `executeUnsafe` side-channel**. (SA-1, §13.2) |
 
 ---
 
@@ -279,9 +284,13 @@ the harness is *auditable* — which is CanonClaw's whole reason to exist. The m
 
 ## §10 — Open questions / research backlog
 
-- **O-1** Exact `thinking-budget` retry impl (abort + re-prompt vs full re-roll?) → SA-2 source-read.
-- **O-2** `output-parser/parser.ts` repair grammar — general or Qwen/Liquid-specific? → SA-1 source-read.
-- **O-3** Hashline failure modes (R-A) — needs a spike, not just reading. → R-1 benchmark.
+- **O-1** ✅ RESOLVED (SA-2, `thinking-budget/index.ts:146,150-169`): breach → continuation/re-prompt with thinking
+  **disabled** (force-off + "commit now" nudge), context preserved — **not** a re-roll. The causally-measured ~18% retry
+  lives at the **loop layer** (native auto-retry), NOT in thinking-budget. See §13.
+- **O-2** ✅ RESOLVED (SA-1, `output-parser/parser.ts:36-72`): repair grammar is **GENERAL** (fenced ```` ```tool ````/
+  ```` ```json ````, `<tool_call>`, bare-JSON via an 8-step `repairJson` ladder); only the Liquid/LFM2 Pythonic arm is
+  model-family-specific → make it a pluggable opt-in recognizer.
+- **O-3** Hashline failure modes (R-A) — still needs a SPIKE, not just reading (SA-1 enumerated the 5; ADR-0006 lists them). → R-1.
 - **O-4** Universal-vs-small-only partition (Q4) lacks a single authoritative source. → fetch arXiv 2604.03515 "Inside the
   Scaffold" taxonomy.
 - **R-1** Stand up `benchmarks/aider_polyglot.py` against CanonClaw's harness + a local Qwen to get an apples-to-apples
@@ -311,10 +320,63 @@ types in deliverables; cite `file:line`; name the UNIX/coupling risk for each.**
 
 Structure mapped ✅ (28 ext / 14 tool-skills / 13 knowledge / 3 protocols / benchmarks) · research grounding Q1–Q4 ✅
 (whitepaper + Harness Problem + Self-Edit/PRepair, all cited) · headline mechanisms code-grounded ✅ (output-parser,
-quality-monitor) · ledger + port matrix + integration map + ADR candidates + risks ✅ · **subagent deep-reads ⏳** ·
-findings-fold into final verdicts ⏳ · ADRs/spec ⛔ (build phase, gated on this research being approved).
+quality-monitor) · ledger + port matrix + integration map + ADR candidates + risks ✅ · **subagent deep-reads ✅**
+(SA-1/2/3, all 12 target files read, code-grounded — folded into §13) · findings-fold + drift corrections ✅ (§13) ·
+ADRs/spec ⛔ (build phase, operator-gated). Open: R-A hashline spike · R-1 Aider baseline · O-4 taxonomy fetch.
+
+---
+
+## §13 — Subagent deep-read fold-in + drift corrections (2026-06-27)
+
+Three bounded extractor subagents (SA-1/2/3) read all 12 target files and returned code-grounded pseudocode + verdicts.
+Their scratch reports are ephemeral (`/home/justin/.claude/jobs/0274fa0a/tmp/lc-sa{1,2,3}-*.md`); **material findings are
+inlined here** (skill quality bar: never depend on ephemeral subagent files). Per the drift-detection discipline, the
+table below **preserves both viewpoints** — what this ledger originally asserted vs. what the source actually shows.
+
+### §13.1 — Drift corrections (ledger prior → source truth)
+
+| Item | Ledger prior (§1–§5) | Source shows (file:line) | Revised | Conf. |
+|---|---|---|---|---|
+| **Retry attribution** | "retry scaffolding" = M1, treated near `thinking-budget` | The causally-measured ~18% second-attempt is pi's **native `auto-retry`** at the **loop layer**; `thinking-budget/index.ts:20` only *triggers* it via `ctx.abort()` | **Decouple M1 (loop-governor) from M6 (request-shaping)**; they are different mechanisms | HIGH |
+| **thinking-budget retry** | "cap + retry-thinking-off" (impl unknown, O-1) | Breach `index.ts:146` (`charsToTokens>budget`, default **4096** tok, `/3.5` est. `:58-61`); recovery `set:off→send→notify→abort` `:150-169` = **continuation with thinking DISABLED, NOT a re-roll**; context preserved | thinking-budget = force-off continuation policy | HIGH |
+| **Hashline** | ADR-0006 "as primary editor / replace str_replace" | External (oh-my-pi); failure modes undocumented | **AUGMENT not replace** — opt-in behind per-adapter flag, str_replace stays default/fallback; spike 5 risks first | MED |
+| **output-parser repair grammar** | "general or Qwen-specific?" (O-2) | `parser.ts:36-72` 8-step `repairJson` ladder; only "Qwen" mention is a comment `index.ts:8` | **GENERAL**; only Liquid/LFM2 Pythonic arm is family-specific → pluggable | HIGH |
+| **turn-cap** | M8 ADAPT P2 | Duplicates a loop-cap authority | **DO_NOT_PORT** — feed signals to CanonClaw's existing loop governor; don't stand up a parallel cap | HIGH |
+| **evidence compaction** | "survives compaction, 1 KB cap" (implied compaction cap) | Store lives **outside** the message array (`evidence/index.ts:8-11`) → survival is automatic; `SNIPPET_CAP=1024` `:9,:73-75` is a **per-snippet truncate cap**, not a compaction cap; evidence-compact is just a `session_compact` reminder `:23-31` | per-snippet cap; auto-survives; evidence-compact = ADAPT (bridge reminder) | HIGH |
+| **knowledge-inject budget** | "~500 tok/turn" | `:93` per-turn budget default **200** (500 = knowledge 200 + skill 300 combined) | budget 200; scorer phrase +2.0/word +1.0/THRESHOLD 2.0 confirmed `:61-74,:25` | HIGH |
+| **skill-inject recency** | "recency" (n unspecified) | selector uses `recentToolCalls.slice(0,4)` `:111-125` (a comment says "2" — source drift) | recency = last **4** | HIGH |
+| **quality-monitor tool-name detector** | CLEAN_ROOM (whole monitor) | `quality.ts:24-29` uses a **lazily-observed** known-tools set (cold-start gap) | split: empty=ADAPT(P0); hallucinated-tool=**EXTEND** (use authoritative tool registry); repeat-loop=REFERENCE_ONLY; `_raw` sentinel=DO_NOT_PORT | HIGH |
+
+### §13.2 — Architectural refinements (what changed & why)
+
+1. **Retry is a loop-governor primitive, not a request-shaper.** The single highest-evidence mechanism (Q1's ~18%) belongs
+   in the **Loop-Governor** stage (§4 stage 7), implemented as bounded re-attempt of a failed task/edit — *separate* from
+   `thinking-budget`'s force-off continuation in the Request-Shaping stage. The earlier ledger blurred these; they ship
+   independently. **M1 stays P0; M6 stays P1; they no longer "pair".**
+2. **ADR-0006 → AUGMENT.** Hashline is an opt-in transport; guarded `str_replace` remains default until a spike clears the
+   5 failure modes (now enumerated in ADR-0006). Lowers ADR-0006 confidence to MEDIUM and de-risks the roadmap.
+3. **New risk R-H (security, HIGH): salvaged tool calls must clear the SAME gate as native ones.** SA-1's cross-cutting
+   warning — the Output-Salvage EXTEND (executing a parsed malformed call) must route through CanonClaw's `.facts`/
+   action-class security gate ([[ash_gate_action_class]]); **no `executeUnsafe` side-channel.** Add to §7.
+4. **Reuse-not-fork (UNIX).** knowledge-inject + skill-inject each ship their own md corpus + naive frontmatter parser +
+   INTENT_MAP; CanonClaw already has a skills registry + `.facts` + a real `yaml` dep. Extract the *algorithms* (scorer,
+   selector priority), **reuse** the existing stores — a parallel un-attributed "knowledge" store is precisely what the
+   Fact Sheet replaces. Likewise `write-guard`'s `existsSync` is **UX, not a security boundary** (TOCTOU) — don't market
+   it as one.
+5. **Provenance lineage confirmed buildable (the moat, SA-3, code-grounded).** `EvidenceEntry{source,note,snippet}` maps
+   cleanly to `StagedFact{spec,label,command,tags}`; gated `promote()` routes through `facts:stage` ONLY; the staging
+   validator already forbids `implemented` (`factsStaging.ts:62-64`), and `@implemented` + the layer-H bundle hash
+   (`evidenceBundle.ts`) stays **CI-bot-only**. Full chain: *model citation → staged fact → CI-ratified hash-anchored
+   fact.* This makes ADR-0007 HIGH confidence (the sanctioned path exists).
+
+### §13.3 — Revised P0 build set (evidence-ordered)
+**P0:** (M2) write-guard new-only · (M1) loop-layer bounded retry · (quality-monitor) `assessResponse` empty-response as a
+pure substrate-agnostic fn (zero pi coupling). **P1:** (M6) thinking-budget force-off continuation · (M4) Output-Salvage
+*execute* behind the security gate (R-H) · (M7) EvidenceStore + gated `facts:stage` promotion (ADR-0007). **P1/spike:**
+(M3) hashline AUGMENT after R-A spike. Everything else ADAPT/REFERENCE/DO-NOT-PORT per §2 + this table.
 
 *Provenance: WebFetch `itayinbarr.substack.com` + `blog.can.ac/2026/02/12/the-harness-problem` (2026-06-27); perplexity
 scholar (Self-Edit ACL2023 `aclanthology.org/2023.acl-long.45.pdf`, QiMeng-PRepair arXiv 2604.05963); first-party Read of
-`output-parser/index.ts` + `quality-monitor/index.ts`. Companion docs: `2026-06-27-CLEANROOM-EXTRACTION.md`,
-`2026-06-27-IDEA-B-VALIDATION-LEDGER.md`, `2026-06-27-ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` §10.*
+`output-parser/index.ts` + `quality-monitor/index.ts`; subagents SA-1/2/3 (code-grounded, all file:line cites above).
+Companion docs: `2026-06-27-CLEANROOM-EXTRACTION.md`, `2026-06-27-IDEA-B-VALIDATION-LEDGER.md`,
+`2026-06-27-ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` §10.*
