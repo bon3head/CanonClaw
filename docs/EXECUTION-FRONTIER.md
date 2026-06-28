@@ -20,11 +20,16 @@ another item) · `OPTIONAL` (won't unblock anything) · `COMPLETE`.
 point: "systematically consume the validated backlog until only genuinely blocked work remains.")*
 
 ## ░ OPERATOR_GATED
-- **Ratify ADR-0005 (Execution Middleware) + ADR-0007 (Evidence→.facts).** HIGH-confidence, source-grounded → candidates
-  for Accept. Ratification runs the **[ADR Ratification Protocol](ADR-RATIFICATION-PROTOCOL.md)** (10 pillars, 5 isolated
-  reviewers, merge-not-vote, operator commitment boundary OC-2). NOTE: the inaugural adversarial review (stage [5]) has **not
-  yet completed** — no verdict exists until it does (the protocol forbids recording a verdict from an incomplete review).
-  Ratification is the architecture-council/commitment authority (operator). Unblocks the build.
+- **⛔ OC-2 decision on ADR-0005/0006/0007.** The inaugural ratification **ran** (5 isolated reviewers, all returned;
+  orchestrator-verified T0) and **drafted DENY for all three as written** — see
+  [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md). The prior
+  "HIGH-confidence, ready-for-Accept" framing is **falsified**: the architecture assumed CanonClaw owns its tool
+  router/inner loop/editor, but `executorPort.ts` is a black-box `run()→{ok,diff,output}` and the executor loop is external
+  (OpenCode/A0); there is no event-emit substrate in `src`. Operator action = fill the OC-2 table (Accept/Condition/Deny
+  + send-back-to-drafting). **No build unblocked by this** — the drafted path is re-scope, not Accept.
+- **Re-scoped ADR-0007 (call-site) is the cheapest ratifiable unit** once its controls land (separate evidence from any
+  CI-executed command · add `facts:unstage` · fix `facts:sync` · hash `promoted_by` · collapse EvidenceStore→call-site).
+  This becomes EXECUTE_NOW only after a re-draft + re-ratification.
 - **little-coder build start (S-LC0).** After ratification: OpenSpec propose the middleware → TDD red-first → first code.
 - **Provenance-audit arc resume** (paused by operator): pilot subagents, 3 diffs, recover 6 dangling security commits. (BOM §8.)
 - **Rotation-gateway build S0+** (ADR-0004 Accepted; first code operator-gated; C-MF2 footprint measure is the S0 gate).
@@ -47,10 +52,13 @@ point: "systematically consume the validated backlog until only genuinely blocke
 - O-4 — fetch arXiv 2604.03515 "Inside the Scaffold" taxonomy (would refine Q4 universality; unblocks nothing).
 - Provenance-method skill extraction (gated on that arc's full success).
 
-## ░ COMPLETE (this program, 2026-06-27)
+## ░ COMPLETE (this program, 2026-06-27 → 06-28)
 little-coder: structure map · Q1–Q4 grounding · extraction ledger + port matrix + integration map · SA-1/2/3 deep-read +
 drift fold-in (§13) · **ADR-0005/0006/0007 drafted (Proposed)**. Cross-arc: consolidation + CONTEXT refresh · dogfooded
 skill §10.1. Rotation-gateway: research arc + ADR-0004 (Accepted). Provenance audit: Phase 0 + BOM.
+**2026-06-28:** canonical **[ADR Ratification Protocol](ADR-RATIFICATION-PROTOCOL.md)** engineered (Phase 1) ·
+**inaugural ratification RAN** — 5 isolated reviewers, merge-not-vote, orchestrator T0-verified → drafted **DENY-as-written
+for all three ADRs** ([record](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md)); awaiting OC-2.
 
 ---
 
@@ -65,6 +73,8 @@ skill §10.1. Rotation-gateway: research arc + ADR-0004 (Accepted). Provenance a
 | Parallel knowledge/skill **store** | the Fact Sheet + skills registry already exist | §13.2(4) (SA-3) | No — reuse existing stores. |
 | `executeUnsafe` side-channel for salvaged calls | bypasses the security gate (R-H) | §13.2(3) (SA-1) | Never. |
 | Fork free-llm-gateway (Python) | security defects (raw keys in RAM, mutable audit, TOCTOU) | ADR-0004 | No — clean-room port only. |
+| Inline guard hooks (H2/H3/H4) + provenance events over the **current** executor | `executorPort.ts` is black-box `run()→{ok,diff,output}`; turn/tool/edit loop is external (OpenCode/A0); zero `emit` in `src` | RATIFICATION-2026-06-28 (O1, T0) | Only after a CanonClaw-**owned** runtime exists (SP4). Until then only a pre/post `run()` wrap (H1+coarse-H5) is buildable. |
+| Promote a model-authored `command` into staging | that field is `execSync`'d in CI under the privileged `facts-bot` identity → injection/privesc | RATIFICATION-2026-06-28 (O8, T0) | Never as-is — separate cited-evidence from any CI-executed command first. |
 
 ## Complexity budget (deletion as a success metric)
 - ✅ Middleware **7 stages → 5 hook points** (ADR-0005); edit-transport is the Edit tool's concern, not a stage.
@@ -74,6 +84,9 @@ skill §10.1. Rotation-gateway: research arc + ADR-0004 (Accepted). Provenance a
 - **Open watch:** keep the middleware hook set fixed-small (additions need an ADR); fold hashline into the Edit tool, not a new subsystem.
 
 ## Next-task heuristic (every review answers this)
-> *What is the next highest-confidence agentically-executable task?* — Currently **none ungated**; the program is converged
-> on `OPERATOR_GATED`. The single operator action that unblocks the most: **ratify ADR-0005 + ADR-0007** → then the
-> middleware build (OpenSpec → TDD) becomes `EXECUTE_NOW`.
+> *What is the next highest-confidence agentically-executable task?* — Still **none ungated**; the program is on
+> `OPERATOR_GATED` at **OC-2** (the ratification ran and drafted DENY-as-written for all three ADRs). The single operator
+> action that moves the most: record the OC-2 verdicts. The drafted forward path is **re-scope, not Accept** — (a) a
+> decoupled ADR-0007 call-site (cheapest ratifiable unit, after its security/revert controls), and (b) fold ADR-0005 inner
+> hooks + ADR-0006 into a future **owned-runtime (SP4)** decision rather than committing now. The previously-assumed
+> "middleware build → EXECUTE_NOW" is **retracted**: it is not buildable over the current black-box executor.

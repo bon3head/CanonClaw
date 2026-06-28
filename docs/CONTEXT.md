@@ -76,12 +76,18 @@ Reusable methods produced: `adversarial-architecture-validation` skill (`…ARCH
 **Execution mode (2026-06-27):** convergence, not research expansion. The single action queue is
 [`docs/EXECUTION-FRONTIER.md`](EXECUTION-FRONTIER.md) (every open item classified EXECUTE_NOW / OPERATOR_GATED /
 RESEARCH_DEPENDENCY / EXTERNAL / WAITING / OPTIONAL / COMPLETE + negative-knowledge + complexity budget). Validated
-little-coder architecture is committed as **ADR-0005** (Execution Middleware), **ADR-0006** (hashline edit, spike-gated),
-**ADR-0007** (Evidence→.facts) — all **Proposed**, awaiting operator ratification. Frontier currently has **no ungated
-EXECUTE_NOW**: the program is converged on operator ratification of ADR-0005/0007 to unblock the build. Ratification is
-governed by the canonical **[`docs/ADR-RATIFICATION-PROTOCOL.md`](ADR-RATIFICATION-PROTOCOL.md)** (10-pillar engineering
-gate; quick-card at `docs/decisions/ADR-VALIDATION-PROTOCOL.md`). The inaugural review run has **not** completed — no ADR
-advances past `Proposed` and no verdict is recorded until the five isolated reviewers actually return findings.
+little-coder architecture was drafted as **ADR-0005** (Execution Middleware), **ADR-0006** (hashline edit, spike-gated),
+**ADR-0007** (Evidence→.facts) — all **Proposed**. Ratification is governed by the canonical
+**[`docs/ADR-RATIFICATION-PROTOCOL.md`](ADR-RATIFICATION-PROTOCOL.md)** (10-pillar engineering gate; quick-card at
+`docs/decisions/ADR-VALIDATION-PROTOCOL.md`). **The inaugural ratification RAN on 2026-06-28** (5 isolated reviewers,
+merge-not-vote, orchestrator-verified T0) and **drafted DENY-as-written for all three**
+([record](decisions/RATIFICATION-2026-06-28-ADR-0005-0006-0007.md)). ⚠️ **Correction to prior framing:** the earlier
+"HIGH-confidence, ready-for-Accept" claim was wrong — it rested on a review that never completed. The architecture assumed
+CanonClaw owns its tool router / inner loop / editor, but `src/ash-core/executor/executorPort.ts` is a black-box
+`run()→{ok,diff,output}` and the turn/tool/edit loop is **external** (OpenCode/Agent-Zero); there is no event-emit
+substrate in `src`. So the inner guards (H2/H3/H4) + "provenance event per decision" are **not buildable over the current
+executor** — they need a CanonClaw-owned runtime (SP4). Frontier is at **OC-2** (operator records the verdicts); the
+drafted path is **re-scope, not Accept**. No `EXECUTE_NOW`; no build unblocked.
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt

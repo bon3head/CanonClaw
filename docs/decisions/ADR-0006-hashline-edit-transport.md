@@ -1,6 +1,8 @@
 # ADR-0006 — Deterministic hashline edit transport (AUGMENT, spike-gated)
 
 - **Status:** Proposed — **GATED on the R-A spike** (cannot be Accepted until the spike clears the 5 failure modes below)
+  · ⛔ **ratification review 2026-06-28 drafted DENY/CONDITIONAL (blocked)** — inherits ADR-0005's FATAL; token math
+  regresses at 32k; zero local-Qwen evidence. See [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting OC-2.
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** The Harness Problem (`blog.can.ac/2026/02/12/the-harness-problem`, WebFetch 2026-06-27) + reference impl
@@ -35,3 +37,13 @@ executors*; (5) **precedence** between hash-mismatch reject and the read-before-
 Depends on **ADR-0005** (edits run through the middleware's H3 guards). **Gate: R-A spike** (needs a local model + the
 oh-my-pi benchmark → EXTERNAL/RESEARCH_DEPENDENCY in EXECUTION-FRONTIER.md). Status stays Proposed until the spike + R-1
 baseline justify it on CanonClaw's models.
+
+## Amendments
+- **2026-06-28 — Ratification review (DENY/CONDITIONAL, blocked).** (1) Inherits ADR-0005's FATAL: it "lives behind H3,"
+  but H3 fires inside the external executor and is not buildable on the current substrate. (2) **Performance (O5):** the
+  `<line>:<hash>\|` tag is an *input* cost on every line read; the claimed ~20% is an *output* saving — on read-heavy
+  coding at 32k the **net token budget regresses** and read-inflation eats the scarce context window. The R-A spike must be
+  redefined to measure **net input+output tokens + 32k window occupancy + pass-rate on a local Qwen**, not only the 5
+  modes. (3) **Evidence (O6):** every reliability number is frontier/cloud T1; zero local-target evidence ⇒ **R-1 must gate
+  Accept, not trail it.** (4) **Ops (O7):** the per-adapter flag does not exist; a mid-session flip corrupts in-flight
+  edits (no session-immutability); no drift alarm for tag-grammar rot. See the ratification record.

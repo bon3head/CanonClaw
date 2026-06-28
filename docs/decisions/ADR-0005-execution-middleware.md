@@ -1,6 +1,7 @@
 # ADR-0005 — Execution Middleware: a substrate-agnostic guard chain
 
-- **Status:** Proposed (operator-gated — commitment/ratification + first code require Justin's authorization)
+- **Status:** Proposed · ⛔ **ratification review 2026-06-28 drafted DENY-as-written** (two T0 FATALs: substrate
+  mismatch + gate-bypass) — see [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting operator OC-2. Do not implement.
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** `docs/canonclaw-direction/2026-06-27-LITTLE-CODER-EXTRACTION-LEDGER.md` (§0 thesis, §4 integration map,
@@ -45,3 +46,15 @@ the hook set is **fixed and small** (additions require an ADR) so the middleware
 
 ## Depends on / enables
 Depends on: nothing. **Enables ADR-0006** (edit transport lives behind H3) and **ADR-0007** (EvidenceStore at H1/H4).
+
+## Amendments
+- **2026-06-28 — Ratification review (DENY as written).** The load-bearing premise that CanonClaw "owns its tool router"
+  is **false against `src/`**: `executorPort.ts` exposes only `run()→{ok,diff,output}`; the turn/tool/edit loop is owned by
+  an **external** executor (`opencode serve` / `opencode run` / Agent-Zero), and there is **no event-emit substrate** in
+  `src` (so "every decision emits a provenance event" has nothing to bind to). Only **H1** and a coarse **H5** can attach;
+  **H2/H3/H4** would require either OpenCode plugin coupling (the lock-in this ADR rejects) or a CanonClaw-owned runtime
+  (= SP4). Security: H2 salvage assigns `action_class`, and the bash gate only fires for `startsWith("shell")`
+  (`approval-gate.ts:24`, default-OFF) → salvaged calls can bypass it. **Drafted re-scope:** a 2-point pre/post wrap of
+  `executor.run()` folded into the existing `planExecuteLoop.ts` (H1+coarse-H5 only); defer inner hooks to an owned-runtime
+  (SP4) ADR; build the provenance sink first or drop the auditability claim; add a per-policy kill switch + aggregate retry
+  budget. Full evidence: the ratification record (objections O1–O4).

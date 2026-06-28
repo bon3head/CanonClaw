@@ -1,6 +1,8 @@
 # ADR-0007 — Evidence→.facts promotion bridge
 
-- **Status:** Proposed (operator-gated for code; the sanctioned path it relies on already exists)
+- **Status:** Proposed · ⛔ **ratification review 2026-06-28: core idea survives, DENY as written** (two T0 FATALs:
+  model-authored command → CI `execSync` privesc; no revert path) — the most defensible of the three, but needs named
+  controls. See [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md); awaiting OC-2.
 - **Date:** 2026-06-27
 - **Deciders:** Claude Opus 4.8 (proposing) · Justin Poli (ratification pending)
 - **Evidence:** `…-LITTLE-CODER-EXTRACTION-LEDGER.md` §6, §9, §13.2(5) — SA-3 code-grounded: `evidence/index.ts:8-11,19`
@@ -32,3 +34,18 @@ the layer-H bundle hash stay **CI-bot-only** (the Tier-5 trust boundary, unchang
 ## Depends on / reuses
 Depends on **ADR-0005** (EvidenceStore is a middleware policy). Reuses `scripts` `facts:stage` + `factsStaging.ts`
 (validator) + the Phase-7 CI ratification path. No new ledger-writer is introduced.
+
+## Amendments
+- **2026-06-28 — Ratification review (DENY as written; core idea survives).** The core — gated promotion through
+  `facts:stage`, whose validator really does forbid `@implemented` (`factsStaging.ts:62-63`, T0-confirmed) — is the most
+  defensible of the three. But as written it has two T0 FATALs: **(O8)** the staged `command` is later `execSync`'d in CI
+  under the privileged `facts-bot[bot]` identity (`ci-promote-facts.ts:111`); widening *who authors that command* to
+  model/evidence output = **command-injection / privesc into CI**. **(O10)** pollution is one-directional — no
+  `facts:unstage`, `facts:demote` goes the wrong way, `protect-facts.sh` blocks manual cleanup ⇒ **pollute-easy,
+  clean-up-impossible.** Plus **(O11)** `facts:sync` (called by `facts-promote.ts:93`) is **undefined in package.json** —
+  the reuse path is already broken; **(O9)** `promoted_by` is excluded from the layer-H bundle hash ⇒ forgeable; **(O12)**
+  the `EvidenceStore` abstraction + the ADR-0005 dependency are deletable (promote() = one `facts:stage` spawn), and the
+  ADR's `promoted_by: local-promote` lineage points at `facts-promote.ts`, which writes `@implemented` directly —
+  contradicting "never @implemented." **Required controls** to ratify: separate cited-evidence from any CI-executed
+  command (or never `execSync` a promoted command); add `facts:unstage`; fix/define `facts:sync`; hash `promoted_by` + add
+  a merge diff-guard; collapse `EvidenceStore` → a decoupled call-site. See the ratification record.
