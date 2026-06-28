@@ -7,6 +7,23 @@ only. Fill **additively** — each atom cluster checkpoints here before moving o
 
 ---
 
+## CROSS-ARC STATUS & OPEN ITEMS (2026-06-27) — read first
+
+Three related research arcs now feed the **unified agent execution substrate** (Pillars 1–4). This block is the single
+index of what is DONE vs OPEN across all three, so nothing is lost. Findings live in each arc's own ledger (pointers
+below, not duplicated here). Canonical live-state mirror: [`docs/CONTEXT.md`](../CONTEXT.md).
+
+| Arc | Ledger | State | Open items (marked) |
+|---|---|---|---|
+| **Idea-B / Rotation Gateway** (this doc) | this file + `ADR-0004…` + `…ROTATION-GATEWAY-INCREMENTAL-PLAN.md` | ✅ **RESEARCH COMPLETE** (Phases 0–5; Clusters A–E green; ADR-0004 HOLD) | 🔬 **S0+ build operator-gated** (not started — first code needs explicit go-ahead). 🔬 C-MF1 (S1: native-rotation vs KAME-carousel on free tiers), C-MF2 (S0: 8GB footprint/supervision/version-pin) = measure-first gates deferred to build. |
+| **Code Provenance Audit** (laptop GoldenClaw-ASH + memory-stack) | `2026-06-27-CANONCLAW-CODE-PROVENANCE-BOM.md` (§8 status) + `RESUME-2026-06-27-CANONCLAW-PROVENANCE-AUDIT.md` | ⏳ **PAUSED mid-stream** (Phase 0 done: connect, git archaeology, staging, empirical baseline, BOM) | ⬜ Phase-3 pilot subagents (2) not dispatched · ⬜ METHOD + FINDINGS councils · ⬜ 3 diffs (laptop↔WSL, ported↔upstream, .facts↔.facts) · 🚨 **leaked PAT in laptop `.git/config` — operator must revoke/rotate** · ⬜ recover 6 dangling security commits · ⬜ verdict/extract/theatre lists (BOM §5–§7). |
+| **little-coder Clean-Room Extraction** | `2026-06-27-LITTLE-CODER-EXTRACTION-LEDGER.md` (§12 status) | ⏳ **IN PROGRESS** (structure mapped; Q1–Q4 grounded+cited; port matrix + integration map + ADR-0005/6/7 candidates + risk register written) | ⬜ SA-1/2/3 source-read subagents (pseudocode packages drafted, §11) · 🔬 R-A hashline failure-mode spike (oh-my-pi react-edit-benchmark) · 🔬 R-1 Aider-Polyglot run vs CanonClaw harness · O-1/O-2/O-4 open questions (ledger §10). |
+
+**Build boundary (all arcs):** every arc STOPS at first code — implementation of any S0/middleware/spike is operator-gated.
+No `src/` edits, no push, this session is research/docs-only.
+
+---
+
 ## Progress log (newest last)
 - **2026-06-27** — Phase 0: plan + ledger + dogfood skeletons written; adaptive cron loop created
   (id recorded below); Phase 1 subagent review dispatched. Research clusters A–D not yet started.

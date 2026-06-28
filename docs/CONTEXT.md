@@ -1,6 +1,6 @@
 # CanonClaw — Context (live project state)
 
-**Last Updated:** 2026-06-25 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration`
+**Last Updated:** 2026-06-27 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration`
 
 > This is external working memory. Read it at session start. Update it at session end
 > (see `docs/SOLO-DEV-OS.md`). It exists so no session starts context-blind.
@@ -57,6 +57,21 @@ a swappable port behind LiteLLM.
 - **SP3 — Free-Offload Orchestration:** in progress.
 - **SP4 — Custom Go/Bubbletea TUI:** future.
 - **Tier 5 (`.facts` procedural enforcement):** Phase 5 paused mid-stream (bun:test → tdd-guard reporter shim is the unblocking action).
+
+## Research arcs in flight (2026-06-27) — index + open items
+Three research/docs-only arcs feed the **unified agent execution substrate** (small-model harness × free-cloud harness ×
+hybrid layer × provenance). Findings live in each arc's ledger; this is the index. Cross-arc detail table:
+[`docs/canonclaw-direction/2026-06-27-IDEA-B-VALIDATION-LEDGER.md`](canonclaw-direction/2026-06-27-IDEA-B-VALIDATION-LEDGER.md)
+(top block "CROSS-ARC STATUS & OPEN ITEMS").
+
+| Arc | Ledger | State | Top open item(s) |
+|---|---|---|---|
+| Rotation Gateway / Idea-B | `…IDEA-B-VALIDATION-LEDGER.md` + `ADR-0004…` | ✅ research complete | 🔬 S0+ build **operator-gated** (not started) |
+| Code Provenance Audit (laptop + memory-stack) | `…CANONCLAW-CODE-PROVENANCE-BOM.md` + `RESUME-2026-06-27-CANONCLAW-PROVENANCE-AUDIT.md` | ⏳ paused (Phase 0 done) | 🚨 **leaked PAT on laptop — operator revoke/rotate**; ⬜ pilot subagents; ⬜ 3 diffs; ⬜ recover 6 dangling commits |
+| little-coder Clean-Room Extraction | `…2026-06-27-LITTLE-CODER-EXTRACTION-LEDGER.md` | ⏳ in progress | ⬜ SA-1/2/3 source-read subagents; 🔬 hashline failure-mode spike; 🔬 Aider-Polyglot baseline run |
+
+Reusable methods produced: `adversarial-architecture-validation` skill (`…ARCHITECTURE-VALIDATION-AND-DX-SYNTHESIS.md` §10
++ §10.1 forensic-provenance specialization). **All three arcs STOP at first code — implementation is operator-gated.**
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt
