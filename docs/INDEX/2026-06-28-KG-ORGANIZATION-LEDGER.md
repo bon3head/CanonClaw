@@ -4,7 +4,7 @@
 > 1. **Deliverable #1** of the KG-Organization pass — the append-only **provenance ledger**.
 > 2. The **session leave-off / resume primer** — read this FIRST next session.
 >
-> **Pass status:** Phase 0 done · install pass done · Phase 1 partially done · Phases 2–4 NOT started.
+> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** (all assumptions classified w/ evidence) · Phases 2–4 NOT started.
 > **Date opened:** 2026-06-28 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration` · **HEAD at open:** `65899db`.
 > **Paused at:** ~95% session limit, immediately after the four KG tools were installed + smoke-tested.
 
@@ -26,7 +26,9 @@ spec/research that justified it.
    important Phase-1 sub-question: *"do they install and run in this WSL2/Bun env?"* → **YES, all four.**
 
 **The single next action (operator's stated resume point):**
-> Resume **Phase 1 (finish assumption validation)** + **Phase 2 (scope config + ignore files + first graph builds)**.
+> ✅ Phase 1 finished this session (§6 fully classified). **Next = Phase 2** (scope config + ignore files + first graph builds), then Phase 3 (WHY-LEDGER), Phase 4 (agent routing + build-gated proposals).
+>
+> ⚠️ **Phase-2 backend gate (NEW — from Phase-1 finding I):** `graphify update .` is zero-token for **code only**; the docs⇄code **"why" graph requires an LLM backend**. Decide the sovereign backend (Ollama/LM Studio local · LiteLLM free-proxy via `OPENAI_BASE_URL`/`ANTHROPIC_BASE_URL` · `--backend claude-cli`) before enriching the why-layer. The **code structural graph + the manually-authored WHY-LEDGER are both free/immediate** and do not block on this.
 
 **Exact next commands the operator pre-authorized for Phase 2 (do these, in order, after finishing Phase-1 validation §6):**
 ```bash
@@ -86,7 +88,7 @@ TypeScript best-practices for <code type>, because <engineering rationale>."*
 | Phase | What | DONE_WHEN | Status |
 |---|---|---|---|
 | **0** | Posture + ground truth: read inputs, open THIS ledger, restate stack + scope-map, ack precedence + phase boundary | ledger open; stack+scope restated; precedence acked | ✅ **DONE** (this file) |
-| **1** | Validate the plan's assumptions; classify each **Validated / Partially / Contradicted / Uncertain** w/ evidence | every assumption carries a classification + evidence; contradicted items get a corrected recommendation | 🟡 **PARTIAL** — installability ✅ proven; rest pending (§6) |
+| **1** | Validate the plan's assumptions; classify each **Validated / Partially / Contradicted / Uncertain** w/ evidence | every assumption carries a classification + evidence; contradicted items get a corrected recommendation | ✅ **DONE** — all 10 items classified w/ evidence (§6); 2 contradictions (B, I) carry corrected recs |
 | **2** | Centralized index: `docs/INDEX/REPO-TREE.md` + `docs/INDEX/MASTER-INDEX.md`; build graphs scoped per the map | reader navigates MASTER-INDEX → any file's purpose/owner/graph-neighborhood/why in ≤3 hops | ⬜ NOT started |
 | **3** | Encode the WHY layer into `docs/INDEX/WHY-LEDGER.md`; stand up `dg` over `docs/decisions/` (supersession links); flag `UNGROUNDED` | every god-node/hub has a grounded WHY-RECORD or explicit UNGROUNDED; ADR supersession queryable | ⬜ NOT started |
 | **4** | Agent alignment: `docs/agent/knowledge-graph.md` routing ref + CLAUDE.md/AGENTS.md trigger pointer; PROPOSE (not build) the `.facts` emitter + refresh hooks as operator-gated candidates | routing ref written; build-gated items are ADR/Frontier candidates w/ rationale+DONE_WHEN, NOT built | ⬜ NOT started |
@@ -174,28 +176,31 @@ dg                0.1.3      /home/justin/.cargo/bin/dg            (+ decision) 
 - **`dg` telemetry:** always run with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1` (sovereign/zero-egress).
 - **Reference repos (`docs/claw-research/**`) NEVER in CRG blast-radius;** governance MD NEVER skipped (route L3→L2).
 - One phase = one conventional commit; Co-Authored-By = current session model.
-- Graph builds: AST-only / zero-token where possible; run Graphify only in git hooks (~10s), never in a per-turn hook; CRG incremental.
-- Commit graph OUTPUTS per team-setup but gitignore volatile bits (`graphify-out/manifest.json`, caches, `.code-review-graph/` SQLite).
+- Graph builds: AST-only / zero-token for **code**; the docs **why-layer needs an LLM backend** (Phase-1 finding I — Ollama/LM Studio local · LiteLLM free-proxy · `--backend claude-cli`). Run Graphify only in git hooks (~10s), never in a per-turn hook; CRG incremental.
+- Commit graph OUTPUTS per team-setup but gitignore volatile bits. **Corrected (per READMEs):** `graphify-out/manifest.json` is now **portable/safe to commit**; gitignore `graphify-out/cost.json` (local only) + optionally `graphify-out/cache/`; gitignore CRG's `.code-review-graph/` SQLite.
+- **Repomix ref-repo skills:** always pass `--skill-output <path>` (e.g. under `docs/INDEX/ref-skills/`) so `--skill-generate` does NOT write into CanonClaw's active `.claude/skills/`.
 
 ---
 
-## ░ 6. PHASE-1 REMAINING VALIDATION CHECKLIST (classify each w/ evidence)
+## ░ 6. PHASE-1 VALIDATION CHECKLIST — COMPLETE (every item classified w/ evidence)
 
-| # | Assumption to validate | Method | Status |
+| # | Assumption to validate | Verdict | Evidence |
 |---|---|---|---|
-| A | Tools install + run in WSL2/Bun | ran installs + smoke test | ✅ **Validated** (§3.4/§4) |
-| B | `dg` is "local-first, zero-egress" | observed telemetry/update notice | ❌ **Contradicted** → use `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1` (§3.5) |
-| C | `post-commit`/`post-checkout` slots free (no collision, no Husky) | `ls .git/hooks` | ✅ **Validated** (§3.2) |
-| D | tree-sitter parses CanonClaw TS/Bun + shell + YAML correctly | spot-check node counts after `graphify update .` | ⬜ pending (Phase 2) |
-| E | `dg` maturity/activity (the plan's ONE explicitly-Uncertain item) | check repo last-release/activity (0.1.3→0.1.7 exists, so it IS maintained); confirm before deep adoption | 🟡 partial — actively released; verify cadence |
-| F | MD-first routing correct for THIS repo (governance MD first-class) | reason against scope map | ⬜ pending |
-| G | License posture (`dg` AGPL-3.0 internal CLI; others) | confirm no distribution obligation on CanonClaw code | ⬜ pending |
-| H | Reference folders excluded from CRG blast-radius; handled via Repomix-skill/Graphify-community | design `.code-review-graphignore` | ⬜ pending (Phase 2a) |
-| I | Graphify `update .` is genuinely zero-token / no-API-key | run it, observe | ⬜ pending (Phase 2b) |
-| J | Repomix `--skill-generate` works for the heavy reference repos | spot-run on one ref repo | ⬜ pending |
+| A | Tools install + run in WSL2/Bun | ✅ **Validated** | installs + smoke test (§3.4/§4) |
+| B | `dg` is "local-first, zero-egress" | ❌ **Contradicted** | telemetry/update notice on every invocation → **corrected rec:** always export `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1` (§3.5) |
+| C | `post-commit`/`post-checkout` slots free (no collision, no Husky) | ✅ **Validated** | `ls .git/hooks` — slots free (§3.2) |
+| D | tree-sitter parses CanonClaw TS + shell + YAML | ✅ **Validated** | graphify README lists 36 grammars (`.ts .tsx .sh .bash .yaml .yml …`); CRG README lists TS/shell/SQL/etc.; **empirical:** `graphify update` on `sample.ts` → 7 nodes (alpha/beta/Widget captured). Full CanonClaw node-count spot-check happens at first Phase-2 build (confirmatory only). |
+| E | `dg` maturity/activity (plan's ONE explicitly-Uncertain item) | ✅ **Validated** (reclassified Uncertain→adequate) | `dg --help` = **35 subcommands** incl. `why/impact/context/link/orphans/suggest/serve/timeline/principles` + multi-player (`users/teams/setup-ci`) + git-native (`suggest`-from-commits, `diff`, `history`). Actively released (0.1.3→0.1.7). Feature surface directly matches CanonClaw's ADR-lifecycle/supersession/gating/orphan needs. **Only caveat = egress (carried from B).** |
+| F | MD-first routing correct (governance MD first-class) | ✅ **Validated** (reasoning) | Scope map holds: governance MD → `dg` owner + Graphify community; **never** CRG. Consistent with excluding `docs/**` from CRG (H). MD about decisions/frontier/process routes L3→L2, never grep, never skipped. |
+| G | License posture (no distribution obligation on CanonClaw code) | ✅ **Validated** | graphifyy = **MIT**, code-review-graph = **MIT**, repomix = **MIT**, dg/decisiongraph = **AGPL-3.0**. AGPL triggers only on *conveying/network-serving the AGPL work itself*; using `dg` as a **local internal CLI** over our own records imposes **no obligation** on CanonClaw source. **Guard:** never bundle/redistribute the `dg` binary in a CanonClaw artifact; keep `dg serve` loopback (if ever exposed beyond localhost, it would obligate offering *dg's* source, not ours). |
+| H | Reference code excluded from CRG blast-radius; ref repos via Repomix/Graphify-community | ✅ **Validated** (design locked) | Census: `docs/claw-research/` holds **96,749** on-disk source files but only **1,980 tracked** (≈1,902 source — **almost all `Claude-Code/` = 1,943**); crush/little-coder/free-llm-gateway/kame-api-engine/openrouter-mcp/oss-harness = **0 tracked** (untracked working copies). **CRG** indexes `git ls-files` → untracked auto-skipped, but **must exclude `docs/**`** to drop tracked `Claude-Code`. **Graphify** walks the FS (respects `.gitignore`+`.graphifyignore`) → **must `.graphifyignore` the untracked vendored repos** (`node_modules/` already gitignored; `oss-harness/*/` already gitignored). Design → Phase 2a. |
+| I | Graphify `update .` is genuinely zero-token / no-API-key | ❌ **Contradicted (nuanced)** — **2 independent sources** | **Code half = TRUE** (AST/tree-sitter, fully offline: empirical run printed `Re-extracting code files … (no LLM needed)`). **Docs "why" half = FALSE**: same run printed `For doc/paper/image changes run /graphify --update in your AI assistant` + `Tip: set GEMINI_API_KEY…`. README §Privacy confirms docs/PDFs/images need a model API. **Corrected rec:** the docs⇄code why-graph needs a backend → use **local Ollama/LM Studio**, the **LiteLLM free-proxy** (`OPENAI_BASE_URL`/`ANTHROPIC_BASE_URL`), or **`--backend claude-cli`** (subscription, no key). The free code graph + manual WHY-LEDGER are unaffected. |
+| J | Repomix usable for heavy reference repos | ✅ **Validated** | `repomix --skill-generate [name]` (Experimental) → writes Claude Skills to `.claude/skills/<name>/`; **caveat: must pass `--skill-output <path>` for ref-repo skills** so it does NOT pollute CanonClaw's active `.claude/` (constraint: don't touch `.claude` config). Also `--compress` (essential-structure only — ideal for the 96k-file vendored repos), `--token-count-tree`, `--include-diffs/--include-logs`. Mechanism confirmed (packed probe → 7,245-byte XML). |
 
-**Rule (launch prompt):** never let a single source change architecture; a major finding needs a 2nd independent
-verification; if evidence contradicts the plan, OVERTURN that part and say so plainly (already done for B).
+**Two contradictions found (B, I).** Both carry corrected recommendations above. Per the launch-prompt rule
+("a major finding needs a 2nd independent verification"), the major finding **I** is verified by **two
+independent sources** — the graphify README (Privacy + Environment-variables sections) **and** an isolated
+empirical run with no backend key. Finding **B** is self-evident from `dg`'s own runtime output.
 
 ---
 
@@ -241,3 +246,18 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
 
 - **2026-06-28 — Phase 0 + install pass** (entry above, §3). Decision: install all four (operator fiat). Confidence: high.
   Contradiction found: `dg` egress/telemetry (B, §6). Affected: tool layer L1/L2/L3 + glue, all now on PATH.
+
+- **2026-06-28 — Phase 1 COMPLETE (assumption validation).**
+  - *Objective:* discharge §6's validation table — classify every plan assumption Validated/Contradicted/Uncertain with evidence; overturn anything the evidence contradicts.
+  - *Sources read:* the two operator-provided primary-source READMEs (`graphify`, `code-review-graph`) in full; local package metadata (licenses); `dg --help`; a git-tracked-status census of `docs/claw-research/`; one isolated empirical graphify run.
+  - *Evidence highlights:*
+    - **Licenses (G):** graphifyy/CRG/repomix = **MIT**; dg = **AGPL-3.0** (internal-CLI use ⇒ no obligation on CanonClaw source; guard: don't redistribute dg, keep `dg serve` loopback).
+    - **dg maturity (E):** 35 subcommands + multi-player + git-native `suggest/diff/history`; reclassified the plan's lone "Uncertain" → **adequate for adoption**, egress caveat aside.
+    - **Reference-corpus census (H):** 96,749 on-disk source files vs **1,980 tracked** (≈all `Claude-Code/`). Locks the exclusion design: CRG drops `docs/**` (untracked auto-skipped via `git ls-files`); Graphify `.graphifyignore`s the untracked vendored repos.
+    - **Zero-token claim (I) — MAJOR, 2-source verified:** empirical no-backend `graphify update` extracted `sample.ts` (7 nodes, no LLM) but explicitly required a backend/`/graphify` skill for `notes.md`. Code AST = free; docs why-layer = backend-gated. README Privacy section = independent 2nd source.
+    - **repomix (J):** `--skill-generate` exists (experimental) + `--compress`; caveat = `--skill-output` to avoid `.claude/` pollution.
+  - *seqthinking synthesis:* not needed — items resolved by primary-source reading + one empirical probe; no architectural fork required.
+  - *Decision:* plan's stack is sound; **two corrections adopted** — (B) always opt-out dg telemetry; (I) docs why-graph is backend-gated, so split Phase 2 into a FREE code-structural build + a backend-gated why-enrichment, and keep the manually-authored WHY-LEDGER as the always-available WHY path. Confidence: high.
+  - *What changed in understanding:* the automated "why graph" is **not free** (the part that matters most for L2); CanonClaw's existing free-inference-as-a-port architecture is the intended backend for it. The pass is NOT blocked — code graph + manual WHY-LEDGER proceed immediately.
+  - *Open Qs / operator gates:* which sovereign backend for the why-layer (O-2-adjacent); whether to bump dg 0.1.3→0.1.7.
+  - *Affected components:* Phase-2 plan (now two-track), §5 constraints (manifest.json safe-to-commit; repomix `--skill-output`), §6 (all classified).
