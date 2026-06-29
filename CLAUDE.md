@@ -214,6 +214,7 @@ K. **Master-org docs are off-limits without a separate workflow:** if `AGENT_STA
 - **Justin's collaboration patterns:** [[justin_collaboration_style]] memory entry — argues to choose, demands counter-argument when wrong, verification-before-completion, cross-env parity.
 - **Why TDD Guard stays strict + why the shim:** [[tdd_guard_strict_policy]] memory entry + `docs/agent-docs/Claude-AutoRetry-Implementation-Report.md` §5 (launcher fix).
 - **Facts ledger discipline:** [[facts_ledger_workflow]] memory entry.
+- **Repo map / where is X / what breaks if I change it / WHY does it exist:** start at `docs/INDEX/MASTER-INDEX.md` (god-nodes, flows, subprojects, governance), then `docs/INDEX/REPO-TREE.md` (annotated tree) + `docs/INDEX/WHY-LEDGER.md` (architectural provenance). **When to query which graph instead of grepping:** `docs/agent/knowledge-graph.md`.
 
 ---
 

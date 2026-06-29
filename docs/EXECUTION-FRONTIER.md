@@ -33,6 +33,13 @@ point: "systematically consume the validated backlog until only genuinely blocke
   black-box executor**. Until then only an H1+coarse-H5 pre/post wrap of `executor.run()` is possible (no ADR needed).
 - **Provenance-audit arc resume** (paused by operator): pilot subagents, 3 diffs, recover 6 dangling security commits. (BOM §8.)
 - **Rotation-gateway build S0+** (ADR-0004 Accepted; first code operator-gated; C-MF2 footprint measure is the S0 gate).
+- **[KG pass] P-1 — `.facts` provenance emitter** (~120-line, READ-ONLY): emit the spec→code→test→evidence DAG
+  for the L2 graph; `scripts/` source work, waits behind docs-only phase + build auth. Rationale + DONE_WHEN:
+  [`docs/agent/knowledge-graph.md`](agent/knowledge-graph.md) §P-1.
+- **[KG pass] P-2 — graph-refresh git hooks** (`post-commit`/`post-checkout`, AST-only, PID-guarded, **NO Husky**):
+  keep the gitignored CRG/Graphify graphs fresh. Slots free (ledger §3.2). Detail: knowledge-graph.md §P-2.
+- **[KG pass] dg adoption (O-1)** — currently **propose-only**; `dg init` collides with `docs/decisions/`
+  (DEC-NNN ≠ ADR-NNNN). Adopt only with a relocated decisions dir or an ADR→dg migration. See WHY-LEDGER §Governance.
 
 ## ░ RESEARCH_DEPENDENCY
 - **R-A — hashline spike** (gates ADR-0006 Accept): clear 5 failure modes (collision / line-drift / multi-file / token-

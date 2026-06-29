@@ -100,3 +100,15 @@ shows every `:free` model (+ `openrouter/free`); HuggingFace is treated as paid.
 OpenRouter meta-routers are cost-tagged: `auto`/`pareto-code` [PAID], `fusion` [$$$],
 `free` [FREE]. Key values are never printed (fingerprints only).
 Source: `scripts/check-api-keys.ts`.
+
+---
+
+## Knowledge graph — query instead of grepping
+
+Before grepping the tree, consult the knowledge index. **When to use which graph:**
+`docs/agent/knowledge-graph.md`. **Navigation entry point:** `docs/INDEX/MASTER-INDEX.md`
+(god-nodes, flows, subprojects, governance) → `docs/INDEX/REPO-TREE.md` (annotated tree)
+→ `docs/INDEX/WHY-LEDGER.md` (why each unit exists, traced to spec/ADR). Graphs are
+gitignored/regenerable; rebuild commands live in knowledge-graph.md. Hard rules: reference
+code never in CRG blast-radius; governance MD routes to dg+graphify, never CRG; run `dg`
+with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.

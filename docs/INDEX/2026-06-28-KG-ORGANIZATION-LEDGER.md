@@ -4,7 +4,8 @@
 > 1. **Deliverable #1** of the KG-Organization pass — the append-only **provenance ledger**.
 > 2. The **session leave-off / resume primer** — read this FIRST next session.
 >
-> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** · **Phase 2 DONE** · **Phase 3 DONE** (WHY-LEDGER authored; dg propose-only per O-1) · **Phase 4 = last remaining** (agent routing ref + build-gated emitter/hook proposals).
+> **Pass status:** ✅ **ALL PHASES COMPLETE (0–4).** All 7 deliverables produced. Residual = operator gates only
+> (dg adoption O-1 · why-layer Ollama backend wiring · P-1 emitter / P-2 refresh-hooks build auth · stack/ skip-worktree confirm).
 > **Date opened:** 2026-06-28 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration` · **HEAD at open:** `65899db`.
 > **Paused at:** ~95% session limit, immediately after the four KG tools were installed + smoke-tested.
 
@@ -26,13 +27,11 @@ spec/research that justified it.
    important Phase-1 sub-question: *"do they install and run in this WSL2/Bun env?"* → **YES, all four.**
 
 **The single next action (operator's stated resume point):**
-> ✅ Phases 1 + 2 + 3 finished this session. **Next = Phase 4 (last)** — write `docs/agent/knowledge-graph.md`
-> (routing ref: when to query which graph) + a CLAUDE.md/AGENTS.md trigger-list pointer; and **PROPOSE (not build)**
-> the operator-gated `.facts` provenance emitter (~120-line read-only) + the `post-commit`/`post-checkout` graph-refresh
-> hooks as ADR/Execution-Frontier candidates (with rationale + DONE_WHEN). Nothing in Phase 4 mutates source/.facts/hooks.
->
-> **Phase-4 quick refs:** refresh-hook slots free (§3.2); refresh must be AST-only/zero-token for code, the doc why-layer
-> is Ollama-gated (finding I); NO Husky (constraint); dg stays propose-only (O-1); emitter is read-only + operator-gated (O-4).
+> ✅ **The pass is COMPLETE (Phases 0–4, all 7 deliverables).** No autonomous KG work remains — everything left is an
+> **operator gate**: (1) adopt `dg` (O-1) with a relocated decisions dir or ADR→dg migration; (2) wire the local-Ollama
+> backend to enrich the Graphify why-layer (finding I); (3) authorize building **P-1** (`.facts` emitter) / **P-2**
+> (refresh hooks) — both are `OPERATOR_GATED` in EXECUTION-FRONTIER; (4) confirm `stack/` skip-worktree is intentional.
+> Read `docs/agent/knowledge-graph.md` to use the graphs; rebuild commands are there (graphs are gitignored/regenerable).
 >
 > ⚠️ **Phase-2 backend gate (NEW — from Phase-1 finding I):** `graphify update .` is zero-token for **code only**; the docs⇄code **"why" graph requires an LLM backend**. Decide the sovereign backend (Ollama/LM Studio local · LiteLLM free-proxy via `OPENAI_BASE_URL`/`ANTHROPIC_BASE_URL` · `--backend claude-cli`) before enriching the why-layer. The **code structural graph + the manually-authored WHY-LEDGER are both free/immediate** and do not block on this.
 
@@ -97,7 +96,7 @@ TypeScript best-practices for <code type>, because <engineering rationale>."*
 | **1** | Validate the plan's assumptions; classify each **Validated / Partially / Contradicted / Uncertain** w/ evidence | every assumption carries a classification + evidence; contradicted items get a corrected recommendation | ✅ **DONE** — all 10 items classified w/ evidence (§6); 2 contradictions (B, I) carry corrected recs |
 | **2** | Centralized index: `docs/INDEX/REPO-TREE.md` + `docs/INDEX/MASTER-INDEX.md`; build graphs scoped per the map | reader navigates MASTER-INDEX → any file's purpose/owner/graph-neighborhood/why in ≤3 hops | ✅ **DONE** — ignore files + CRG/Graphify builds (verified, gitignored) + both index docs |
 | **3** | Encode the WHY layer into `docs/INDEX/WHY-LEDGER.md`; stand up `dg` over `docs/decisions/` (supersession links); flag `UNGROUNDED` | every god-node/hub has a grounded WHY-RECORD or explicit UNGROUNDED; ADR supersession queryable | ✅ **DONE** — WHY-LEDGER authored (god-node + DOMAIN + flows + 15 subsystems grounded; THIN/UNGROUNDED honest); `dg` = **propose-only per O-1** (validated in scratchpad; supersession model documented) |
-| **4** | Agent alignment: `docs/agent/knowledge-graph.md` routing ref + CLAUDE.md/AGENTS.md trigger pointer; PROPOSE (not build) the `.facts` emitter + refresh hooks as operator-gated candidates | routing ref written; build-gated items are ADR/Frontier candidates w/ rationale+DONE_WHEN, NOT built | ⬜ NOT started |
+| **4** | Agent alignment: `docs/agent/knowledge-graph.md` routing ref + CLAUDE.md/AGENTS.md trigger pointer; PROPOSE (not build) the `.facts` emitter + refresh hooks as operator-gated candidates | routing ref written; build-gated items are ADR/Frontier candidates w/ rationale+DONE_WHEN, NOT built | ✅ **DONE** — knowledge-graph.md routing ref + P-1/P-2 proposals (DONE_WHEN'd) + Frontier OPERATOR_GATED entries + CLAUDE.md §9 / AGENTS.md pointers |
 
 **Phase mapping note:** the operator's "install pass" executed Phase-1's *installability* sub-check ahead of the
 rest of Phase 1. So Phase 1 is partially complete (see §6 for the remaining validation checklist).
@@ -218,8 +217,8 @@ empirical run with no backend key. Finding **B** is self-evident from `dg`'s own
 3. ✅ `docs/INDEX/MASTER-INDEX.md` — navigation entry point (god-nodes, communities, flows, risk, subproject registry, governance, build) (Phase 2).
 4. ✅ `docs/INDEX/WHY-LEDGER.md` — grounded WHY-RECORDS (Tier-1 god-node/DOMAIN/flows + Tier-2 15 subsystems) + THIN/UNGROUNDED honesty + dg supersession model + Ollama why-graph path (Phase 3).
 5. 🟡 Live graphs scoped per the map: **CRG active-source ✅ built+verified** (344 files/2218 nodes); **Graphify code+doc-link ✅ built+verified** (6662 nodes); both **gitignored** (regenerable, machine-paths). Graphify **why-enrichment** = backend-gated (finding I). `dg` governance + ref-repo Repomix skills = Phase 3.
-6. ⬜ `docs/agent/knowledge-graph.md` + CLAUDE.md/AGENTS.md trigger-list pointer (Phase 4).
-7. ⬜ ADR/Frontier **candidates** for the build-gated `.facts` emitter + refresh hooks (PROPOSED, not built) (Phase 4).
+6. ✅ `docs/agent/knowledge-graph.md` (routing ref) + CLAUDE.md §9 + AGENTS.md trigger pointers (Phase 4).
+7. ✅ ADR/Frontier **candidates** for the build-gated `.facts` emitter (P-1) + refresh hooks (P-2) — PROPOSED w/ rationale+DONE_WHEN in knowledge-graph.md + EXECUTION-FRONTIER OPERATOR_GATED (Phase 4).
 
 **Operator decisions still pending (plan §11):** O-1 adopt `dg` vs hand-roll frontmatter (leaning adopt — reversible;
 data survives if dropped) · O-2 Obsidian-union now vs Neo4j later (default: union now) · O-3 reference folders =
@@ -305,3 +304,17 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
   - *Confidence:* high on Tier-1/2 groundings (traced to authoritative docs); honest caveat logged — groundings cite the
     doc that *claims* each subsystem; a deeper pass could verify each against the subsystem's own code contracts.
   - *Affected:* deliverable #4 ✅; Phase 4 is the only remaining work.
+
+- **2026-06-28 — Phase 4 COMPLETE (agent alignment + build-gated proposals). PASS COMPLETE.**
+  - *Objective:* make the KG system discoverable to future agents + propose (not build) the operator-gated extensions.
+  - *Artifacts:* `docs/agent/knowledge-graph.md` (route-by-question table + 4-graph scope + build/refresh cmds +
+    P-1/P-2 proposals); CLAUDE.md §9 pointer; AGENTS.md "Knowledge graph" section (after the facts-managed block);
+    EXECUTION-FRONTIER OPERATOR_GATED entries for P-1, P-2, dg-adoption.
+  - *Proposals (PROPOSED, not built):* **P-1** read-only `.facts` provenance emitter (DONE_WHEN: emits a provenance
+    graph for ≥1 fact cluster, zero `.facts` writes); **P-2** `post-commit`/`post-checkout` AST-only refresh hooks
+    (DONE_WHEN: incremental background refresh, audit chain intact, NO Husky, no commit-time regression).
+  - *Scope discipline:* CLAUDE.md/AGENTS.md edits are additive pointers only; AGENTS.md pointer placed OUTSIDE the
+    `facts:start/end` managed block so it survives regeneration. No source/.facts/hook/.claude-settings edits.
+  - *Decision + confidence:* pass converged cleanly; high confidence. All 7 deliverables done; only operator gates remain.
+  - *Net deliverables:* 1 ledger, REPO-TREE, MASTER-INDEX, WHY-LEDGER, knowledge-graph.md (5 docs) + 2 verified-but-
+    gitignored graphs + 2 ignore files + frontier/CLAUDE/AGENTS pointers. 5 conventional commits (7173d70→this).
