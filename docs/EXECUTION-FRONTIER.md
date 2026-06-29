@@ -58,6 +58,10 @@ point: "systematically consume the validated backlog until only genuinely blocke
   overhead@32k / guard-precedence) on CanonClaw's corpus. Needs a scratch impl + local model.
 - **R-1 — Aider-Polyglot baseline** for CanonClaw's harness on a local Qwen: validates *which* ported mechanisms actually
   help OUR models (whitepaper had no ablation) → confirms the §13.3 P0 ordering before code.
+- **R-2 — Memory backend decision (RedisVL+Redis vs current Qdrant)** for `stack/`'s memory subsystem. Orientation +
+  priority-doc map ready: [`docs/agent-docs/2026-06-29-REDISVL-MEMORY-INGESTION-ORIENTATION.md`](agent-docs/2026-06-29-REDISVL-MEMORY-INGESTION-ORIENTATION.md).
+  Next: ingest §3 priority docs (`/mnt/c/_DEVELOPMENT/redis-vl-python/`) → decide §4 criteria → ADR. Backend change is
+  operator-gated (touches `stack/qdrant_gateway.py` + adds a service). Ties to O-2 (memory/inference infra now on disk).
 
 ## ░ EXTERNAL
 - ✅ **GitHub PAT revoked** (operator-confirmed 2026-06-29; `ghp_…CYcK4Lm1U7`, user `bon3head`). Defense-in-depth token
