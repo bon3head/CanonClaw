@@ -4,7 +4,7 @@
 > 1. **Deliverable #1** of the KG-Organization pass — the append-only **provenance ledger**.
 > 2. The **session leave-off / resume primer** — read this FIRST next session.
 >
-> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** (assumptions classified) · **Phase 2 DONE** (ignore files + scoped graphs built/verified + REPO-TREE + MASTER-INDEX) · Phases 3–4 NOT started.
+> **Pass status:** Phase 0 done · install pass done · **Phase 1 DONE** · **Phase 2 DONE** · **Phase 3 DONE** (WHY-LEDGER authored; dg propose-only per O-1) · **Phase 4 = last remaining** (agent routing ref + build-gated emitter/hook proposals).
 > **Date opened:** 2026-06-28 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration` · **HEAD at open:** `65899db`.
 > **Paused at:** ~95% session limit, immediately after the four KG tools were installed + smoke-tested.
 
@@ -26,9 +26,13 @@ spec/research that justified it.
    important Phase-1 sub-question: *"do they install and run in this WSL2/Bun env?"* → **YES, all four.**
 
 **The single next action (operator's stated resume point):**
-> ✅ Phases 1 + 2 finished this session. **Next = Phase 3** — author `docs/INDEX/WHY-LEDGER.md` (grounded WHY-RECORDS per subproject, traced to spec/ADR/research; `UNGROUNDED` orphans) + stand up `dg` over `docs/decisions/` with supersession links (`0007 --superseded_by--> 0008`) and an orphan scan. Then Phase 4 (agent routing ref + build-gated `.facts` emitter/refresh-hook proposals).
+> ✅ Phases 1 + 2 + 3 finished this session. **Next = Phase 4 (last)** — write `docs/agent/knowledge-graph.md`
+> (routing ref: when to query which graph) + a CLAUDE.md/AGENTS.md trigger-list pointer; and **PROPOSE (not build)**
+> the operator-gated `.facts` provenance emitter (~120-line read-only) + the `post-commit`/`post-checkout` graph-refresh
+> hooks as ADR/Execution-Frontier candidates (with rationale + DONE_WHEN). Nothing in Phase 4 mutates source/.facts/hooks.
 >
-> **Phase-3 quick refs:** god-node + risk + flows + communities already harvested (see §9 Phase-2 entry / MASTER-INDEX). dg is installed; run every dg command with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
+> **Phase-4 quick refs:** refresh-hook slots free (§3.2); refresh must be AST-only/zero-token for code, the doc why-layer
+> is Ollama-gated (finding I); NO Husky (constraint); dg stays propose-only (O-1); emitter is read-only + operator-gated (O-4).
 >
 > ⚠️ **Phase-2 backend gate (NEW — from Phase-1 finding I):** `graphify update .` is zero-token for **code only**; the docs⇄code **"why" graph requires an LLM backend**. Decide the sovereign backend (Ollama/LM Studio local · LiteLLM free-proxy via `OPENAI_BASE_URL`/`ANTHROPIC_BASE_URL` · `--backend claude-cli`) before enriching the why-layer. The **code structural graph + the manually-authored WHY-LEDGER are both free/immediate** and do not block on this.
 
@@ -92,7 +96,7 @@ TypeScript best-practices for <code type>, because <engineering rationale>."*
 | **0** | Posture + ground truth: read inputs, open THIS ledger, restate stack + scope-map, ack precedence + phase boundary | ledger open; stack+scope restated; precedence acked | ✅ **DONE** (this file) |
 | **1** | Validate the plan's assumptions; classify each **Validated / Partially / Contradicted / Uncertain** w/ evidence | every assumption carries a classification + evidence; contradicted items get a corrected recommendation | ✅ **DONE** — all 10 items classified w/ evidence (§6); 2 contradictions (B, I) carry corrected recs |
 | **2** | Centralized index: `docs/INDEX/REPO-TREE.md` + `docs/INDEX/MASTER-INDEX.md`; build graphs scoped per the map | reader navigates MASTER-INDEX → any file's purpose/owner/graph-neighborhood/why in ≤3 hops | ✅ **DONE** — ignore files + CRG/Graphify builds (verified, gitignored) + both index docs |
-| **3** | Encode the WHY layer into `docs/INDEX/WHY-LEDGER.md`; stand up `dg` over `docs/decisions/` (supersession links); flag `UNGROUNDED` | every god-node/hub has a grounded WHY-RECORD or explicit UNGROUNDED; ADR supersession queryable | ⬜ NOT started |
+| **3** | Encode the WHY layer into `docs/INDEX/WHY-LEDGER.md`; stand up `dg` over `docs/decisions/` (supersession links); flag `UNGROUNDED` | every god-node/hub has a grounded WHY-RECORD or explicit UNGROUNDED; ADR supersession queryable | ✅ **DONE** — WHY-LEDGER authored (god-node + DOMAIN + flows + 15 subsystems grounded; THIN/UNGROUNDED honest); `dg` = **propose-only per O-1** (validated in scratchpad; supersession model documented) |
 | **4** | Agent alignment: `docs/agent/knowledge-graph.md` routing ref + CLAUDE.md/AGENTS.md trigger pointer; PROPOSE (not build) the `.facts` emitter + refresh hooks as operator-gated candidates | routing ref written; build-gated items are ADR/Frontier candidates w/ rationale+DONE_WHEN, NOT built | ⬜ NOT started |
 
 **Phase mapping note:** the operator's "install pass" executed Phase-1's *installability* sub-check ahead of the
@@ -212,7 +216,7 @@ empirical run with no backend key. Finding **B** is self-evident from `dg`'s own
 1. ✅ `docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md` (THIS FILE — incl. Phase-1 validation table §6).
 2. ✅ `docs/INDEX/REPO-TREE.md` — hyper-granular annotated file tree (Phase 2).
 3. ✅ `docs/INDEX/MASTER-INDEX.md` — navigation entry point (god-nodes, communities, flows, risk, subproject registry, governance, build) (Phase 2).
-4. ⬜ `docs/INDEX/WHY-LEDGER.md` — grounded WHY-RECORDS by subproject + `UNGROUNDED` orphan list (Phase 3).
+4. ✅ `docs/INDEX/WHY-LEDGER.md` — grounded WHY-RECORDS (Tier-1 god-node/DOMAIN/flows + Tier-2 15 subsystems) + THIN/UNGROUNDED honesty + dg supersession model + Ollama why-graph path (Phase 3).
 5. 🟡 Live graphs scoped per the map: **CRG active-source ✅ built+verified** (344 files/2218 nodes); **Graphify code+doc-link ✅ built+verified** (6662 nodes); both **gitignored** (regenerable, machine-paths). Graphify **why-enrichment** = backend-gated (finding I). `dg` governance + ref-repo Repomix skills = Phase 3.
 6. ⬜ `docs/agent/knowledge-graph.md` + CLAUDE.md/AGENTS.md trigger-list pointer (Phase 4).
 7. ⬜ ADR/Frontier **candidates** for the build-gated `.facts` emitter + refresh hooks (PROPOSED, not built) (Phase 4).
@@ -279,3 +283,25 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
   - *Confidence:* high (every exclusion + build verified empirically).
   - *Open Qs / gates:* sovereign backend for Graphify why-layer; `stack/` skip-worktree intent; whether to bump dg 0.1.3→0.1.7.
   - *Next:* Phase 3 — `WHY-LEDGER.md` (grounded WHY-RECORDS + UNGROUNDED orphans) + stand up `dg` over `docs/decisions/` with supersession links (`0007 --superseded_by--> 0008`).
+
+- **2026-06-28 — Phase 3 COMPLETE (WHY layer + governance model).** Operator gates resolved this session:
+  Phase-3 = proceed-now · dg = **propose-only** · why-layer backend = **local Ollama/LM Studio**.
+  - *Objective:* author `docs/INDEX/WHY-LEDGER.md` — the WHY mandate — grounding every architecturally-
+    significant unit in a REAL artifact; flag THIN/UNGROUNDED honestly; document the governance supersession
+    model + a dg adoption proposal.
+  - *Grounding method:* targeted grep + reads of authoritative sources (NOT memory). Keystone = `docs/ARCHITECTURE.md`
+    (Clean-Architecture map + invariants + module map + authoritative-sources table) — grounds nearly every unit.
+    Read `bashParser.ts` header for code-level intent.
+  - *WHY-RECORDS:* Tier-1 (god-node `bashParser.ts`; DOMAIN `factsheet/`; `executorPort` ↔ ADR-0005; orchestration
+    `approve/dispatch` ↔ Plan-and-Execute) + Tier-2 (15 subsystems: auth/JWE↔MASTER_SPEC, inference↔ADR-0004,
+    ko/dwm/elasticity/isolation/audit/watchdog/vault↔compendium, memory-stack↔ARCHITECTURE L49, facts pipeline +
+    eslint-rule + tdd-shim + tier5 hooks + promote-facts↔Tier-5/§13). THIN: 8 single-file utilities (code-grounded).
+    UNGROUNDED at subsystem level: none.
+  - *dg validated in scratchpad (evidence for propose-only):* `dg init` writes to **`docs/decisions/` + dg.toml`** →
+    **COLLIDES with the existing ADR tree**, uses `DEC-NNN` (≠ `ADR-NNNN`). Supersession confirmed:
+    `dg link <new> supersedes <old>` auto-adds inverse `superseded_by`; `why`/`impact` follow `depends_on`.
+    Link types: supersedes/depends_on/enables/relates_to/conflicts_with/refines/implements. NO dg workspace written to repo.
+  - *Decisions:* dg stays gated (collision + format-migration cost); Ollama recorded as the documented (not-run) why-graph backend.
+  - *Confidence:* high on Tier-1/2 groundings (traced to authoritative docs); honest caveat logged — groundings cite the
+    doc that *claims* each subsystem; a deeper pass could verify each against the subsystem's own code contracts.
+  - *Affected:* deliverable #4 ✅; Phase 4 is the only remaining work.
