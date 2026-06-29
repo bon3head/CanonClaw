@@ -49,8 +49,8 @@ point: "systematically consume the validated backlog until only genuinely blocke
   - **O-4 — ✅ RESOLVED 2026-06-29** — `stack/` (91 files / 604K) extracted from laptop `stage3-hub-manager @ 513cd18`
     via `tar | tar` over `tailscale ssh` (files-only; PAT-bearing git history never touched). skip-worktree cleared;
     committed `1451218`+`df875b4` (backend/infra were already byte-identical to HEAD). Integrity triple-verified.
-    **⚠️ Phase-4 smoke test DEFERRED (budget)** — `uv sync`/`pytest`/`npm build` NOT run; functional correctness UNVERIFIED
-    (next-session owner). Spec + full record: `docs/agent-docs/LAUNCH-PROMPT-stack-extraction.md` + KG ledger §9 (06-29).
+    **✅ Phase-4 smoke PASS (2026-06-29):** `uv sync` ok · backend `pytest tests/backend` **54 passed/0 fail** · `npm install`
+    + `vite build` ok (e2e skipped — needs live Qdrant/Redis). Spec + record: `docs/agent-docs/LAUNCH-PROMPT-stack-extraction.md` + KG ledger §9.
     **This unblocks O-2** (Ollama why-backend — `stack/litellm/` now on disk).
 
 ## ░ RESEARCH_DEPENDENCY

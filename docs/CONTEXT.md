@@ -110,7 +110,7 @@ Graphs (CRG ~2200 nodes / Graphify 6662 nodes) are **gitignored/regenerable** �
 | **O-1** | Adopt `dg` for L3 governance (ADR lifecycle/supersession) | propose-only; `dg init` collides with `docs/decisions/` → **names may be altered** to resolve (migrate-in-place or relocate) |
 | **O-2** | Wire a backend to Graphify's docs/why-layer (code AST is free; why is backend-gated) | backend = **local Ollama** (confirmed); **UNBLOCKED** by O-4 — `stack/litellm/` now on disk |
 | **O-3** | Authorize build of **P-1** (read-only `.facts` provenance emitter, `scripts/`) + **P-2** (`post-commit`/`post-checkout` AST refresh hooks, **no Husky**) | authorized by operator 2026-06-29; **not started** (budget) — next-session work |
-| **O-4** | ~~Confirm `stack/` skip-worktree~~ → **✅ RESOLVED 2026-06-29** | `stack/` (91 files) extracted from laptop via `tar` over `tailscale ssh`; committed `1451218`+`df875b4`. ⚠️ smoke test (`uv sync`/`pytest`/`npm build`) **deferred** — functional correctness unverified |
+| **O-4** | ~~Confirm `stack/` skip-worktree~~ → **✅ RESOLVED 2026-06-29** | `stack/` (91 files) extracted from laptop via `tar` over `tailscale ssh`; committed `1451218`+`df875b4`. ✅ smoke PASS 2026-06-29 (54 backend tests, vite build) |
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt
@@ -160,9 +160,10 @@ board, GROQ secrets, PR-only required checks + bot bypass). Then optionally tria
 - **`stack/` skip-worktree is RESOLVED (2026-06-29)** — `stack/` (ai-hub-manager + litellm/searxng/pipelines)
   was extracted from the laptop (`stage3-hub-manager @ 513cd18`) via `tar` over `tailscale ssh` and is now on WSL
   disk + committed. Transfer method note: `rsync --rsh="tailscale ssh"` FAILS (rsync's `-l` flag); use
-  `tailscale ssh <host> "tar cz …" | tar xz`. ⚠️ Its Python/Vue suites have **not** been smoke-tested in WSL yet
-  (deferred for budget) — run `uv sync && uv run pytest tests/backend` + `npm install && npm run build` before
-  trusting it functionally. Full record: KG-Organization ledger §9 (06-29).
+  `tailscale ssh <host> "tar cz …" | tar xz`. ✅ Smoke-tested 2026-06-29: `uv sync` + backend `pytest tests/backend`
+  **54 passed**, `npm install` + `vite build` clean (e2e skipped — needs live Qdrant/Redis). ⚠️ Machine gotcha: a global
+  `PYTHONPATH` → `~/.local/lib/python3.12/site-packages` pollutes 3.11 venvs (breaks bare `python -c` imports; harmless
+  under `uv run`). Full record: KG-Organization ledger §9 (06-29).
 - **KG graphs are gitignored/regenerable** (`.code-review-graph/`, `graphify-out/`): CRG stores
   machine-absolute `/home/justin/...` paths (non-portable). Rebuild via `docs/agent/knowledge-graph.md`,
   never commit the graph artifacts. `dg` must always run with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.

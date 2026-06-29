@@ -376,3 +376,16 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
   - *Gate status now:* **O-4 ✅ RESOLVED.** O-2 (Ollama why-backend) **unblocked** — `stack/litellm/` + inference infra now
     on WSL disk. O-3 (emitter P-1 / hooks P-2) still operator-gated, **not started** (budget). O-1 (dg) unchanged.
   - *Confidence:* high on transfer integrity (triple-verified); smoke/functional correctness UNVERIFIED (deferred).
+
+- **2026-06-29 — Phase-4 smoke test RUN (the deferred O-4 item): ✅ PASS.** *Operator: "run the smoke tests only."*
+  - *Backend:* `uv sync` exit 0 (fresh uv-managed **Python 3.11** venv); `uv run pytest tests/backend` → **54 passed / 0
+    fail** in 3.06s (e2e suite skipped — needs live Qdrant/Redis, per spec).
+  - *Frontend:* `npm install` exit 0; `npm run build` (vite 6.4.2) → **✓ 44 modules → dist/**, exit 0.
+  - *Machine-hygiene finding (NOT a stack defect):* bare `uv run python -c "import pydantic_core"` fails because a global
+    `PYTHONPATH`/`.pth` injects `~/.local/lib/python3.12/site-packages` (a **3.12** user-site) into the **3.11** venv's
+    `sys.path`; the broken 3.12 `pydantic_core` shadows the venv copy for ad-hoc `-c` runs only. Proven harmless: `pytest -k
+    'deps or app'` (imports the FastAPI app + pydantic_core) → 14 passed. Recommend cleaning the stray PYTHONPATH.
+  - *Tree hygiene:* smoke created `.venv/`+`node_modules/` (already gitignored), plus `dist/` + a generated `uv.lock`
+    (now gitignored as byproducts) and churned `package-lock.json` (reverted). Net: no new tracked code; tree clean.
+  - *Status:* O-4 fully closed (extracted + functionally smoke-verified). Remaining: O-2 (Ollama), O-3 (emitter/hooks),
+    O-1 (dg). Confidence: high (unit + build verified; e2e + live-service paths still unexercised in WSL).
