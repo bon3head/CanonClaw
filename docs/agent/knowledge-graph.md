@@ -54,8 +54,9 @@ These are **candidates**, mirrored as `OPERATOR_GATED` items in
 - **Why:** the Fact Sheet is the DOMAIN/IP (WHY-LEDGER WR-2) but is invisible to the code graphs (it's
   excluded everywhere). An emitter makes provenance *queryable* alongside structure — "which test proves
   this `@implemented` fact, and what spec is it from?"
-- **Gate (O-4):** it is **source work** (`scripts/`), so it waits behind the docs-only phase + operator
+- **Gate (O-3):** it is **source work** (`scripts/`), so it waits behind the docs-only phase + operator
   build authorization. Must use only the sanctioned readers; the `protect-facts` hook still guards writes.
+  *(Canonical gate map: O-1 = dg adoption · O-2 = Ollama why-backend · **O-3 = P-1/P-2 build** · O-4 = `stack/` skip-worktree.)*
 - **DONE_WHEN:** read-only script emits a valid provenance graph for ≥1 fact cluster; zero `.facts` writes
   (verified by the hook staying silent); output unioned into the L2 graph or rendered standalone.
 

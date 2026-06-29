@@ -5,7 +5,9 @@
 > 2. The **session leave-off / resume primer** — read this FIRST next session.
 >
 > **Pass status:** ✅ **ALL PHASES COMPLETE (0–4).** All 7 deliverables produced. Residual = operator gates only
-> (dg adoption O-1 · why-layer Ollama backend wiring · P-1 emitter / P-2 refresh-hooks build auth · stack/ skip-worktree confirm).
+> (O-1 dg adoption · O-2 why-layer Ollama backend wiring · O-3 P-1 emitter / P-2 refresh-hooks build auth · O-4 stack/ skip-worktree confirm).
+> **Operator decisions recorded 2026-06-29 (see §9 final entry):** O-2 backend = local Ollama (confirmed) · O-4 = pulling
+> `stack/` from laptop via Tailscale SSH (in progress) · O-1 = names may be altered to resolve the `docs/decisions/` collision.
 > **Date opened:** 2026-06-28 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration` · **HEAD at open:** `65899db`.
 > **Paused at:** ~95% session limit, immediately after the four KG tools were installed + smoke-tested.
 
@@ -318,3 +320,27 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
   - *Decision + confidence:* pass converged cleanly; high confidence. All 7 deliverables done; only operator gates remain.
   - *Net deliverables:* 1 ledger, REPO-TREE, MASTER-INDEX, WHY-LEDGER, knowledge-graph.md (5 docs) + 2 verified-but-
     gitignored graphs + 2 ignore files + frontier/CLAUDE/AGENTS pointers. 5 conventional commits (7173d70→this).
+
+- **2026-06-29 — POST-PASS codification + operator gate decisions recorded.** No new graph work; this entry
+  codifies the completed pass into the organized (Solo Dev OS) system and persists operator decisions so they
+  survive compaction. *Operator directive: "ENCODE ALL GATES … use local ollama, if names conflict we can alter
+  them … save all ledgers."*
+  - *Operator decisions (all four gates now have a recorded operator position):*
+    - **O-1 (dg adoption):** stays propose-only; **name conflicts MAY be altered** during migration (operator grant) —
+      both resolution paths (migrate-in-place frontmatter · relocate to `docs/dg-decisions/`) are now unblocked on the
+      naming objection. Telemetry opt-out (`DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`) remains mandatory.
+    - **O-2 (why-backend):** **confirmed = local Ollama** (zero-egress, sovereign). Execution blocked on O-4 (`stack/`
+      hosts Ollama).
+    - **O-3 (P-1/P-2 build):** still build-gated; no authorization yet (canonical gate label corrected O-4→**O-3** in
+      `knowledge-graph.md` to match the post-pass RESUME doc).
+    - **O-4 (`stack/` skip-worktree):** operator is **pulling `stack/` from the laptop via Tailscale SSH/file-sync**
+      (in progress). Once on WSL disk → graphable + testable + unblocks O-2.
+  - *Artifacts written this codification pass:* materialized `docs/agent-docs/RESUME-2026-06-28-POST-KG-ORGANIZATION.md`
+    (was chat-only); added the "Repository Knowledge System" section + `stack/`/graph Known-Gotchas to `docs/CONTEXT.md`
+    (date→06-29); added the **missing** O-2 + O-4 gates to `docs/EXECUTION-FRONTIER.md` (only O-1/P-1/P-2 were queued) as a
+    unified O-1…O-4 block with operator decisions; fixed the O-4→O-3 gate-label drift in `knowledge-graph.md`.
+  - *Why this matters:* before this entry, two of the four gates (O-2, O-4) existed only in the chat-only RESUME doc and
+    were absent from the canonical action queue — they would have been lost on the next compaction. Now every gate is in
+    `EXECUTION-FRONTIER.md` + `CONTEXT.md` + this ledger.
+  - *Decision + confidence:* codification only, no architecture change; high confidence. No source/.facts/hook edits;
+    `stack/` not yet present (O-4 pending operator sync). Next human action = pick a gate to action.

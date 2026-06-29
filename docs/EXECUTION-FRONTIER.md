@@ -1,6 +1,6 @@
 # CanonClaw — Execution Frontier (living)
 
-**Mode:** execution convergence (not research expansion). **Updated:** 2026-06-27 · **Session model:** Claude Opus 4.8.
+**Mode:** execution convergence (not research expansion). **Updated:** 2026-06-29 · **Session model:** Claude Opus 4.8.
 
 > The single backlog that biases the program toward **controlled convergence**: consume validated work until only genuinely
 > blocked items remain. Updated after every council / `/loop` / subagent / ADR. Every item moves **right, never left**:
@@ -33,13 +33,22 @@ point: "systematically consume the validated backlog until only genuinely blocke
   black-box executor**. Until then only an H1+coarse-H5 pre/post wrap of `executor.run()` is possible (no ADR needed).
 - **Provenance-audit arc resume** (paused by operator): pilot subagents, 3 diffs, recover 6 dangling security commits. (BOM §8.)
 - **Rotation-gateway build S0+** (ADR-0004 Accepted; first code operator-gated; C-MF2 footprint measure is the S0 gate).
-- **[KG pass] P-1 — `.facts` provenance emitter** (~120-line, READ-ONLY): emit the spec→code→test→evidence DAG
-  for the L2 graph; `scripts/` source work, waits behind docs-only phase + build auth. Rationale + DONE_WHEN:
-  [`docs/agent/knowledge-graph.md`](agent/knowledge-graph.md) §P-1.
-- **[KG pass] P-2 — graph-refresh git hooks** (`post-commit`/`post-checkout`, AST-only, PID-guarded, **NO Husky**):
-  keep the gitignored CRG/Graphify graphs fresh. Slots free (ledger §3.2). Detail: knowledge-graph.md §P-2.
-- **[KG pass] dg adoption (O-1)** — currently **propose-only**; `dg init` collides with `docs/decisions/`
-  (DEC-NNN ≠ ADR-NNNN). Adopt only with a relocated decisions dir or an ADR→dg migration. See WHY-LEDGER §Governance.
+- **[KG pass] ALL FOUR GATES — KG-Organization pass complete (`760ab5b`); residual = operator gates only.**
+  Full detail + DONE_WHEN: [`docs/agent-docs/RESUME-2026-06-28-POST-KG-ORGANIZATION.md`](agent-docs/RESUME-2026-06-28-POST-KG-ORGANIZATION.md) §2.
+  - **O-1 — dg adoption** — currently **propose-only**; `dg init` collides with `docs/decisions/` (DEC-NNN ≠ ADR-NNNN).
+    Adopt only with a relocated decisions dir or an ADR→dg migration. *Operator (06-29): names may be altered to resolve.*
+    See WHY-LEDGER §Governance. Always run `dg` with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
+  - **O-2 — wire Ollama why-backend** — `graphify update` is zero-token for **code only**; the docs/why-layer needs an
+    LLM backend. *Operator (06-29): backend = **local Ollama** (confirmed).* Blocked on `stack/` landing in WSL (O-4),
+    which hosts Ollama. Then: `graphify extract ./docs --backend ollama` → `graphify update .`. Detail: knowledge-graph.md L2.
+  - **O-3 — authorize P-1 + P-2 build** (the build-gated extensions):
+    - **P-1 — `.facts` provenance emitter** (~120-line, READ-ONLY): emit the spec→code→test→evidence DAG for the L2 graph;
+      `scripts/` source work, waits behind docs-only phase + build auth. Rationale + DONE_WHEN: knowledge-graph.md §P-1.
+    - **P-2 — graph-refresh git hooks** (`post-commit`/`post-checkout`, AST-only, PID-guarded, **NO Husky**): keep the
+      gitignored CRG/Graphify graphs fresh. Slots free (ledger §3.2). Detail: knowledge-graph.md §P-2.
+  - **O-4 — confirm `stack/` skip-worktree** — `ai-hub-manager` is in HEAD but skip-worktree (not on WSL disk → ungraphable).
+    *Operator (06-29): pulling `stack/` from laptop via Tailscale SSH/file-sync (in progress).* Then graphable + testable +
+    unblocks O-2. Recommendation: separate Graphify community, CRG excluded (reference-code posture).
 
 ## ░ RESEARCH_DEPENDENCY
 - **R-A — hashline spike** (gates ADR-0006 Accept): clear 5 failure modes (collision / line-drift / multi-file / token-

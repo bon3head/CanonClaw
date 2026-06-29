@@ -1,6 +1,6 @@
 # CanonClaw — Context (live project state)
 
-**Last Updated:** 2026-06-27 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration`
+**Last Updated:** 2026-06-29 · **Session model:** Claude Opus 4.8 · **Branch:** `feature/tier5-agent-integration`
 
 > This is external working memory. Read it at session start. Update it at session end
 > (see `docs/SOLO-DEV-OS.md`). It exists so no session starts context-blind.
@@ -92,6 +92,26 @@ call-site, deleting the manufactured EvidenceStore + closing the CI-execSync/no-
 and the **next ratification candidate**. No `EXECUTE_NOW`; no build unblocked (ADR-0008's `facts:unstage`/`facts:sync`
 preconditions are build-gated source work).
 
+## Repository Knowledge System — ✅ KG-Organization pass COMPLETE (2026-06-28)
+The repository now has a centralized, layered knowledge system. **Installed + verified on PATH**
+(WSL2/Bun env): `graphify 0.9.0` (MIT) · `code-review-graph 2.3.6` (MIT) · `repomix 1.15.0` (MIT) ·
+`dg`/decisiongraph `0.1.3` (AGPL-3.0). Pass = 7 deliverables, 5 commits (`7173d70 → 760ab5b`,
+not pushed). Durable record: [`docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md`](INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md).
+Post-pass resume primer: [`docs/agent-docs/RESUME-2026-06-28-POST-KG-ORGANIZATION.md`](agent-docs/RESUME-2026-06-28-POST-KG-ORGANIZATION.md).
+
+**Navigation entry point** (also wired into `CLAUDE.md` §9 + `AGENTS.md`): [`docs/INDEX/MASTER-INDEX.md`](INDEX/MASTER-INDEX.md)
+→ [`docs/agent/knowledge-graph.md`](agent/knowledge-graph.md) (route-by-question) →
+[`REPO-TREE.md`](INDEX/REPO-TREE.md) (annotated tree) → [`WHY-LEDGER.md`](INDEX/WHY-LEDGER.md) (architectural provenance).
+Graphs (CRG ~2200 nodes / Graphify 6662 nodes) are **gitignored/regenerable** — rebuild commands in `knowledge-graph.md`.
+
+**Four operator gates remain (nothing autonomous left) — all encoded in `EXECUTION-FRONTIER.md`:**
+| Gate | What | Operator decision (2026-06-29) |
+|---|---|---|
+| **O-1** | Adopt `dg` for L3 governance (ADR lifecycle/supersession) | propose-only; `dg init` collides with `docs/decisions/` → **names may be altered** to resolve (migrate-in-place or relocate) |
+| **O-2** | Wire a backend to Graphify's docs/why-layer (code AST is free; why is backend-gated) | backend = **local Ollama** (confirmed); blocked on `stack/` (O-4) |
+| **O-3** | Authorize build of **P-1** (read-only `.facts` provenance emitter, `scripts/`) + **P-2** (`post-commit`/`post-checkout` AST refresh hooks, **no Husky**) | pending build authorization |
+| **O-4** | Confirm `stack/` skip-worktree intent (in HEAD, not on WSL disk) | operator **pulling `stack/` from laptop via Tailscale SSH/file-sync** (in progress) |
+
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt
 the upstream fix during the Solo Dev OS integration.** It is the Tier-5 Phase-5 unblocker,
@@ -137,3 +157,10 @@ board, GROQ secrets, PR-only required checks + bot bypass). Then optionally tria
 - **Dormant API keys:** `keys:check` shows live SambaNova/Mistral/NVIDIA keys, but they are NOT
   wired into `infra/litellm/litellm-config.yaml` — the proxy only routes GEMINI/OPENROUTER/GROQ/
   CEREBRAS. A key existing ≠ the executor can use it. See `docs/KAME-ROUTING.md` KEY NOTE.
+- **`stack/` is skip-worktree** (104 files marked `S` in `git ls-files -v`) — it is in HEAD but
+  **not on disk** in this WSL checkout, and `git status` reports clean. It is NOT missing/deleted;
+  do not "restore" it or treat its absence as a bug. The KG graphs therefore exclude `ai-hub-manager`.
+  Operator is pulling it from the laptop via Tailscale SSH (Gate O-4). See KG-Organization ledger §9.
+- **KG graphs are gitignored/regenerable** (`.code-review-graph/`, `graphify-out/`): CRG stores
+  machine-absolute `/home/justin/...` paths (non-portable). Rebuild via `docs/agent/knowledge-graph.md`,
+  never commit the graph artifacts. `dg` must always run with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
