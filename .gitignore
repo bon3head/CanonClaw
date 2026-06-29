@@ -42,6 +42,15 @@ loom.key
 docs/claw-research/oss-harness/*/
 node_modules
 
+# Leaked-credential guards — never commit GitHub PATs or provider keys (defense-in-depth;
+# the laptop .git/config PAT ghp_…CYcK4Lm1U7 was revoked 2026-06-29). Pattern-block any
+# file whose name advertises a token; real secrets should never be in a tracked file at all.
+*.pat
+*-token.txt
+*_token.txt
+*TOKEN*.txt
+OpenWebUIToken.txt
+
 # Knowledge-graph tool outputs (KG-Organization pass, 2026-06-28). Regenerable +
 # large + carry machine-absolute paths (CRG stores /home/justin/... in graph.db).
 # Rebuilt locally via `code-review-graph build` / `graphify update . --no-cluster`.

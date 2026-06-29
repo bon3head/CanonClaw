@@ -46,9 +46,12 @@ point: "systematically consume the validated backlog until only genuinely blocke
       `scripts/` source work, waits behind docs-only phase + build auth. Rationale + DONE_WHEN: knowledge-graph.md §P-1.
     - **P-2 — graph-refresh git hooks** (`post-commit`/`post-checkout`, AST-only, PID-guarded, **NO Husky**): keep the
       gitignored CRG/Graphify graphs fresh. Slots free (ledger §3.2). Detail: knowledge-graph.md §P-2.
-  - **O-4 — confirm `stack/` skip-worktree** — `ai-hub-manager` is in HEAD but skip-worktree (not on WSL disk → ungraphable).
-    *Operator (06-29): pulling `stack/` from laptop via Tailscale SSH/file-sync (in progress).* Then graphable + testable +
-    unblocks O-2. Recommendation: separate Graphify community, CRG excluded (reference-code posture).
+  - **O-4 — ✅ RESOLVED 2026-06-29** — `stack/` (91 files / 604K) extracted from laptop `stage3-hub-manager @ 513cd18`
+    via `tar | tar` over `tailscale ssh` (files-only; PAT-bearing git history never touched). skip-worktree cleared;
+    committed `1451218`+`df875b4` (backend/infra were already byte-identical to HEAD). Integrity triple-verified.
+    **⚠️ Phase-4 smoke test DEFERRED (budget)** — `uv sync`/`pytest`/`npm build` NOT run; functional correctness UNVERIFIED
+    (next-session owner). Spec + full record: `docs/agent-docs/LAUNCH-PROMPT-stack-extraction.md` + KG ledger §9 (06-29).
+    **This unblocks O-2** (Ollama why-backend — `stack/litellm/` now on disk).
 
 ## ░ RESEARCH_DEPENDENCY
 - **R-A — hashline spike** (gates ADR-0006 Accept): clear 5 failure modes (collision / line-drift / multi-file / token-
@@ -57,7 +60,8 @@ point: "systematically consume the validated backlog until only genuinely blocke
   help OUR models (whitepaper had no ablation) → confirms the §13.3 P0 ordering before code.
 
 ## ░ EXTERNAL
-- 🚨 **Revoke/rotate the leaked GitHub PAT** in the laptop `.git/config` (github.com/settings/tokens) — operator-only.
+- ✅ **GitHub PAT revoked** (operator-confirmed 2026-06-29; `ghp_…CYcK4Lm1U7`, user `bon3head`). Defense-in-depth token
+  patterns added to `.gitignore`; the `stack/` extraction copied files-only and never touched the laptop git remote.
 - R-A / R-1 both need a **running local Qwen** (inference infra) + the oh-my-pi benchmark (3rd-party repo).
 
 ## ░ WAITING

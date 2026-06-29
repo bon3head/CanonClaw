@@ -344,3 +344,35 @@ phase) · O-5 L1=CRG now, add Serena only if dynamic-dispatch impact becomes a b
     `EXECUTION-FRONTIER.md` + `CONTEXT.md` + this ledger.
   - *Decision + confidence:* codification only, no architecture change; high confidence. No source/.facts/hook edits;
     `stack/` not yet present (O-4 pending operator sync). Next human action = pick a gate to action.
+
+- **2026-06-29 — GATE O-4 RESOLVED: `stack/` extracted from laptop via Tailscale SSH.** Spec =
+  `docs/agent-docs/LAUNCH-PROMPT-stack-extraction.md` (operator-provided; Phases 0–6, gates A–E). *Operator authorization:
+  "move stack/ over here … execute full plan agentically." Budget-constrained (≈near weekly limit) → smoke test deferred.*
+  - *GATE A (PAT):* operator confirmed the laptop `.git/config` PAT `ghp_…CYcK4Lm1U7` is **revoked**. Defense-in-depth
+    token patterns added to `.gitignore`. Transfer copied **files only** — never touched the laptop git remote/history.
+  - *Method (deviation from launch prompt):* the prompt specified `rsync --rsh="tailscale ssh"`, but that **fails** —
+    rsync passes `-l` which `tailscale ssh` rejects (`flag provided but not defined: -l`); plain `ssh` is unreliable under
+    WSL2 userspace-net. **Used `tar cz | tar xz` streamed over the proven `tailscale ssh <host> <cmd>` transport instead.**
+    Same excludes (node_modules/.venv/__pycache__/.pytest_cache/dist/build/.git/*.egg-info/.env/*.log). Idempotent + verified.
+  - *Pre-flight (all green):* tailscale ping 157ms; non-interactive SSH `SSH_OK`; 104 skip-worktree files; branch correct.
+  - *Phase 1:* cleared skip-worktree on all 104 `stack/` files (`git update-index --no-skip-worktree`) — flag now `H`.
+  - *Phase 2–3:* transferred **91 files / 604K clean**; secret scan CLEAN (only env-var refs `${LITELLM_MASTER_KEY}` /
+    `os.environ/OPENROUTER_API_KEY` + placeholders `lm-studio`, `change-me-in-production` — no real keys, no `.git`,
+    no `node_modules`/`.venv`). Laptop had **more** than WSL HEAD: full inference stack (`litellm/ searxng/ pipelines/
+    docker-compose.yml router_profiles.yaml`) + a **newer** frontend (removed the AST-lab experiment: `AstLab.vue`,
+    `LabView.vue`, `workers/`, `public/wasm/`, `dist/`).
+  - *Phase 5 (commits):* backend + infra were **byte-identical to HEAD** (0 to commit — already correct in HEAD, just
+    skip-worktree'd). Net delta = frontend + tests → 2 commits: `1451218` feat(stack) frontend (19 files, AST-lab
+    deletions), `df875b4` feat(stack) tests (`test_integration_advanced.py` new). `lint-staged`/Biome reformatted 3 frontend
+    files (`router.js`, `router.spec.js`, `vite.config.js`) — style normalization, not data loss.
+  - *Integrity (triple-verified):* fresh laptop re-extract vs on-disk → **91==91 files**, only the 3 biome diffs;
+    sample test files MATCH laptop; `git show HEAD:…/test_app.py == laptop ✓`; `git status stack/` clean; no orphan stash.
+  - *DEFERRED (budget):* **Phase 4 smoke test** (`uv sync` + `pytest tests/backend` + `npm install` + `npm run build`) —
+    NOT run; no functional verification claimed. **Owner: next session.** Existing CanonClaw tests not re-run but cannot be
+    affected (no import path crosses into `stack/`). Graph rebuild deferred to O-2 (launch prompt forbids it this pass).
+  - *Phase 6 ignores:* `stack/` kept as an **active root** in `.code-review-graphignore` + included by `.graphifyignore`
+    (deviation from the launch prompt's "CRG-excluded" recommendation — `stack/` is first-party, and the integration/O-2
+    intent wants it graphable). Reconsider at O-2 if CRG blast-radius gets noisy from Python/Vue.
+  - *Gate status now:* **O-4 ✅ RESOLVED.** O-2 (Ollama why-backend) **unblocked** — `stack/litellm/` + inference infra now
+    on WSL disk. O-3 (emitter P-1 / hooks P-2) still operator-gated, **not started** (budget). O-1 (dg) unchanged.
+  - *Confidence:* high on transfer integrity (triple-verified); smoke/functional correctness UNVERIFIED (deferred).

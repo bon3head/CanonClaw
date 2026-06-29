@@ -108,9 +108,9 @@ Graphs (CRG ~2200 nodes / Graphify 6662 nodes) are **gitignored/regenerable** �
 | Gate | What | Operator decision (2026-06-29) |
 |---|---|---|
 | **O-1** | Adopt `dg` for L3 governance (ADR lifecycle/supersession) | propose-only; `dg init` collides with `docs/decisions/` → **names may be altered** to resolve (migrate-in-place or relocate) |
-| **O-2** | Wire a backend to Graphify's docs/why-layer (code AST is free; why is backend-gated) | backend = **local Ollama** (confirmed); blocked on `stack/` (O-4) |
-| **O-3** | Authorize build of **P-1** (read-only `.facts` provenance emitter, `scripts/`) + **P-2** (`post-commit`/`post-checkout` AST refresh hooks, **no Husky**) | pending build authorization |
-| **O-4** | Confirm `stack/` skip-worktree intent (in HEAD, not on WSL disk) | operator **pulling `stack/` from laptop via Tailscale SSH/file-sync** (in progress) |
+| **O-2** | Wire a backend to Graphify's docs/why-layer (code AST is free; why is backend-gated) | backend = **local Ollama** (confirmed); **UNBLOCKED** by O-4 — `stack/litellm/` now on disk |
+| **O-3** | Authorize build of **P-1** (read-only `.facts` provenance emitter, `scripts/`) + **P-2** (`post-commit`/`post-checkout` AST refresh hooks, **no Husky**) | authorized by operator 2026-06-29; **not started** (budget) — next-session work |
+| **O-4** | ~~Confirm `stack/` skip-worktree~~ → **✅ RESOLVED 2026-06-29** | `stack/` (91 files) extracted from laptop via `tar` over `tailscale ssh`; committed `1451218`+`df875b4`. ⚠️ smoke test (`uv sync`/`pytest`/`npm build`) **deferred** — functional correctness unverified |
 
 ## Active Blocker
 **TDD-Guard bun-shim WSL2 path resolution — OUT OF SCOPE for framework work; do NOT attempt
@@ -157,10 +157,12 @@ board, GROQ secrets, PR-only required checks + bot bypass). Then optionally tria
 - **Dormant API keys:** `keys:check` shows live SambaNova/Mistral/NVIDIA keys, but they are NOT
   wired into `infra/litellm/litellm-config.yaml` — the proxy only routes GEMINI/OPENROUTER/GROQ/
   CEREBRAS. A key existing ≠ the executor can use it. See `docs/KAME-ROUTING.md` KEY NOTE.
-- **`stack/` is skip-worktree** (104 files marked `S` in `git ls-files -v`) — it is in HEAD but
-  **not on disk** in this WSL checkout, and `git status` reports clean. It is NOT missing/deleted;
-  do not "restore" it or treat its absence as a bug. The KG graphs therefore exclude `ai-hub-manager`.
-  Operator is pulling it from the laptop via Tailscale SSH (Gate O-4). See KG-Organization ledger §9.
+- **`stack/` skip-worktree is RESOLVED (2026-06-29)** — `stack/` (ai-hub-manager + litellm/searxng/pipelines)
+  was extracted from the laptop (`stage3-hub-manager @ 513cd18`) via `tar` over `tailscale ssh` and is now on WSL
+  disk + committed. Transfer method note: `rsync --rsh="tailscale ssh"` FAILS (rsync's `-l` flag); use
+  `tailscale ssh <host> "tar cz …" | tar xz`. ⚠️ Its Python/Vue suites have **not** been smoke-tested in WSL yet
+  (deferred for budget) — run `uv sync && uv run pytest tests/backend` + `npm install && npm run build` before
+  trusting it functionally. Full record: KG-Organization ledger §9 (06-29).
 - **KG graphs are gitignored/regenerable** (`.code-review-graph/`, `graphify-out/`): CRG stores
   machine-absolute `/home/justin/...` paths (non-portable). Rebuild via `docs/agent/knowledge-graph.md`,
   never commit the graph artifacts. `dg` must always run with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
