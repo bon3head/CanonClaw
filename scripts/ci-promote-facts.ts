@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { execFileSync } from "node:child_process";
 // scripts/ci-promote-facts.ts
 //
 // CI-side fact ratification (Tier 5 Phase 7). Runs ONLY in CI under the GitHub
@@ -9,19 +10,25 @@
 // The pure core `promoteAll(parsed, deps)` keeps execSync/git/fs behind injectable
 // seams so it is unit-testable; the I/O shell (import.meta.main) wires the real deps.
 import { createHash } from "node:crypto";
-import { execFileSync, execSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { stringify as stringifyYaml } from "yaml";
 import { computeBundleHash } from "./lib/evidenceBundle";
-import { parseStaging, serializeStaging, type ParsedStaging, type StagedFact } from "./lib/factsStaging";
+import { parseFactCommand, type TemplateInvocation } from "./lib/factCommandTemplates";
+import {
+  type ParsedStaging,
+  parseStaging,
+  type StagedFact,
+  serializeStaging,
+} from "./lib/factsStaging";
 
 function sha256(value: string): string {
   return createHash("sha256").update(value, "utf-8").digest("hex");
 }
 
 export interface PromoteDeps {
-  runCommand(command: string): { ok: boolean; output: string };
+  /** Executes ONLY allowlist-parsed invocations (argv arrays, no shell) — closes O8. */
+  runInvocation(inv: TemplateInvocation): { ok: boolean; output: string };
   specSha(specPath: string): string;
   headSha(): string;
   now(): string;
@@ -50,12 +57,15 @@ export interface PromotedFact {
 export interface PromoteResult {
   promoted: PromotedFact[];
   failed: { id: string; output: string }[];
+  /** Commands that did not parse against the repo-owned template allowlist — never executed. */
+  needsReview: { id: string; reason: string }[];
   remainingStaging: ParsedStaging;
 }
 
 export function promoteAll(parsed: ParsedStaging, deps: PromoteDeps): PromoteResult {
   const promoted: PromotedFact[] = [];
   const failed: { id: string; output: string }[] = [];
+  const needsReview: { id: string; reason: string }[] = [];
   const remaining: StagedFact[] = [];
   const alreadyPromoted = new Set(deps.existingFactIds());
   const promotedAt = deps.now();
@@ -65,7 +75,16 @@ export function promoteAll(parsed: ParsedStaging, deps: PromoteDeps): PromoteRes
     if (alreadyPromoted.has(entry.id)) {
       continue;
     }
-    const run = deps.runCommand(entry.command);
+    const invocation = parseFactCommand(entry.command);
+    if (invocation === null) {
+      needsReview.push({
+        id: entry.id,
+        reason: `command does not match any repo-owned template — needs human review, not executed: ${entry.command}`,
+      });
+      remaining.push(entry);
+      continue;
+    }
+    const run = deps.runInvocation(invocation);
     if (!run.ok) {
       failed.push({ id: entry.id, output: run.output });
       remaining.push(entry);
@@ -100,16 +119,17 @@ export function promoteAll(parsed: ParsedStaging, deps: PromoteDeps): PromoteRes
       },
     });
   }
-  return { promoted, failed, remainingStaging: { ...parsed, entries: remaining } };
+  return { promoted, failed, needsReview, remainingStaging: { ...parsed, entries: remaining } };
 }
 
 // Real-dependency I/O shell. Runs only when invoked directly (CI bot context).
 function realDeps(cwd: string): PromoteDeps {
   return {
-    runCommand(command) {
+    runInvocation(inv) {
+      // argv array only — the command string never reaches a shell (closes O8).
       try {
-        const output = execSync(command, {
-          cwd,
+        const output = execFileSync(inv.argv[0], inv.argv.slice(1), {
+          cwd: inv.cwd ? resolve(cwd, inv.cwd) : cwd,
           encoding: "utf-8",
           stdio: ["ignore", "pipe", "pipe"],
           maxBuffer: 32 * 1024 * 1024,
@@ -173,7 +193,7 @@ if (import.meta.main) {
   const FACTS = resolve(cwd, ".facts");
 
   const parsed = parseStaging(readFileSync(STAGING, "utf-8"));
-  const { promoted, failed, remainingStaging } = promoteAll(parsed, realDeps(cwd));
+  const { promoted, failed, needsReview, remainingStaging } = promoteAll(parsed, realDeps(cwd));
 
   // Atomic append to .facts (temp-file + rename).
   if (promoted.length > 0) {
@@ -194,14 +214,15 @@ if (import.meta.main) {
     renameSync(`${STAGING}.tmp`, STAGING);
   }
 
-  const failureDetails = failed
-    .map((f) => `### ${f.id}\n\n\`\`\`\n${f.output.slice(0, 2000)}\n\`\`\``)
-    .join("\n\n");
+  const failureDetails = [
+    ...failed.map((f) => `### ${f.id}\n\n\`\`\`\n${f.output.slice(0, 2000)}\n\`\`\``),
+    ...needsReview.map((n) => `### ${n.id} (needs human review)\n\n${n.reason}`),
+  ].join("\n\n");
 
   const ghOutput = process.env.GITHUB_OUTPUT;
   if (ghOutput) {
-    let block = `promoted=${promoted.length}\nfailed=${failed.length}\n`;
-    if (failed.length > 0) {
+    let block = `promoted=${promoted.length}\nfailed=${failed.length}\nneeds_review=${needsReview.length}\n`;
+    if (failed.length > 0 || needsReview.length > 0) {
       block += `failure_details<<__FACTS_EOF__\n${failureDetails}\n__FACTS_EOF__\n`;
     }
     appendFileSync(ghOutput, block);
@@ -211,5 +232,10 @@ if (import.meta.main) {
     console.error(`FAILED re-verification: ${f.id}`);
     console.error(f.output);
   }
-  console.log(`Promoted ${promoted.length} fact(s), ${failed.length} failed re-verification.`);
+  for (const n of needsReview) {
+    console.error(`NEEDS REVIEW (not executed): ${n.id} — ${n.reason}`);
+  }
+  console.log(
+    `Promoted ${promoted.length} fact(s), ${failed.length} failed re-verification, ${needsReview.length} need review.`,
+  );
 }
