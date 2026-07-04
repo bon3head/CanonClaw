@@ -167,3 +167,21 @@ board, GROQ secrets, PR-only required checks + bot bypass). Then optionally tria
 - **KG graphs are gitignored/regenerable** (`.code-review-graph/`, `graphify-out/`): CRG stores
   machine-absolute `/home/justin/...` paths (non-portable). Rebuild via `docs/agent/knowledge-graph.md`,
   never commit the graph artifacts. `dg` must always run with `DECISION_GRAPH_NO_TELEMETRY_NO_UPDATES=1`.
+
+## 2026-07-04 — Fable 5 session: Phase-7 hardening validation pass
+- **Ground-truth audit:** Master-Prompt TP1 (bun:test reporter shim) and TP2 core artifacts (ci-promote-facts.ts,
+  promote-facts.yml, PROVISIONING.md) were ALREADY BUILT and green (10/10 + 6/6 scoped tests this session).
+  GIT-STATE-PRIMER's ".facts-verified" claim for the TDD Guard cluster was prose-only — no ledger entries existed.
+- **T0 discovery:** `facts:check` broken fleet-wide since 2026-06-19 — upstream @avcodes/facts (v0.6.0 AND latest
+  v0.7.1, tested live) has a CLOSED fact schema (`id,label,command,tags`) and cannot parse the `evidence:` blocks
+  facts-promote writes. Also: facts:check path is Windows-only (`facts.exe`), and bun had blocked the package's
+  binary postinstall (repaired on WSL this session, node_modules only).
+- **Keystone artifacts:** `docs/superpowers/specs/2026-07-04-phase7-facts-ratification-hardening-spec.md`
+  (evidence sidecar + facts:unstage/facts:sync + O8 command-template allowlist + EvidenceBundle v2; D1–D6)
+  grounded via `docs/agent-docs/2026-07-04-PHASE7-HARDENING-VALIDATION-LEDGER.md`.
+- **Facts:** staged `tier5-tdd-guard-bun-reporter` (spec tag) via facts:stage. Promotion left to the CI bot.
+- **Handoff:** `FABLE-SESSION-HANDOFF.md` (root) — decisions, open operator questions, exact next steps.
+- **Regression fixed (exit gate):** `1451218` (6-29 stack transfer) had dropped the frontend mirror
+  `stack/ai-hub-manager/frontend/src/workers/bashParser.ts` → mirror.test.ts red. Restored from last
+  tracked blob + backend re-materialized LF (CRLF port residue). Gates green: 197/197, 555/555.
+  Restored file is UNTRACKED — needs explicit `git add` + commit. Full detail: FABLE-SESSION-HANDOFF.md.
