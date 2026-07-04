@@ -13,7 +13,9 @@
       "!tools",
       "!**/*.facts",
       "!**/*.facts.staging",
-      "!**/.git"
+      "!**/.git",
+      "!src/ash-core/safety/bash-parser/bashParser.ts",
+      "!stack/ai-hub-manager/frontend/src/workers/bashParser.ts"
     ]
   },
   "formatter": {
