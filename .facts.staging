@@ -31,3 +31,18 @@
 
 
 
+
+- label: the bun:test reporter shim (scripts/tdd-guard-bun-reporter.ts +
+    scripts/lib/tddGuardBunReporter.ts) transforms bun test results into the
+    tdd-guard schema and writes .claude/tdd-guard/data/test.json via the
+    tdd-guard:report package script
+  id: tier5-tdd-guard-bun-reporter
+  command: bun test tests/scripts/tddGuardBunReporter.test.ts
+  tags:
+    - spec
+    - tier5
+    - tdd-guard
+  spec: docs/superpowers/specs/2026-05-25-tier5-agent-integration-design.md
+  staged_at: 2026-07-04T06:36:12.054Z
+  chronology:
+    staged_in_commit: pending
