@@ -7,10 +7,11 @@
   "module": "src/ash-core/index.ts",
   "scripts": {
     "test": "bun test tests/ash tests/ui",
-    "facts:check": "node_modules/@avcodes/facts/bin/facts.exe check",
+    "facts:check": "facts check",
     "facts:stage": "bun run scripts/facts-stage.ts",
     "facts:promote": "bun run scripts/facts-promote.ts",
     "facts:demote": "bun run scripts/facts-demote.ts",
+    "facts:sync": "bun run scripts/recompute_facts_baselines.ts",
     "tdd-guard:report": "bun run scripts/tdd-guard-bun-reporter.ts",
     "test-quality:lint": "bun run scripts/test-quality-lint.ts",
     "spec:lint": "bun run scripts/spec-staging-lint.ts",
@@ -30,12 +31,15 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
+  "trustedDependencies": [
+    "@avcodes/facts"
+  ],
   "dependencies": {
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@avcodes/facts": "^0.6.0",
+    "@avcodes/facts": "0.7.1",
     "@biomejs/biome": "^2.5.1",
     "@commitlint/cli": "^21.1.0",
     "@commitlint/config-conventional": "^21.1.0",

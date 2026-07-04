@@ -812,432 +812,127 @@
   command: bun test tests/ash/vault/memory-zeroization.test.ts
   tags: [implemented, vault]
 
-- label: "Fact Sheet deterministic gate aggregation is fail-closed: any
-    required-layer fail => overall fail; a missing or non-pass required layer =>
-    needs-human-review (never silent pass); overall pass only when every
-    required layer passes; optional-layer fail does not gate."
+- label: "Fact Sheet deterministic gate aggregation is fail-closed: any required-layer fail => overall fail; a missing or non-pass required layer => needs-human-review (never silent pass); overall pass only when every required layer passes; optional-layer fail does not gate."
   id: fs-gate-failclosed
-  command: bun test tests/ash/factsheet/aggregate.test.ts
-    tests/ash/factsheet/verifyFact.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 87fd8ad4584b9da4483929370228bebe1dc31234f3597bfd769ab873f7951769
-    promoted_at: 2026-06-19T03:13:07.191Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 9db3a721ff5f97060509587086fe50d613e2ba5d059f98bd3a82c4c5cb148cb6
-      - 921b07793439e983bc49f0c4fa4e343d7ecff5286d7aa4aefd0774e3d2bc66d4
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  command: bun test tests/ash/factsheet/aggregate.test.ts tests/ash/factsheet/verifyFact.test.ts
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer A (spec-provenance) rejects orphan code: a fact with no
-    specRef or a dangling specRef path => fail; pass requires the cited spec
-    file to resolve via injected ctx.fs.exists."
+- label: "Fact Sheet Layer A (spec-provenance) rejects orphan code: a fact with no specRef or a dangling specRef path => fail; pass requires the cited spec file to resolve via injected ctx.fs.exists."
   id: fs-layer-a
   command: bun test tests/ash/factsheet/layers/specProvenance.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 43c16e745bd51cb6989d64f0dcfdcfba3e68763c560b57debb11f1029d8ff47e
-    promoted_at: 2026-06-19T03:13:07.535Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 1a427bd1f852fa2adce37a5c575d93172d15aa6804865f5d8cdf852e87ff64d1
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: Fact Sheet Layer B (test-first) returns fail when impl precedes test and
-    abstains (needs-human-review) when commit-ordering is unknown — never
-    silently passing on missing ordering evidence.
+- label: Fact Sheet Layer B (test-first) returns fail when impl precedes test and abstains (needs-human-review) when commit-ordering is unknown — never silently passing on missing ordering evidence.
   id: fs-layer-b
   command: bun test tests/ash/factsheet/layers/testFirst.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 105e2918a201fc10fadd614dca10a2640e076f8cbe5ae3e653a16f5632f57f84
-    promoted_at: 2026-06-19T03:13:07.863Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 373165be859777328bc97b5258fcc5949409fc2de57900e42685c985c28e2b5f
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: Fact Sheet Layer C (execution-grounding) passes only when the fact's
-    command exits 0; non-zero => fail with stderr surfaced in evidence; a
-    command-less manual fact abstains (needs-human-review).
+- label: Fact Sheet Layer C (execution-grounding) passes only when the fact's command exits 0; non-zero => fail with stderr surfaced in evidence; a command-less manual fact abstains (needs-human-review).
   id: fs-layer-c
   command: bun test tests/ash/factsheet/layers/executionGrounding.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: ae38aa480369f2e521afb1d75d62cb5b6bcf2a1ba70263aeecec4ab0fb45076c
-    promoted_at: 2026-06-19T03:13:08.182Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 911b2c6d0c85da0371fb1c65fd961cfab691f701518863464b870f9797cea417
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: Fact Sheet Layer D (symbol-verify) rejects any change containing a
-    missing/invented symbol (fail), abstains on ambiguous non-missing-symbol
-    type diagnostics, and the assembled deterministic gate fails end-to-end on a
-    hallucinated symbol (DOD-1).
+- label: Fact Sheet Layer D (symbol-verify) rejects any change containing a missing/invented symbol (fail), abstains on ambiguous non-missing-symbol type diagnostics, and the assembled deterministic gate fails end-to-end on a hallucinated symbol (DOD-1).
   id: fs-layer-d
-  command: bun test tests/ash/factsheet/layers/symbolVerify.test.ts
-    tests/ash/factsheet/deterministicGate.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 7abc83226931a16bffe321a201769255de0dc9e8294054dfbd17203651d5d360
-    promoted_at: 2026-06-19T03:13:08.551Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 94f6a7b420381af9dbf8cb742ad5c036edd8c51196d4dfd9b082a89e2f8dc5fc
-      - 1270080799fac95048ec1b68871bb9a52e27a5cae20e25c13fd38edf965c6f3f
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  command: bun test tests/ash/factsheet/layers/symbolVerify.test.ts tests/ash/factsheet/deterministicGate.test.ts
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer E (round-trip self-consistency) is ADVISORY
-    (required:false, never returns fail): no llm/throw/unparseable/NaN-score =>
-    needs-human-review; pass only on consistency_score>=0.7; never gates the
-    overall verdict."
+- label: "Fact Sheet Layer E (round-trip self-consistency) is ADVISORY (required:false, never returns fail): no llm/throw/unparseable/NaN-score => needs-human-review; pass only on consistency_score>=0.7; never gates the overall verdict."
   id: fs-layer-e
   command: bun test tests/ash/factsheet/layers/roundTrip.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 9c1d5729115306d40f0cc14fd4d39ea49d3be73c415132c11843bb05724c56a6
-    promoted_at: 2026-06-19T06:12:44.759Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 0822bc2dc8ecfc21fccd033032a97e9e56093ec7fe8a853b91cd3db20e0c161b
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer F (confidence) abstains via ensemble disagreement over
-    N samples: no sampler/throw/empty/high-disagreement => needs-human-review;
-    pass only on low-disagreement; never silent pass (DOD-2 signal)."
+- label: "Fact Sheet Layer F (confidence) abstains via ensemble disagreement over N samples: no sampler/throw/empty/high-disagreement => needs-human-review; pass only on low-disagreement; never silent pass (DOD-2 signal)."
   id: fs-layer-f
   command: bun test tests/ash/factsheet/layers/confidence.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: ddbad627b094f03b4e3cad72a04d33b273aaf565d49a00ccbcb9a447185276de
-    promoted_at: 2026-06-19T06:12:45.107Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 40d45c1eb1bdffcbc38d3b4ed3a43d91bdfabb99037d622c6b8af0a1c4baaffd
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer G1 (mutation) is the deterministic HARD gate (DOD-3):
-    test must kill >=1 injected mutant else fail; no runner/throw =>
-    needs-human-review; un-fakeable, required:true."
+- label: "Fact Sheet Layer G1 (mutation) is the deterministic HARD gate (DOD-3): test must kill >=1 injected mutant else fail; no runner/throw => needs-human-review; un-fakeable, required:true."
   id: fs-layer-g1
   command: bun test tests/ash/factsheet/layers/mutation.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 12d3c43e4fa2d74a4725ad757146e4e3ad1259427fc3d107af2d64b78781b277
-    promoted_at: 2026-06-19T06:12:45.431Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 45c85a80c31f2694b0c13ce3f6a3c9e4deb368330fbe66c050d04a2c8341a5a8
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer G2 (judge jury) is ADVISORY (required:false, never
-    returns fail): both-pass => pass;
-    split/unsure/both-fail/unparseable/no-llm/throw => needs-human-review; never
-    overrides the deterministic mutation gate (G1)."
+- label: "Fact Sheet Layer G2 (judge jury) is ADVISORY (required:false, never returns fail): both-pass => pass; split/unsure/both-fail/unparseable/no-llm/throw => needs-human-review; never overrides the deterministic mutation gate (G1)."
   id: fs-layer-g2
   command: bun test tests/ash/factsheet/layers/judge.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: f7912218e687a859d060ee759cd0195204eaa21014cde0e6981a7502c9f6f3bb
-    promoted_at: 2026-06-19T06:12:45.764Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 7bbc5d75af5f7f1e49f9bb5b7f2aea10a9ba54780dbc6ad9e527ee92fe054260
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: "Fact Sheet Layer H (tamper-evidence) is the un-fakeable merge-gate trust
-    boundary: pass ONLY when both impl/test hashes match AND identity is
-    facts-bot[bot]; hash mismatch => fail; local-promote => needs-human-review;
-    unknown identity => fail; git throw => needs-human-review."
+- label: "Fact Sheet Layer H (tamper-evidence) is the un-fakeable merge-gate trust boundary: pass ONLY when both impl/test hashes match AND identity is facts-bot[bot]; hash mismatch => fail; local-promote => needs-human-review; unknown identity => fail; git throw => needs-human-review."
   id: fs-layer-h
   command: bun test tests/ash/factsheet/layers/tamperEvidence.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 98901cc7ee4dfec723a9467317ec7b511ce3641afba037ae4fb6644f89451dcb
-    promoted_at: 2026-06-19T06:12:46.092Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 12b724b80d0ebc31526903041239f7ce8565001f5920debed5ac865203128f57
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
-- label: Fact Sheet full gate composes all 8 layers (A-H) and proves DOD-1
-    (hallucinated symbol => fail), DOD-2 (high disagreement =>
-    needs-human-review), DOD-3 (zero mutants killed => fail) end-to-end;
-    advisory layers (E,G2) never gate.
+- label: Fact Sheet full gate composes all 8 layers (A-H) and proves DOD-1 (hallucinated symbol => fail), DOD-2 (high disagreement => needs-human-review), DOD-3 (zero mutants killed => fail) end-to-end; advisory layers (E,G2) never gate.
   id: fs-full-gate
   command: bun test tests/ash/factsheet/fullGate.test.ts
-  tags:
-    - implemented
-    - fact-sheet
-    - fail-closed
-  evidence:
-    bundle_hash: 72b7f594145326a3cd0458528e6b744365da2850c3b92467c4f307893fe186c9
-    promoted_at: 2026-06-19T06:12:46.412Z
-    promoted_by: local-promote
-    test_file_shas:
-      - a981b22717bb5c875f50ac01f0474ee240b8b89da22d872c1b56493cc1843fa1
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, fact-sheet, fail-closed ]
 
 - label: probeGen returns not-live(timeout) on a thrown fetch; never propagates
   id: ki-genprobe-failclosed
   command: bun test tests/scripts/genProbe.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 51aa82550b6eb624406cde747238d134412e79db557300f779818a3525ed508f
-    promoted_at: 2026-06-19T15:35:43.671Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
 - label: probeGen passes an AbortSignal timeout to fetch (bounded; no hang)
   id: ki-genprobe-timeout
   command: bun test tests/scripts/genProbe.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 57c5dc31b9425144efb927794188935472e67d95f6f6ad969c87c978cd303643
-    promoted_at: 2026-06-19T15:35:44.007Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: probeCapacity classifies 413->toolarge and abort->timeout as not-live
-    (A0-scale input, 1 output token)
+- label: probeCapacity classifies 413->toolarge and abort->timeout as not-live (A0-scale input, 1 output token)
   id: ki-capacity-probe
   command: bun test tests/scripts/genProbe.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 50eb69d5d49c4e2632a5dac656cff5f15fed0aaf6bfd50f5fc7e5b025fa156c9
-    promoted_at: 2026-06-19T15:35:44.347Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 2e885cb9976f9774a14139082762f47861712b37fc5e71dc8843953233925b59
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: a preset is live only with a fresh generated main-model probe
-    (auth-only/ratelimited is not live)
+- label: a preset is live only with a fresh generated main-model probe (auth-only/ratelimited is not live)
   id: ki-preset-generates
   command: bun test tests/scripts/presets.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 7f9853d7c11b70604571d64969970448e8d5ec9c01da8559ea7a54e72331b01c
-    promoted_at: 2026-06-19T15:38:35.690Z
-    promoted_by: local-promote
-    test_file_shas:
-      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: isUtilLive accounts for utilModel liveness (degraded if util pool dead),
-    not just main
+- label: isUtilLive accounts for utilModel liveness (degraded if util pool dead), not just main
   id: ki-preset-util-liveness
   command: bun test tests/scripts/presets.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 4dd086403c4ed2dec5341841808feccf860c2941763b772fd46c37b6e847b4fa
-    promoted_at: 2026-06-19T15:38:36.050Z
-    promoted_by: local-promote
-    test_file_shas:
-      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: rankPresets ranks only live+free presets by coding strength; never a paid
-    preset
+- label: rankPresets ranks only live+free presets by coding strength; never a paid preset
   id: ki-rank-free-first
   command: bun test tests/scripts/presets.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 2a35008ef4f953e2bc06c360c36e613828ac747154398f9e329c25c82afb56e8
-    promoted_at: 2026-06-19T15:38:36.398Z
-    promoted_by: local-promote
-    test_file_shas:
-      - cf5605021ececff726cbc4d7bd997b6ed7056cb203e172e4b4708b3c99ac0a3b
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: fleetSpread spreads across ranked presets and flags singlePool
-    (distinctPools<2) explicitly; never silently collapses
+- label: fleetSpread spreads across ranked presets and flags singlePool (distinctPools<2) explicitly; never silently collapses
   id: ki-fleet-spread
   command: bun test tests/scripts/presets.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 1002edcaa0faadd48b77c2decaa5a1d8c136b339daf1ab4e02a90837a2a2ccd1
-    promoted_at: 2026-06-19T15:40:33.866Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 1d6ea5a91080a24cd692f8d75dd431e6683d80ac2de1e60c9231860e8d16a8dc
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: buildHealthReport surfaces per-preset genProbe kind + utilLive
-    (evidence-carrying, not a bare boolean)
+- label: buildHealthReport surfaces per-preset genProbe kind + utilLive (evidence-carrying, not a bare boolean)
   id: ki-health-evidence
   command: bun test tests/scripts/healthReport.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: f6b5f078fb3c697077defe9c8a51b35c9c18efbf9ee7e56d21f704fe8f8bb48f
-    promoted_at: 2026-06-19T15:43:49.550Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 80f22c2305795e8ac4a580538c1fe97586361d7227761f577a0ffef529b0aa07
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
 - label: recommendation is null when no free preset is live (no paid fallback)
   id: ki-health-recommend-failclosed
   command: bun test tests/scripts/healthReport.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: ce2af87673630f39f6c519a28a8059470cd5642ed5b97b68c7c69b45e6fb287c
-    promoted_at: 2026-06-19T15:43:49.918Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 80f22c2305795e8ac4a580538c1fe97586361d7227761f577a0ffef529b0aa07
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: A0 X-API-KEY read from A0_API_KEY env or ~/.a0_api_key; no token literal
-    in tracked dispatch/health source
+- label: A0 X-API-KEY read from A0_API_KEY env or ~/.a0_api_key; no token literal in tracked dispatch/health source
   id: ki-server-token-untracked
   command: bun test tests/scripts/a0-token-untracked.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: f947a063c29a80e4bd6b81488a7e62659a3ef7e0783f1171fd88b740147b1fe5
-    promoted_at: 2026-06-19T15:43:50.288Z
-    promoted_by: local-promote
-    test_file_shas:
-      - b8cf6c0f164ced0132afb36b82c097701900a1fb222cef9c1ebe4343ac53fb02
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: buildDispatchBody/runDispatch route a preset via project_name on the
-    first message; omitted on continuation; no signature break
+- label: buildDispatchBody/runDispatch route a preset via project_name on the first message; omitted on continuation; no signature break
   id: ki-dispatch-preset-aware
   command: bun test tests/scripts/a0Dispatch.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: e179b910737aaab05656675b69d3e0a04e21354813ba36efb18bc82e33d17fca
-    promoted_at: 2026-06-19T15:44:22.305Z
-    promoted_by: local-promote
-    test_file_shas:
-      - fc5789e802239540f2d261d8fd15b7a661e2c7c2363fb021470534cefe16728e
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: countDistinctPools/meetsSpread count distinct provider:model pools in A0
-    logs; fail-closed (unrecognized format under-counts => spread never falsely
-    met)
+- label: countDistinctPools/meetsSpread count distinct provider:model pools in A0 logs; fail-closed (unrecognized format under-counts => spread never falsely met)
   id: ki-e2e-pool-count
   command: bun test tests/scripts/e2eVerify.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 728cb3ccebe4a1d0cec77af81e599a7adeb6f9a715b5756023412eaa685eed14
-    promoted_at: 2026-06-19T15:56:35.574Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 57d4e131b1764dc47342a1cf65d12233031b8bbfa54a469fed467ff22c1d1f28
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: "fleet jobs run the same real host gate (runHostGate: chown + bun test)
-    as single dispatch; no stubbed always-ok gate; fail-closed"
+- label: "fleet jobs run the same real host gate (runHostGate: chown + bun test) as single dispatch; no stubbed always-ok gate; fail-closed"
   id: ki-fleet-gated-dispatch
   command: bun test tests/scripts/hostGate.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 97138bd8b8c82c2efbb3f51d4ffa0bbb9dd437d77740793fe5ffb01de2d6aa53
-    promoted_at: 2026-06-19T17:00:13.732Z
-    promoted_by: local-promote
-    test_file_shas:
-      - c02249b91a7619b28b045dd94e952bb9ab1574dcff60885671ea6261c8097df9
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]
 
-- label: runHostGate runs bun test in the A0 project worktree (cwd), per-preset;
-    never the controller repo
+- label: runHostGate runs bun test in the A0 project worktree (cwd), per-preset; never the controller repo
   id: ki-gate-tree-coupling
   command: bun test tests/scripts/hostGate.test.ts
-  tags:
-    - implemented
-    - kame-integration
-  evidence:
-    bundle_hash: 83242b7f752cbfb732439afedf67496a95c707687db615410999f6c709b28a86
-    promoted_at: 2026-06-20T00:37:06.584Z
-    promoted_by: local-promote
-    test_file_shas:
-      - 2844c42ce8d28dff235116b81df9303bdbb024bbb68814e363ab620323a4dcf3
-    red_evidence_sha: local-promote
-    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  tags: [ implemented, kame-integration ]

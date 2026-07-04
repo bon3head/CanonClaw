@@ -9,7 +9,7 @@
         "zod": "^4.4.3",
       },
       "devDependencies": {
-        "@avcodes/facts": "^0.6.0",
+        "@avcodes/facts": "0.7.1",
         "@biomejs/biome": "^2.5.1",
         "@commitlint/cli": "^21.1.0",
         "@commitlint/config-conventional": "^21.1.0",
@@ -25,6 +25,9 @@
       },
     },
   },
+  "trustedDependencies": [
+    "@avcodes/facts",
+  ],
   "packages": {
     "@anthropic-ai/claude-agent-sdk": ["@anthropic-ai/claude-agent-sdk@0.2.112", "", { "dependencies": { "@anthropic-ai/sdk": "^0.81.0", "@modelcontextprotocol/sdk": "^1.29.0" }, "optionalDependencies": { "@img/sharp-darwin-arm64": "^0.34.2", "@img/sharp-darwin-x64": "^0.34.2", "@img/sharp-linux-arm": "^0.34.2", "@img/sharp-linux-arm64": "^0.34.2", "@img/sharp-linux-x64": "^0.34.2", "@img/sharp-linuxmusl-arm64": "^0.34.2", "@img/sharp-linuxmusl-x64": "^0.34.2", "@img/sharp-win32-arm64": "^0.34.2", "@img/sharp-win32-x64": "^0.34.2" }, "peerDependencies": { "zod": "^4.0.0" } }, "sha512-vMFoiDKlOive8p3tphpV1gQaaytOipwGJ+uw9mvvaLQUODSC2+fCdRDAY25i2Tsv+lOtxzXBKctmaDuWqZY7ig=="],
 
@@ -62,7 +65,7 @@
 
     "@ast-grep/setup-lang": ["@ast-grep/setup-lang@0.0.6", "", {}, "sha512-aSYZNF5nGQMxnwiA3Lcc8zi0AtpGlug47ADgqCgP/2n7p922FbnW7vo1rbW4kKjW72B/3mDdN7uvYidv8JnPnw=="],
 
-    "@avcodes/facts": ["@avcodes/facts@0.6.0", "", { "os": [ "linux", "win32", "darwin", ], "cpu": [ "x64", "arm64", ], "bin": { "facts": "bin/facts" } }, "sha512-rVURhFpvNdD/X31eALNG866JZmhBgoTKYE8uVZ5t4qjh2JmPr+Zrp7IdnKa2oe7/cWY2KEUzeezFDySA+FlbmQ=="],
+    "@avcodes/facts": ["@avcodes/facts@0.7.1", "", { "os": [ "linux", "win32", "darwin", ], "cpu": [ "x64", "arm64", ], "bin": { "facts": "bin/facts" } }, "sha512-ZvbTMoehuSnN6KhbpYI6/4jC5y+ykwP3AAX/AizCVCGNlMQLUfuCcyOXad3iurNo8zBvzx2w6IkogoRMwgxqCw=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 
