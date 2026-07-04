@@ -68,8 +68,32 @@ swallowed. Contrast `protect-facts.sh:31-41`, which emits the documented
 **Fix candidate:** wrapper captures tdd-guard's stdout/exit and re-emits it wrapped in the official JSON
 deny shape (reason = captured text). Do NOT relax the guard itself (`tdd_guard_strict_policy`).
 
+## FP-3 — TDD-guard judge crashes surfaced as JSON-parse denials (post-compact window, 2026-07-04) — **FIXED 2026-07-04**
+
+> **Resolution + root cause:** `Error during validation: JSON Parse error: Unexpected identifier "There"` is
+> NOT the FP-2 wrapper defect (live repro proved wrapper stdout is one clean JSON line, exit 0, empty stderr).
+> It is tdd-guard `validation/validator.js:16`'s catch-all: the judge MODEL (upstream default
+> `claude-sonnet-4-0`, a year old) answered the verdict prompt in prose, `parseModelResponse` threw, and the
+> guard failed closed with the error text as the block reason. Intermittent → became a crash-loop (3 consecutive
+> denials incl. a trivial import-line edit). Fix in the wrapper (guard-ignored path, red-first where possible):
+> (1) payload captured for replay + ONE bounded retry only when `.reason` starts with the reserved failure
+> strings `Error during validation:` / `No response from model` (`validator.js:14-16`) — real verdicts are never
+> retried, a second crash surfaces as the deny (fail-closed); (2) judge pinned
+> `TDD_GUARD_MODEL_VERSION=claude-sonnet-5` (operator-overridable env). Since the fix the judge has returned
+> coherent real verdicts on every call (multiple correct over-implementation denials observed).
+> `tests/tier5/hooks/tdd-guard-wrapper.test.ts` 2/2; the retry test's red-watch was compromised (the crash-loop
+> itself blocked the prerequisite import edit) — deviation recorded here, behavior pinned by the test.
+> Candidate upstream issue: validator has no retry and swallows the raw model text (dispatch atom R2c).
+
 ## Non-entries (true positives, recorded to prevent re-litigation)
 - `hookify.block-tdd-bypass` denying Bash `cp` of a `.ts` into the tree — by design; git content-restore
   is the sanctioned recovery path for tracked bytes (used successfully for the mirror regression).
 - TDD Guard rejecting multi-test writes, bulk `.skip` stubs, and red→`.skip` conversion — intentional
   strict policy; resolved via spec-embedded test handoff (see 2026-07-04 Phase-7 spec §Red-first).
+- protect-facts denying `sed -i` on the HOOK FILE itself (replacement text mentioned `.facts`) and `mv` of a
+  tmpdir fixture path ending in `.facts` — rule-shape true positives of the target-blind co-occurrence rules;
+  sanctioned workarounds: Edit tool for hook edits, `bun -e` for fixture setup. Segment-scoping the rules to the
+  verb's own command segment remains the open hardening follow-up (FP-1 §fix-candidate item 2).
+- TDD-guard judge over-implementation denials (4× this window: sync-script branches, migration fail-closed
+  throws, CLI guard branches, span-parse rework without a driving red test) — all procedurally correct; each
+  denied branch was subsequently driven by its own red test. Working as designed.

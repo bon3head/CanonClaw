@@ -94,6 +94,13 @@ describe("protect-facts hook", () => {
     expect(r.exitCode).toBe(0);
   });
 
+  // D2 sidecar (spec 2026-07-04): .facts.evidence carries the layer-H evidence
+  // bundles and gets the same deny semantics as .facts/.facts.staging.
+  test("denies Write to .facts.evidence (sidecar has same protection as the ledger)", () => {
+    const r = runHook({ tool_name: "Write", tool_input: { file_path: ".facts.evidence" } });
+    expect(r.stdout).toContain('"permissionDecision":"deny"');
+  });
+
   // FP-1 (docs/agent-docs/HOOK-FALSE-POSITIVE-REGISTER.md): echo/awk as separators or
   // pipe filters in a READ-ONLY compound command must not trip the mutation-verb rule.
   test("allows read-only compound with echo separator and .facts grep", () => {

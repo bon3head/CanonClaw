@@ -40,8 +40,8 @@ emit_deny() {
   exit 0
 }
 
-# Resolve symlinks; protected paths
-PROTECTED_RE='\.(facts|facts\.staging)$'
+# Resolve symlinks; protected paths (.facts.evidence = D2 sidecar, spec 2026-07-04)
+PROTECTED_RE='\.(facts|facts\.staging|facts\.evidence)$'
 
 matches() {
   printf '%s' "$1" | grep -Eq "$2"
@@ -74,13 +74,13 @@ case "$TOOL_NAME" in
     done
 
     # Universal redirect catch
-    if matches "$NORM" ">+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging)([[:space:]]|$|[\"\'])"; then
+    if matches "$NORM" ">+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging|facts\.evidence)([[:space:]]|$|[\"\'])"; then
       emit_deny "Tier 5: redirect to .facts/.facts.staging detected in Bash command. Use bun run facts:stage instead."
     fi
 
     # sed -i / --in-place against protected
     # Note: \b is not supported in bash ERE; use ($|[^a-zA-Z0-9_]) for POSIX-portable word boundary.
-    if matches "$NORM" "sed[[:space:]]+(-[a-zA-Z]*[iI]|--in-place)" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
+    if matches "$NORM" "sed[[:space:]]+(-[a-zA-Z]*[iI]|--in-place)" && matches "$NORM" "\.(facts|facts\.staging|facts\.evidence)($|[^a-zA-Z0-9_])"; then
       emit_deny "Tier 5: sed -i targeting .facts/.facts.staging detected. Use the staging scripts."
     fi
 
@@ -91,12 +91,12 @@ case "$TOOL_NAME" in
     # above and by tee here. Listing them turned every read-only compound command that
     # echoed a separator (or used awk as a pipe filter) while mentioning .facts into a
     # false-positive deny (6 documented hits on 2026-07-04).
-    if matches "$NORM" "(^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|cp|mv|dd|python|python3|node|perl)[[:space:]]" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
+    if matches "$NORM" "(^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|cp|mv|dd|python|python3|node|perl)[[:space:]]" && matches "$NORM" "\.(facts|facts\.staging|facts\.evidence)($|[^a-zA-Z0-9_])"; then
       emit_deny "Tier 5: mutation verb against .facts/.facts.staging detected. Use the staging scripts."
     fi
 
     # git mutations targeting protected paths
-    if matches "$NORM" "git[[:space:]]+(mv|checkout|restore|switch)[[:space:]].*\.(facts|facts\.staging)"; then
+    if matches "$NORM" "git[[:space:]]+(mv|checkout|restore|switch)[[:space:]].*\.(facts|facts\.staging|facts\.evidence)"; then
       emit_deny "Tier 5: git mv/checkout/restore/switch against .facts/.facts.staging blocked. Use the staging scripts."
     fi
 
