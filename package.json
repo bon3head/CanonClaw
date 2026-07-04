@@ -12,6 +12,7 @@
     "facts:promote": "bun run scripts/facts-promote.ts",
     "facts:demote": "bun run scripts/facts-demote.ts",
     "facts:sync": "bun run scripts/recompute_facts_baselines.ts",
+    "facts:unstage": "bun run scripts/facts-unstage.ts",
     "tdd-guard:report": "bun run scripts/tdd-guard-bun-reporter.ts",
     "test-quality:lint": "bun run scripts/test-quality-lint.ts",
     "spec:lint": "bun run scripts/spec-staging-lint.ts",

@@ -1,6 +1,6 @@
 # ADR-0008 — Evidence→.facts promotion via a decoupled call-site (supersedes ADR-0007)
 
-- **Status:** Proposed — **awaiting re-ratification** (next OC-1 → ADR Ratification Protocol cycle). **Supersedes ADR-0007.**
+- **Status:** **Accepted** (2026-07-04 — ratified via operator-delegated OC-1/OC-2, `RATIFICATION-2026-07-04-ADR-0008.md`; effectivity preconditions D3 `facts:unstage` + D4 `facts:sync` both green in `tests/tier5/phase7-hardening.test.ts`). **Supersedes ADR-0007.**
 - **Date:** 2026-06-28
 - **Deciders:** Claude Opus 4.8 (re-drafting per the 2026-06-28 ratification) · Justin Poli (ratification pending)
 - **Evidence:** [`RATIFICATION-2026-06-28-ADR-0005-0006-0007.md`](RATIFICATION-2026-06-28-ADR-0005-0006-0007.md) objections

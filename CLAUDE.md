@@ -18,7 +18,7 @@ CanonClaw is a TypeScript/Bun CI harness with a cryptographic spec-validation ga
 | 0005 | Rejected    | inline guard hooks over executor |
 | 0006 | Rejected    | hashline as str_replace replacement |
 | 0007 | Superseded  | use ADR-0008 |
-| 0008 | Proposed    | evidence→.facts as decoupled call-site |
+| 0008 | Accepted    | — evidence→.facts as decoupled call-site (ratified + effectivity live 2026-07-04) |
 
 @docs/GIT-STATE-PRIMER.md
 @docs/agent-docs/ACTIVE-HOOKS.md

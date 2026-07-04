@@ -347,6 +347,103 @@ describe("phase7 facts-ratification hardening (spec 2026-07-04)", () => {
     expect(readFileSync(join(dir, ".facts"), "utf-8")).toBe(ledger);
   });
 
+  test("facts:unstage is a defined package script backed by scripts/facts-unstage.ts (D3, closes O10)", () => {
+    expect(pkg.scripts["facts:unstage"]).toBeDefined();
+    expect(existsSync(resolve(ROOT, "scripts/facts-unstage.ts"))).toBe(true);
+  });
+
+  test("facts:unstage <id> removes exactly one staged entry atomically and echoes it to stdout for audit", async () => {
+    const { serializeStaging } = await import(resolve(ROOT, "scripts/lib/factsStaging.ts"));
+    const mk = (id: string) => ({
+      label: `fact ${id}`,
+      id,
+      command: "bun test tests/a.test.ts",
+      tags: ["spec"],
+      spec: "docs/spec.md",
+      staged_at: "2026-07-04T00:00:00Z",
+    });
+    const dir = mkdtempSync(join(tmpdir(), "facts-unstage-"));
+    writeFileSync(
+      join(dir, ".facts.staging"),
+      serializeStaging({
+        schemaVersion: 1,
+        headerComment: "# staging fixture",
+        entries: [mk("keep1"), mk("drop1")],
+      }),
+    );
+    writeFileSync(
+      join(dir, ".facts"),
+      "- label: unrelated\n  id: other\n  command: bun test tests/b.test.ts\n  tags: [spec]\n",
+    );
+    const r = spawnSync("bun", [resolve(ROOT, "scripts/facts-unstage.ts"), "drop1"], {
+      cwd: dir,
+      encoding: "utf-8",
+    });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("drop1");
+    const after = readFileSync(join(dir, ".facts.staging"), "utf-8");
+    expect(after).toContain("keep1");
+    expect(after).not.toContain("drop1");
+  });
+
+  test("facts:unstage exits non-zero and names the id when no staged entry matches (nothing written)", async () => {
+    const { serializeStaging } = await import(resolve(ROOT, "scripts/lib/factsStaging.ts"));
+    const dir = mkdtempSync(join(tmpdir(), "facts-unstage-absent-"));
+    const staging = serializeStaging({
+      schemaVersion: 1,
+      headerComment: "# staging fixture",
+      entries: [
+        {
+          label: "fact keep1",
+          id: "keep1",
+          command: "bun test tests/a.test.ts",
+          tags: ["spec"],
+          spec: "docs/spec.md",
+          staged_at: "2026-07-04T00:00:00Z",
+        },
+      ],
+    });
+    writeFileSync(join(dir, ".facts.staging"), staging);
+    const r = spawnSync("bun", [resolve(ROOT, "scripts/facts-unstage.ts"), "ghost"], {
+      cwd: dir,
+      encoding: "utf-8",
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("ghost");
+    expect(readFileSync(join(dir, ".facts.staging"), "utf-8")).toBe(staging);
+  });
+
+  test("facts:unstage refuses an id that exists in .facts — removal from the ledger is demote's job (staging untouched)", async () => {
+    const { serializeStaging } = await import(resolve(ROOT, "scripts/lib/factsStaging.ts"));
+    const dir = mkdtempSync(join(tmpdir(), "facts-unstage-promoted-"));
+    const staging = serializeStaging({
+      schemaVersion: 1,
+      headerComment: "# staging fixture",
+      entries: [
+        {
+          label: "fact dupe",
+          id: "dupe",
+          command: "bun test tests/a.test.ts",
+          tags: ["spec"],
+          spec: "docs/spec.md",
+          staged_at: "2026-07-04T00:00:00Z",
+        },
+      ],
+    });
+    writeFileSync(join(dir, ".facts.staging"), staging);
+    writeFileSync(
+      join(dir, ".facts"),
+      "- label: promoted twin\n  id: dupe\n  command: bun test tests/a.test.ts\n  tags: [implemented]\n",
+    );
+    const r = spawnSync("bun", [resolve(ROOT, "scripts/facts-unstage.ts"), "dupe"], {
+      cwd: dir,
+      encoding: "utf-8",
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("demote");
+    expect(readFileSync(join(dir, ".facts.staging"), "utf-8")).toBe(staging);
+  });
+
   test("upstream facts binary parses the canonical ledger (broken since 2026-06-19; scoped list, no execution)", () => {
     const r = spawnSync(
       resolve(ROOT, "node_modules/.bin/facts"),

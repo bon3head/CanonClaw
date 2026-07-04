@@ -38,6 +38,29 @@ Verdict key: ✅ confirmed · ❌ refuted · 🔧 needs-build · ⬜ open
 - **Prior art (perplexity_search, 2026-07-04):** SLSA/in-toto provenance is a *separate signed attestation document* that "associates metadata with an artifact" and is bound to its subject — not embedded inline in the manifest it attests. Spec: slsa.dev/spec/v1.1/provenance; overview: mikael.barbero.tech/blog/post/2023-12-28-slsa-and-in-toto. CanonClaw's evidence sidecar bound by `bundle_hash` over the fact's identity fields is the same pattern (attestation ↔ subject-by-digest).
 - **Architecture theory (gentleman-book, Clean Architecture ch. 13–14):** adapters/outer layer must isolate external tools' formats so internal concerns don't leak into them; swapping or upgrading external tech should only touch the adapter. CanonClaw's evidence schema (domain concern) leaking into the upstream `facts` tool's closed file format is a textbook boundary violation; the sidecar restores it. (semantic_search unavailable — no embedding backend; keyword search used. perplexity_ask returned null once; perplexity_search succeeded.)
 
+## Cluster RAT — ADR-0008 ratification pass (2026-07-04, operator-delegated OC-1/OC-2)
+
+Operator instruction (verbatim intent): "Ratify or deny the outstanding ratifications agentically using
+/grounded-architecture-validation and then implement when you reach that stage. Be very rigorous." Per
+`docs/ADR-RATIFICATION-PROTOCOL.md:383-388`, OC-1 = scope, OC-2 = commitment authorizing code. This instruction
+sets scope (ADR-0008, sole outstanding candidate) AND delegates the OC-2 commitment to this pass. **Mechanism
+deviation (called out):** the operator specified the grounded-architecture-validation loop, not the five-isolated-
+reviewer dispatch used 2026-06-28 — the 06-28 five-lens objection ledger (O8–O12) is carried forward as the
+adversarial input ADR-0008 was redrafted against, and every objection was re-verified live today.
+
+| # | Atom (falsifiable claim) | Verdict | Crux | Source (fresh, 2026-07-04) |
+|---|---|---|---|---|
+| RAT-1 | The four T0 objections ADR-0008 exists to close are still live in source | ✅ | O8: `runCommand` → `execSync(command)`; O9: canonical hash input omits `promoted_by`/`spec_sha`/`code_sha`; O10: package.json facts scripts = check/stage/promote/demote only; O11: `facts:sync` undefined yet called (swallowed warn), `install_hooks.ts:49` baseline check dead | `ci-promote-facts.ts:24,68,111`; `evidenceBundle.ts:20-34`; `package.json:10-13`; `facts-promote.ts:93-95`, `facts-demote.ts:76-78` |
+| RAT-2 | ADR-0008 conflicts with the decision ledger or negative knowledge | ❌ refuted | Decoupled from rejected ADR-0005; D2/D3 scripts JOIN the sanctioned `facts:*` family (neg-knowledge rule 5); D5 argv/`execFileSync` satisfies the no-shell doctrine | `NEGATIVE-KNOWLEDGE.md:5,9`; ADR-0008 §Decision |
+| RAT-3 | Objection→design mapping is total and minimal | ✅ | D5→O8, D6→O9, D3→O10, D4→O11, D1/D2→A1 toolchain defect; O12 closed by the decoupled shape itself; no design atom without a defect | This ledger clusters A/B; ADR-0008 §Decision 1-6 |
+| RAT-4a | GitHub rulesets natively enforce "only App X may modify path Y" (would demote D6 diff-guard) | ✅ nuanced | Rulesets support file-path push restrictions + bypass actors, but NOT a first-class per-path identity rule; official pattern couples path rules with PR + status checks ⇒ **diff-guard stays load-bearing**; native ruleset = optional complement at provisioning | perplexity_ask 2026-07-04: docs.github.com/en/repositories/.../about-rulesets; community discussions #143313, #154899 |
+| RAT-4b | Upstream `facts` has released/roadmapped extension-key support post-0.7.1 | ⬜ UNCONFIRMED | perplexity_ask AND perplexity_search returned empty (project too obscure). Non-blocking: A1 refuted LIVE against latest 0.7.1; sidecar is boundary-correct regardless (SLSA prior art) | Empty result sets, 2026-07-04 |
+| RAT-5 | Bundle hash survives fact/evidence file separation | ✅ | Content-addressed over identity fields, not file position (re-read of A4 evidence today) | `evidenceBundle.ts:20-34` |
+| RAT-6 | `facts:sync` interim scope is decidable from caller contracts | ✅ decided | `install_hooks.ts:49` demands `--check` (non-mutating, exit≠0 on drift) + default recompute mode. Interim: baseline list starts EMPTY; loud "no baselines configured" exit 0; exit≠0 if a configured doc is missing/drifted; never silent | `install_hooks.ts:45-52`; promote/demote callers |
+
+**RAT verdict: ACCEPT ADR-0008** — effective upon build preconditions (D3 `facts:unstage`, D4 `facts:sync`)
+landing green, authorized and executed same-session. Keystone record: `docs/decisions/RATIFICATION-2026-07-04-ADR-0008.md`.
+
 ## Arbiter verdict (synthesis)
 
 1. **Evidence sidecar — ACCEPT (forced by A1❌ + A2✅, corroborated by SLSA/in-toto prior art).** `.facts` returns to upstream-clean `{id,label,command,tags}` (+ prose facts). Evidence blocks live in a protected, git-tracked sidecar keyed by fact id; `bundle_hash` (content-addressed over fact identity fields) is the binding. One-time migration via a new sanctioned script.
