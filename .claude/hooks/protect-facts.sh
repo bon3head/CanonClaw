@@ -84,8 +84,14 @@ case "$TOOL_NAME" in
       emit_deny "Tier 5: sed -i targeting .facts/.facts.staging detected. Use the staging scripts."
     fi
 
-    # tee / mutation verbs against protected
-    if matches "$NORM" "(^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|echo|awk|cp|mv|dd|python|python3|node|perl)[[:space:]]" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
+    # tee / mutation verbs against protected.
+    # NOTE (FP-1, docs/agent-docs/HOOK-FALSE-POSITIVE-REGISTER.md): echo and awk are
+    # deliberately NOT in this list — they can only mutate a file through a redirect
+    # or tee, and those paths are already caught by the target-anchored redirect rule
+    # above and by tee here. Listing them turned every read-only compound command that
+    # echoed a separator (or used awk as a pipe filter) while mentioning .facts into a
+    # false-positive deny (6 documented hits on 2026-07-04).
+    if matches "$NORM" "(^|[[:space:]]|[\`\$\(\)\;\&\|]+[[:space:]]*)(tee|cp|mv|dd|python|python3|node|perl)[[:space:]]" && matches "$NORM" "\.(facts|facts\.staging)($|[^a-zA-Z0-9_])"; then
       emit_deny "Tier 5: mutation verb against .facts/.facts.staging detected. Use the staging scripts."
     fi
 
