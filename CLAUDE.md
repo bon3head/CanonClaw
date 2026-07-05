@@ -71,3 +71,21 @@ Think like the architect of the mechanism, not its runtime: before responding to
 3. **Hard trigger:** TWO similar unexplained denials = mandatory stop-and-read-the-enforcer. A workaround is permitted only *after* classification, and a workaround for a DEFECT must ship with a fix path (register entry + red tests at minimum).
 
 **Antipattern — "checklist tunneling" (BANNED).** Executing the immediate checklist so faithfully that friction is absorbed by local workarounds: reshaping commands by trial-and-error to dodge a hook regex, swapping tools to sidestep a denial without asking why it fired, or filing "workaround discipline" notes when fixing the root cause is authorized and in-lane. Canonical example (2026-07-04): six read-only `.facts` commands were denied by `protect-facts.sh:88`; the agent adapted each command instead of reading the 104-line hook — the root cause (`echo`/`awk` in a target-blind co-occurrence rule) was one Read away the entire time. The register/memo is the floor; the fix is the finish.
+
+## §8 — Session Discipline (added 2026-07-05, from /insights report)
+Sourced from the 2026-07-05 usage analysis (8 sessions); each rule traces to a logged friction event.
+
+### Workflow / File Handling
+Before searching for any referenced doc (RESUME, LAUNCH-PROMPT, primers, etc.), verify it exists with a quick `ls`/glob first; if missing, say so and ask the operator rather than searching the repo extensively. (Evidence: dead-end hunts for RESUME/LAUNCH-PROMPT docs that weren't on disk yet, requiring operator interrupts.)
+
+### Tooling & Error Handling
+When MCP tools or hooks fail, stop and report the failure immediately instead of retrying across multiple turns — surface the exact error, classify it (DEFECT vs CONSTRAINT per §7), and ask how to proceed if not in-lane to fix. One retry max on external-tool nulls, then abstain and record. (Evidence: sessions lost entirely to MCP reconnect loops; Perplexity tokenless `answer:null` ×3.)
+
+### Commits & Testing
+Follow strict TDD (red-first, watched fail, minimal green) and make small, clean, verified commits with fresh verification output pasted — never batch unrelated changes. This restates the AGENTIC-CONTRACT bar; it lives here because it is the confirmed success pattern across the highest-rated sessions.
+
+### Security
+Never write secrets or API keys inline in any tracked file. Before running steps that depend on credentials, confirm keys are wired via environment/config (e.g., `.env` presence, `~/.a0_api_key`) — do not proceed on assumed wiring. (Evidence: operator interrupt on unwired API keys; TDD-guard-layer secret-leak containment.)
+
+### Front-Loaded Decisions
+Before executing any multi-step plan, enumerate ALL open decisions, assumptions, and unwired dependencies (API keys, configs, operator gates) in one upfront list and resolve them in a single pass — do not let them surface mid-execution. (Evidence: mid-stream interrupts for baseline-reconciliation choice and unwired keys.)
