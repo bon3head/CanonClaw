@@ -178,3 +178,33 @@ Actionable items folded into this arc; full report `~/.claude/usage-data/report-
 - Only facts-ratified orchestration cluster: `kame-integration` (14 @implemented). `executor`/`inference`/`opencode` tags EMPTY.
 - litellm installed (.venv/bin/litellm); no .env; stack/ compose (LiteLLM :4000 + ai-hub-manager :8081) committed+smoke-passed.
 - 2026-07-05 reconciliation verdicts (New-API-as-PRIMARY rejected) — A2's aggregator-node framing is a NEW, narrower claim, not a re-litigation.
+
+### EXTERNAL AUDIT INGESTION (2026-07-05 — signed: Claude Fable 5, session 82fe6869; basis: operator-supplied senior architecture audit, ingested as ratified corrections per bridge instruction)
+Overall verdict: grounded architecture, NOT pattern mimicry — 74% of publicly-checkable claims verified, 89% of atoms first-principles sound, 30% repo-internal (excluded from scoring, not counted against).
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| C-01 | CRITICAL | A2A spec v0.2.4 referenced by PRD §2.3 is deprecated (live page: "refer to /latest") | W6 precondition: re-audit seam vs a2a-protocol.org/latest before `agent-card.test.ts`. Structural choice (agent-card at `/.well-known/agent.json` + tasks) confirmed sound. NOT a W0–W4 blocker |
+| C-02 | HIGH | thinking-budget must do model-conditional param routing — strip `thinking` block for non-Anthropic models (uniform passthrough = silent HTTP 400s; Fable 5 rejects both `budget_tokens` and `thinking:{type:"disabled"}`) | W2 contract: `tests/ash/abatement/thinking-budget-routing.test.ts` — outgoing request to mocked non-Anthropic provider contains NO `thinking` field |
+| C-03 | HIGH | majority-vote independence collapses silently if rate-limit fallback lands all 3 votes on one provider | runtime assertion: ≥2 of 3 votes from distinct provider endpoints, else escalate to human gate. Test travels with validateStage = W3 per wave table (audit said W2; validateStage is mechanism 6, outside W2's 1–5 scope — discrepancy surfaced, mechanism placement wins) |
+| C-04 | MED | relay-class logprobs passthrough unverified | W4: startup capability probe (`logprobs:true` test request); absent → `WARN: logprob fingerprinting disabled` + probe-only mode |
+| C-05 | MED | Apache-2.0 §4 NOTICE obligation | already a W2 precondition in PRD §3; re-confirmed non-optional |
+| C-06 | LOW | OpenCode default port 4096; `opencode serve` unauthenticated without `OPENCODE_SERVER_PASSWORD` | EMPIRICAL RECON: no production port literal exists — `openCodeServerManager.ts` (named in opencodeClient.ts header comment) is NOT on disk yet; only the test mock uses :4096. Encoded: W1/W3 server manager passes `--port` explicitly; `.env.example` now carries `OPENCODE_SERVER_PASSWORD` + `LITELLM_KEY` |
+
+**ADVERSARIAL FINDING — CONFIRMED (audit's highest-priority unverified item, now settled empirically):**
+`.facts*` paths are NOT currently protected against Lane-2 executor writes. Evidence: `writeOpencodeConfig.ts:23-34` emits NO `permission` block (cfg = provider+model only) → OpenCode's own write tools mutate the project tree unconstrained; `protect-facts.sh` guards Claude-side tool calls only. The harness never applies diffs itself (`renderUnifiedDiff` is report-only — openCodeServerAdapter.ts:10-12; `session.diff` result goes into `ExecutorResult.diff` as a string, :122-127) — the real crossing is the executor's in-place tree mutation, NOT diff application. Downstream tamper-evidence that DOES exist: `.facts.evidence` V2 bundle hashes + merge-time diff-guard (D6) + sanctioned-script pipeline. Three-part fix encoded in W2 (staged fact `prd-w2-abatement-core`): (a) writeRefusal deny-list enumerates `.facts`, `.facts.staging`, `.facts.evidence`; (b) `writeServerConfig` gains a matching `permission` deny block (fix location: writeOpencodeConfig.ts:23); (c) checkpoint/rewind EXCLUDES `.facts*` from snapshot/restore (a rewind must never roll the ledger back — that is itself a tamper vector).
+
+**Lane 2 → facts-gate crossing map (Decision-1 amendment):**
+1. Executor in-place tree writes → TODAY UNMEDIATED at executor level (fix above, W2).
+2. Diff reporting (`session.diff` → `renderUnifiedDiff`) → report-only, never applied by harness. No crossing.
+3. `facts:promote` call-site (ADR-0008) → sanctioned scripts + protect-facts hook. Mediated.
+4. CI ratification → D5 command-template allowlist + D6 merge-time diff-guard. Mediated.
+5. Checkpoint/restore (W2/W4) → must exclude `.facts*` (fix above).
+
+**DECISIONS EXECUTED (operator pre-ratification per session bridge):**
+- **D1 two-lane trust model: AMEND-THEN-RATIFY ✅** — crossing map added to PRD §2; ratified with it.
+- **D2 destruction protocol: RATIFY ✅** + anti-weaponization cap: max 3 automatic destructions/session, then human gate (attacker-triggerable kill switch must not become a weapon).
+- **D3 G1 CLEARED for W0 ✅** (docs-only; facts staged under `prd-2026-07-05`). **W1: AMEND-THEN-RATIFY** — preconditions encoded (port-explicit, `OPENCODE_SERVER_PASSWORD` templated, C-02 contract placed). G2 status: keys file PRESENT (`/mnt/c/_DEVELOPMENT/.secret/accs_n_keys_AI.txt`, 3689B, probed 2026-07-05) but `.env` NOT wired — W1 build starts after wiring (`scripts/parse-keys.ts` + `bun run keys:check` are the sanctioned path; values never enter agent context).
+- **D4 W5 aggregator: KEEP ✅** conditional on G3 + W4-live; relay capability assumptions recorded as class-level CRs (masking protocol respected — no vendor named).
+
+**Open CRs for operator (unblock W4/W5):** CR-01/CR-06 logprobs + `stream:true` SSE passthrough Y/N · CR-04 rate limits per-key vs per-account/global · CR-05 TLS terminates locally (cleartext only on the localhost:3000 leg)? — CR-02/CR-03 are resolved BY DESIGN (greenfield: no prior thinking-routing or diversity assertion existed; both now specified as W2/W3 contracts).

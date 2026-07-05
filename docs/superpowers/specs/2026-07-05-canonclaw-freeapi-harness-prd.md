@@ -36,6 +36,8 @@ Everything below is a decision or credential ONLY the operator can supply. Nothi
 | G6 | Windows parity port of hook fixes | cross-env sessions | ⏳ carried |
 | G7 | `git push` | never implied; fresh authorization per instance | standing |
 
+**Open clarification requests (relay class — masked per standing protocol; answers unblock W4/W5):** CR-01/CR-06 `logprobs` + `stream:true` SSE passthrough Y/N · CR-04 rate limits per-key vs per-account/global · CR-05 does TLS terminate locally (cleartext only on the `localhost:3000` leg)? CR-02/CR-03 resolved by design — greenfield contracts (thinking-budget routing W2, vote-diversity W3).
+
 ## §1 — Current-State Audit (facts-tag-verified; condensed from ledger)
 
 **Implemented + ratified:**
@@ -61,24 +63,26 @@ Claude Code Pro (current), plus **conditional** Claude Aggregator Node (atom A2 
 - **Executor:** OpenCode behind `executorPort` (unchanged, disk-proven).
 - **Abatement layer (§2.1)** wraps every builder-lane mutation.
 
+**Lane 2 → facts-gate crossing map (audit amendment 2026-07-05; every crossing names its mediating control):** (1) executor in-place tree writes — today UNMEDIATED at executor level (`writeOpencodeConfig.ts` emits no `permission` block); W2 fix: writeRefusal deny-list + `permission` deny block + checkpoint exclusion, all covering `.facts`/`.facts.staging`/`.facts.evidence`; (2) diff reporting — report-only (`renderUnifiedDiff`), never applied by the harness, no crossing; (3) `facts:promote` call-site — sanctioned scripts + protect-facts hook; (4) CI ratification — D5 template allowlist + D6 merge-time diff-guard; (5) checkpoint/restore — excludes `.facts*` by contract.
+
 ### §2.1 — Abatement layer `src/ash-core/abatement/` (atom B2 greenfield + B1 ✅)
 Little-coder-derived (Apache-2.0), six mechanisms, each a red-first port:
-1. **writeRefusal** — runtime invariant: builder physically cannot clobber existing files (Edit-only path + recovery guidance).
+1. **writeRefusal** — runtime invariant: builder physically cannot clobber existing files (Edit-only path + recovery guidance). Deny-list MUST enumerate `.facts`, `.facts.staging`, `.facts.evidence` (audit 2026-07-05: confirmed unmediated today); companion `permission` deny block lands in `writeServerConfig` (writeOpencodeConfig.ts:23).
 2. **qualityMonitor** — in-loop detection of empty/hallucinated/looped responses.
 3. **outputParser** — text-based tool-call extraction + JSON repair for small models.
-4. **thinkingBudget** — cap with partial-thinking reuse.
-5. **checkpoint/rewind** — file snapshots before mutation.
+4. **thinkingBudget** — cap with partial-thinking reuse; model-conditional parameter routing — strip the `thinking` block entirely for non-Anthropic providers (uniform passthrough silently 400s; C-02).
+5. **checkpoint/rewind** — file snapshots before mutation; `.facts*` excluded from snapshot AND restore (the ledger moves only through the sanctioned pipeline — a rewind must never roll it back).
 6. **majority-vote validateStage** — Agentless-style (atom B4 🔧).
 
 **Baseline-poisoning semantics (the novel composition):**
 `Context Baseline := {promoted facts + spec + pinned file SHAs}` — only facts-verified material admits.
-Detector trip (qualityMonitor OR facts-check failure on a baseline member) ⇒ **DESTRUCTION PROTOCOL**: kill session · quarantine artifacts (never merge) · restore last verified checkpoint · write an evidence bundle of the kill. Little-coder proves detect+rewind; the D1–D6 chain proves verify; destruction is what CanonClaw adds.
+Detector trip (qualityMonitor OR facts-check failure on a baseline member) ⇒ **DESTRUCTION PROTOCOL**: kill session · quarantine artifacts (never merge) · restore last verified checkpoint · write an evidence bundle of the kill. Automatic destructions capped at 3/session; past the cap, escalate to the human gate (an attacker-triggerable kill switch must not become a weapon — audit D2 amendment). Little-coder proves detect+rewind; the D1–D6 chain proves verify; destruction is what CanonClaw adds.
 
 ### §2.2 — Fingerprint verifier (atom A3 🔧, limits documented)
-Probe library (LLMmap-style 8–32 prompts + latency/anomaly signals + logprob where exposed), embedded in normal traffic, results emitted as evidence bundles. **Documented limit:** catches cost-cutting resellers (the common case), NOT determined adversaries (parallel-serve side-channel defeats probe-after schemes; TEE out of scope). Relays are treated as untrusted regardless. Precondition for Lane-1 aggregator use.
+Probe library (LLMmap-style 8–32 prompts + latency/anomaly signals + logprob where exposed), embedded in normal traffic, results emitted as evidence bundles. **Documented limit:** catches cost-cutting resellers (the common case), NOT determined adversaries (parallel-serve side-channel defeats probe-after schemes; TEE out of scope). Relays are treated as untrusted regardless. Precondition for Lane-1 aggregator use. W4 adds a startup relay capability probe: one `logprobs: true` test request; if the field is absent, log `WARN: logprob fingerprinting disabled` and run probe-only mode (C-04).
 
 ### §2.3 — Interop & query surfaces
-- **A2A (atom C1 ✅):** protocol-port (not code-port) of Agent_Zero's FastA2A seam — TS agent-card + tasks endpoints server-side; outbound `a2aAdapter` behind `executorPort`.
+- **A2A (atom C1 ✅):** protocol-port (not code-port) of Agent_Zero's FastA2A seam — TS agent-card + tasks endpoints server-side; outbound `a2aAdapter` behind `executorPort`. **W6 precondition (C-01):** the referenced v0.2.4 spec is deprecated upstream — re-audit card/endpoint shapes against `a2a-protocol.org/latest` before writing `agent-card.test.ts`.
 - **Headless architect:** `claudeCodeAdapter.ts` behind `executorPort` (`claude -p --output-format json`; `stop_reason:"refusal"` as distinct non-ok). Python client rejected.
 - **TUI/query lane (atom C2 ✅):** already exists, zero build — `opencode serve` (:4096 headless HTTP) + `opencode run --attach`; crush/plandex are TUI-polish pattern libraries only.
 
@@ -109,9 +113,9 @@ Per-wave contract: `/opsx:propose` → `facts:stage` acceptance atoms → red te
 | Wave | Scope | Facts tags | Red-first tests (representative) |
 |---|---|---|---|
 | W0 | openspec scaffold + stage this PRD's acceptance atoms | `prd-2026-07-05` | n/a (docs) — contextlint gate |
-| W1 | S0 smoke: `.env` (G2) + simple-shuffle + boot `.venv/bin/litellm` + one free-coder call; **preflight health-check script** (§6.1); ratify `inference` tags | `inference` | `tests/ash/inference/litellm-smoke.test.ts` |
-| W2 | abatement module ports (§2.1 mechanisms 1–5) + NOTICES.md | `abatement` | `tests/ash/abatement/write-refusal.test.ts`, `quality-monitor.test.ts`, `checkpoint-rewind.test.ts` |
-| W3 | `claudeCodeAdapter.ts` + autonomous-loop MVP (`scripts/autonomous-loop.ts`): @spec fact → executorPort dispatch → scoped gates → facts:promote. D1–D6 is the reward signal this consumes | `executor` | `tests/ash/executor/claude-code-adapter.test.ts`, `tests/scripts/autonomous-loop.test.ts` |
+| W1 | S0 smoke: `.env` (G2) + simple-shuffle + boot `.venv/bin/litellm` + one free-coder call; **preflight health-check script** (§6.1); server manager passes `--port` explicitly (default 4096) + `OPENCODE_SERVER_PASSWORD` set (C-06); ratify `inference` tags | `inference` | `tests/ash/inference/litellm-smoke.test.ts` |
+| W2 | abatement module ports (§2.1 mechanisms 1–5) + NOTICES.md | `abatement` | `tests/ash/abatement/write-refusal.test.ts`, `quality-monitor.test.ts`, `checkpoint-rewind.test.ts`, `thinking-budget-routing.test.ts` (C-02) |
+| W3 | `claudeCodeAdapter.ts` + autonomous-loop MVP (`scripts/autonomous-loop.ts`): @spec fact → executorPort dispatch → scoped gates → facts:promote. D1–D6 is the reward signal this consumes. validateStage majority vote asserts ≥2/3 votes from distinct provider endpoints, else human gate (C-03) | `executor` | `tests/ash/executor/claude-code-adapter.test.ts`, `tests/scripts/autonomous-loop.test.ts`, `tests/ash/abatement/vote-diversity.test.ts` |
 | W4 | fingerprint verifier (§2.2) + destruction protocol wiring (§2.1) | `fingerprint`, `abatement` | `tests/ash/abatement/destruction-protocol.test.ts`, `tests/ash/fingerprint/probe-library.test.ts` |
 | W5 | aggregator node (conditional: G3 + W4 live) | `gateway-node` | `tests/ash/inference/aggregator-lane-scope.test.ts` (asserts free pools cannot route through it) |
 | W6 | A2A lane (server + `a2aAdapter`) + LiteLLM config consolidation (infra/ canonical vs stack/) | `a2a`, `inference` | `tests/ash/a2a/agent-card.test.ts` |
@@ -120,18 +124,18 @@ Per-wave contract: `/opsx:propose` → `facts:stage` acceptance atoms → red te
 
 One acceptance atom per wave, staged via `bun run facts:stage` (never hand-edited):
 - `prd-w1-inference-smoke` — LiteLLM boots from `.venv` with `.env`, one `free-coder` group call returns 200 through simple-shuffle.
-- `prd-w2-abatement-core` — writeRefusal, qualityMonitor, outputParser, thinkingBudget, checkpoint/rewind exist behind `src/ash-core/abatement/` with green red-first tests; NOTICES.md carries Apache-2.0 attribution.
-- `prd-w3-executor-loop` — `claudeCodeAdapter` implements `executorPort`; `scripts/autonomous-loop.ts` completes one @spec→dispatch→gate→promote cycle.
+- `prd-w2-abatement-core` — writeRefusal, qualityMonitor, outputParser, thinkingBudget, checkpoint/rewind exist behind `src/ash-core/abatement/` with green red-first tests; writeRefusal deny-list covers `.facts`/`.facts.staging`/`.facts.evidence` and `writeServerConfig` emits a matching permission-deny block; thinkingBudget strips `thinking` for non-Anthropic providers; checkpoint excludes `.facts*`; NOTICES.md carries Apache-2.0 attribution.
+- `prd-w3-executor-loop` — `claudeCodeAdapter` implements `executorPort`; `scripts/autonomous-loop.ts` completes one @spec→dispatch→gate→promote cycle; validateStage asserts ≥2/3 vote-provider diversity.
 - `prd-w4-destruction-protocol` — a poisoned-baseline fixture triggers kill+quarantine+restore+evidence-bundle; fingerprint probe library emits evidence bundles.
 - `prd-w5-aggregator-scope` — (conditional) free pools provably cannot route through the aggregator node.
-- `prd-w6-a2a-card` — agent-card + tasks endpoints respond per A2A protocol shape.
+- `prd-w6-a2a-card` — agent-card + tasks endpoints respond per current A2A protocol shape (validated against a2a-protocol.org/latest; v0.2.4 deprecated — C-01).
 
 ### Tests to Write (TDD Contract)
 
 Red-first, watched-fail, one behavior per test; guard state refreshed via scoped `bun run tdd-guard:report <path>` at every red/green transition:
 - `tests/ash/inference/litellm-smoke.test.ts` (W1)
-- `tests/ash/abatement/write-refusal.test.ts`, `quality-monitor.test.ts`, `output-parser.test.ts`, `checkpoint-rewind.test.ts` (W2)
-- `tests/ash/executor/claude-code-adapter.test.ts`, `tests/scripts/autonomous-loop.test.ts` (W3)
+- `tests/ash/abatement/write-refusal.test.ts`, `quality-monitor.test.ts`, `output-parser.test.ts`, `checkpoint-rewind.test.ts`, `thinking-budget-routing.test.ts` (W2)
+- `tests/ash/executor/claude-code-adapter.test.ts`, `tests/scripts/autonomous-loop.test.ts`, `tests/ash/abatement/vote-diversity.test.ts` (W3)
 - `tests/ash/abatement/destruction-protocol.test.ts`, `tests/ash/fingerprint/probe-library.test.ts` (W4)
 - `tests/ash/inference/aggregator-lane-scope.test.ts` (W5)
 - `tests/ash/a2a/agent-card.test.ts` (W6)
@@ -151,10 +155,10 @@ Scoped gates per wave: `bun test tests/scripts/ tests/tier5/hooks/` AND `bun tes
 
 ## Review Checklist
 
-- [ ] Operator: ratify or amend the two-lane trust model (§2) — the load-bearing decision.
-- [ ] Operator: clear G1 for W0+W1 (docs staging + first authorized build).
-- [ ] Operator: confirm destruction-protocol semantics (§2.1) — kill/quarantine/restore/evidence is the intended severity.
-- [ ] Operator: confirm W5 stays conditional on G3 + fingerprint-live (or strike it).
+- [x] Operator: ratify or amend the two-lane trust model (§2) — RATIFIED 2026-07-05 with audit amendment (crossing map added; per session-bridge pre-ratification).
+- [x] Operator: clear G1 for W0+W1 — W0 CLEARED 2026-07-05; W1 ratified with amendments (C-06 preconditions), build starts once `.env` is wired (G2 keys file confirmed present).
+- [x] Operator: confirm destruction-protocol semantics (§2.1) — RATIFIED 2026-07-05 + automatic-kill cap 3/session amendment.
+- [x] Operator: confirm W5 stays conditional on G3 + fingerprint-live — KEPT 2026-07-05; relay capability assumptions recorded as CR-01/04/05/06 (§0), class-level only.
 - [ ] Reviewer: every §8 atom traces to a ledger citation (spot-check ≥3).
 - [ ] Reviewer: §5 tests are one-behavior-per-test and red-first compatible with TDD Guard.
 
@@ -203,3 +207,6 @@ Scoped gates per wave: `bun test tests/scripts/ tests/tier5/hooks/` AND `bun tes
 3. "Port all HD code now" — sequenced into spec-gated waves (bulk import would break red-first + facts contract).
 4. "/insights doesn't exist" (prior session) — corrected: it ran 2026-07-05; findings integrated in §0, §6, §7.
 5. Perplexity tokenless dead — abstention recorded; WebSearch substituted; durable fix optional (G5).
+6. External audit ingested 2026-07-05 (signed block in WORK_STATUS.md): C-01 A2A v0.2.4 deprecated → W6 re-audit vs `/latest`; C-02 thinking-budget model-conditional routing (W2 test); C-03 vote-diversity ≥2/3 distinct providers (W3 — audit said W2, but validateStage is mechanism 6 outside W2's 1–5 scope; mechanism placement wins, discrepancy surfaced); C-04 relay logprob capability probe (W4); C-05 NOTICES re-confirmed; C-06 no port literal on disk (server manager not yet built) — port-explicit + `OPENCODE_SERVER_PASSWORD` encoded in `.env.example`.
+7. Adversarial finding CONFIRMED empirically: `.facts*` unmediated at executor level (`writeOpencodeConfig.ts` emits no `permission` block; harness applies no diffs — the executor's in-place writes are the crossing). Crossing map added to §2; three-part fix encoded in W2 staged fact.
+8. Decisions D1–D4 executed 2026-07-05 per operator pre-ratification (session bridge): D1 amend-then-ratify, D2 ratify + kill-cap 3/session, D3 W0 cleared / W1 amended, D4 W5 kept conditional with CRs.
