@@ -1,14 +1,15 @@
 #!/usr/bin/env bun
-import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { stringify as stringifyYaml } from "yaml";
+import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { computeBundleHash } from "./lib/evidenceBundle";
 import { parseStaging, serializeStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
 const FACTS = resolve(process.cwd(), ".facts");
+const EVIDENCE = resolve(process.cwd(), ".facts.evidence");
 
 function fail(message: string): never {
   console.error(`ERROR: ${message}`);
@@ -50,7 +51,7 @@ try {
   process.exit(1);
 }
 
-const promotedTags = entry.tags.map((tag) => tag === "spec" ? "implemented" : tag);
+const promotedTags = entry.tags.map((tag) => (tag === "spec" ? "implemented" : tag));
 const fileShas = testFileShas(entry.command);
 const greenEvidenceSha = sha256(greenOutput);
 const bundleHash = computeBundleHash({
@@ -63,26 +64,43 @@ const bundleHash = computeBundleHash({
   green_evidence_sha: greenEvidenceSha,
 });
 
-const promotedEntry = {
-  label: entry.label,
-  id: entry.id,
-  command: entry.command,
-  tags: promotedTags,
-  evidence: {
-    bundle_hash: bundleHash,
-    promoted_at: new Date().toISOString(),
-    promoted_by: "local-promote",
-    test_file_shas: fileShas,
-    red_evidence_sha: "local-promote",
-    green_evidence_sha: greenEvidenceSha,
-  },
+const evidenceBundle = {
+  bundle_hash: bundleHash,
+  promoted_at: new Date().toISOString(),
+  promoted_by: "local-promote",
+  test_file_shas: fileShas,
+  red_evidence_sha: "local-promote",
+  green_evidence_sha: greenEvidenceSha,
 };
 
+// Upstream-compatible 4-key entry: flow-style tags (upstream drops block-style
+// tag sequences) and folding disabled (wrapped label continuations read as
+// unknown keys) — same emission discipline as ci-promote-facts.ts.
+const doc = new Document([
+  { label: entry.label, id: entry.id, command: entry.command, tags: promotedTags },
+]);
+const tagsNode = doc.getIn([0, "tags"], true) as { flow?: boolean } | undefined;
+if (tagsNode) tagsNode.flow = true;
+const factEntry = doc.toString({ lineWidth: 0 });
+
 const factsContent = existsSync(FACTS) ? readFileSync(FACTS, "utf-8") : "";
-const newFacts = `${factsContent.trimEnd()}\n${factsContent.trimEnd() ? "\n" : ""}${stringifyYaml([promotedEntry])}`;
+const newFacts = `${factsContent.trimEnd()}\n${factsContent.trimEnd() ? "\n" : ""}${factEntry}`;
 
 parsed.entries.splice(entryIndex, 1);
 const newStaging = serializeStaging(parsed);
+
+// Sidecar merge FIRST: a crash before .facts lands means a re-promote overwrites
+// the same sidecar key — evidence is never lost and never orphaned inline.
+const existingEvidence = existsSync(EVIDENCE)
+  ? ((parseYaml(readFileSync(EVIDENCE, "utf-8")) as { evidence?: Record<string, unknown> })
+      ?.evidence ?? {})
+  : {};
+existingEvidence[entry.id] = evidenceBundle;
+const sidecarDoc = `# Layer-H evidence sidecar (D2, spec 2026-07-04). Written ONLY by the\n# sanctioned facts scripts; protected by protect-facts hooks like .facts itself.\n${stringifyYaml(
+  { "schema-version": 1, evidence: existingEvidence },
+)}`;
+writeFileSync(`${EVIDENCE}.tmp`, sidecarDoc);
+renameSync(`${EVIDENCE}.tmp`, EVIDENCE);
 
 writeFileSync(`${FACTS}.tmp`, newFacts);
 writeFileSync(`${STAGING}.tmp`, newStaging);

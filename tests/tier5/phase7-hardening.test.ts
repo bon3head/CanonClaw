@@ -531,6 +531,97 @@ describe("phase7 facts-ratification hardening (spec 2026-07-04)", () => {
     ).toBeNull();
   });
 
+  test("computeBundleHashV2 folds promoted_by into the hash (D6, closes O9)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/lib/evidenceBundle.ts"));
+    const base = {
+      label: "l",
+      id: "i",
+      command: "bun test tests/a.test.ts",
+      tags: ["implemented"],
+      test_file_shas: ["abc"],
+      red_evidence_sha: "r",
+      green_evidence_sha: "g",
+      bundle_schema: 2 as const,
+      promoted_by: "facts-bot[bot]",
+      spec_sha: "s",
+      code_sha: "c",
+    };
+    expect(mod.computeBundleHashV2(base)).not.toBe(
+      mod.computeBundleHashV2({ ...base, promoted_by: "local-promote" }),
+    );
+  });
+
+  test("evidence diff-guard flags an added evidence entry not promoted by facts-bot[bot] (D6 merge-time guard)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/facts-evidence-diff-guard.ts"));
+    const head = [
+      "schema-version: 1",
+      "evidence:",
+      "  f1:",
+      "    bundle_hash: h",
+      "    promoted_by: local-promote",
+      "",
+    ].join("\n");
+    const r = mod.diffGuard(null, head);
+    expect(r.ok).toBe(false);
+    expect(r.violations).toEqual([{ id: "f1", promoted_by: "local-promote" }]);
+  });
+
+  test("evidence diff-guard ignores unchanged historical entries and passes bot-promoted additions (grandfathered migration)", async () => {
+    const mod = await import(resolve(ROOT, "scripts/facts-evidence-diff-guard.ts"));
+    const base = [
+      "schema-version: 1",
+      "evidence:",
+      "  legacy:",
+      "    bundle_hash: h1",
+      "    promoted_by: local-promote",
+      "",
+    ].join("\n");
+    const head = [
+      "schema-version: 1",
+      "evidence:",
+      "  legacy:",
+      "    bundle_hash: h1",
+      "    promoted_by: local-promote",
+      "  fresh:",
+      "    bundle_hash: h2",
+      "    promoted_by: facts-bot[bot]",
+      "",
+    ].join("\n");
+    const r = mod.diffGuard(base, head);
+    expect(r.ok).toBe(true);
+    expect(r.violations).toEqual([]);
+  });
+
+  test("evidence diff-guard CLI exits non-zero naming the violating id when a non-bot entry is added vs HEAD", () => {
+    const dir = mkdtempSync(join(tmpdir(), "facts-diff-guard-"));
+    const base = [
+      "schema-version: 1",
+      "evidence:",
+      "  legacy:",
+      "    bundle_hash: h1",
+      "    promoted_by: local-promote",
+      "",
+    ].join("\n");
+    writeFileSync(join(dir, ".facts.evidence"), base);
+    spawnSync("git", ["init", "-q"], { cwd: dir });
+    spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "add", ".facts.evidence"], {
+      cwd: dir,
+    });
+    spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "base"], {
+      cwd: dir,
+    });
+    writeFileSync(
+      join(dir, ".facts.evidence"),
+      `${base}  rogue:\n    bundle_hash: h2\n    promoted_by: local-promote\n`,
+    );
+    const r = spawnSync("bun", [resolve(ROOT, "scripts/facts-evidence-diff-guard.ts")], {
+      cwd: dir,
+      encoding: "utf-8",
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("rogue");
+  });
+
   test("upstream facts binary parses the canonical ledger (broken since 2026-06-19; scoped list, no execution)", () => {
     const r = spawnSync(
       resolve(ROOT, "node_modules/.bin/facts"),

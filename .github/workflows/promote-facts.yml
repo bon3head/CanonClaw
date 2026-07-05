@@ -12,6 +12,7 @@ on:
     paths:
       - .facts.staging
       - .facts
+      - .facts.evidence
 
 # Serialize promotions — no parallel races rewriting the ledger.
 concurrency:
@@ -55,12 +56,17 @@ jobs:
         id: promote
         run: bun run scripts/ci-promote-facts.ts
 
+      # D6 merge-time identity gate: any evidence entry added/changed in this run
+      # that is not promoted_by facts-bot[bot] fails the job BEFORE the commit.
+      - name: Evidence identity diff-guard
+        run: bun run scripts/facts-evidence-diff-guard.ts
+
       - name: Commit promotions
         if: steps.promote.outputs.promoted != '0' || steps.promote.outputs.failed != '0'
         run: |
           git config user.name "facts-bot[bot]"
           git config user.email "facts-bot[bot]@users.noreply.github.com"
-          git add .facts .facts.staging
+          git add .facts .facts.staging .facts.evidence
           if git diff --cached --quiet; then
             echo "No ledger changes to commit."
             exit 0

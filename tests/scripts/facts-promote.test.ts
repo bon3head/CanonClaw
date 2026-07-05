@@ -1,8 +1,8 @@
-import { test, expect, describe, beforeEach, afterEach } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { writeFileSync, readFileSync, mkdtempSync, rmSync, mkdirSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const SCRIPT = resolve(process.cwd(), "scripts/facts-promote.ts");
 
@@ -15,19 +15,31 @@ function setup(tmp: string, stagingEntries: string) {
   writeFileSync(join(tmp, ".facts"), "");
   mkdirSync(join(tmp, "tests"), { recursive: true });
   mkdirSync(join(tmp, "scripts"), { recursive: true });
-  writeFileSync(join(tmp, "tests/pass.test.ts"), `import { test, expect } from "bun:test";
+  writeFileSync(
+    join(tmp, "tests/pass.test.ts"),
+    `import { test, expect } from "bun:test";
 test("passes", () => expect(1).toBe(1));
-`);
-  writeFileSync(join(tmp, "tests/fail.test.ts"), `import { test, expect } from "bun:test";
+`,
+  );
+  writeFileSync(
+    join(tmp, "tests/fail.test.ts"),
+    `import { test, expect } from "bun:test";
 test("fails", () => expect(1).toBe(2));
-`);
-  writeFileSync(join(tmp, "scripts/facts-sync-stub.ts"), `import { writeFileSync } from "node:fs";
+`,
+  );
+  writeFileSync(
+    join(tmp, "scripts/facts-sync-stub.ts"),
+    `import { writeFileSync } from "node:fs";
 writeFileSync("sync-ran", "yes");
-`);
-  writeFileSync(join(tmp, "package.json"), JSON.stringify({
-    type: "module",
-    scripts: { "facts:sync": "bun scripts/facts-sync-stub.ts" },
-  }));
+`,
+  );
+  writeFileSync(
+    join(tmp, "package.json"),
+    JSON.stringify({
+      type: "module",
+      scripts: { "facts:sync": "bun scripts/facts-sync-stub.ts" },
+    }),
+  );
 }
 
 describe("facts-promote CLI", () => {
@@ -40,7 +52,9 @@ describe("facts-promote CLI", () => {
   afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
   test("promotes a passing staged fact with evidence and runs facts:sync", () => {
-    setup(tmp, `- label: "Pass"
+    setup(
+      tmp,
+      `- label: "Pass"
   id: pass-1
   command: "bun test tests/pass.test.ts"
   tags: [spec, example]
@@ -48,22 +62,27 @@ describe("facts-promote CLI", () => {
   staged_at: "2026-05-25T14:00:00Z"
   chronology:
     staged_in_commit: pending
-`);
+`,
+    );
 
     const result = runPromote("pass-1", tmp);
 
     expect(result.status).toBe(0);
     const facts = readFileSync(join(tmp, ".facts"), "utf-8");
     expect(facts).toContain("id: pass-1");
-    expect(facts).toContain("tags:");
-    expect(facts).toContain("implemented");
-    expect(facts).toContain("evidence:");
-    expect(facts).toContain("bundle_hash:");
-    expect(facts).toContain("green_evidence_sha:");
+    expect(facts).toMatch(/tags: \[\s*implemented/);
+    // Evidence lives in the sidecar, never inline (D2 writers; upstream-clean 4-key entries).
+    expect(facts).not.toContain("evidence:");
+    const sidecar = readFileSync(join(tmp, ".facts.evidence"), "utf-8");
+    expect(sidecar).toContain("pass-1:");
+    expect(sidecar).toContain("local-promote");
+    expect(sidecar).toContain("bundle_hash:");
+    expect(sidecar).toContain("green_evidence_sha:");
     const staging = readFileSync(join(tmp, ".facts.staging"), "utf-8");
     expect(staging).not.toContain("pass-1");
     expect(existsSync(join(tmp, ".facts.tmp"))).toBe(false);
     expect(existsSync(join(tmp, ".facts.staging.tmp"))).toBe(false);
+    expect(existsSync(join(tmp, ".facts.evidence.tmp"))).toBe(false);
     expect(readFileSync(join(tmp, "sync-ran"), "utf-8")).toBe("yes");
   });
 

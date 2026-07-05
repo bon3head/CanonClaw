@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { stringify as stringifyYaml } from "yaml";
+import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { computeBundleHash } from "./lib/evidenceBundle";
 import { parseFactCommand, type TemplateInvocation } from "./lib/factCommandTemplates";
 import {
@@ -187,19 +187,44 @@ function realDeps(cwd: string): PromoteDeps {
   };
 }
 
+// Upstream-compatible 4-key entry: flow-style tags (upstream drops block-style
+// tag sequences) and folding disabled (wrapped label continuations read as
+// unknown keys) — same emission discipline as facts-migrate-evidence.ts.
+function stringifyFactEntry(p: PromotedFact): string {
+  const doc = new Document([{ label: p.label, id: p.id, command: p.command, tags: p.tags }]);
+  const tagsNode = doc.getIn([0, "tags"], true) as { flow?: boolean } | undefined;
+  if (tagsNode) tagsNode.flow = true;
+  return doc.toString({ lineWidth: 0 });
+}
+
 if (import.meta.main) {
   const cwd = process.cwd();
   const STAGING = resolve(cwd, ".facts.staging");
   const FACTS = resolve(cwd, ".facts");
+  const EVIDENCE = resolve(cwd, ".facts.evidence");
 
   const parsed = parseStaging(readFileSync(STAGING, "utf-8"));
   const { promoted, failed, needsReview, remainingStaging } = promoteAll(parsed, realDeps(cwd));
 
-  // Atomic append to .facts (temp-file + rename).
   if (promoted.length > 0) {
+    // Sidecar merge FIRST: a crash before .facts lands means the re-run re-promotes
+    // (id not yet canonical) and overwrites the same sidecar key — evidence is never lost.
+    const existing = existsSync(EVIDENCE)
+      ? ((parseYaml(readFileSync(EVIDENCE, "utf-8")) as { evidence?: Record<string, unknown> })
+          ?.evidence ?? {})
+      : {};
+    for (const p of promoted) existing[p.id] = p.evidence;
+    const sidecarDoc = `# Layer-H evidence sidecar (D2, spec 2026-07-04). Written ONLY by the\n# sanctioned facts scripts; protected by protect-facts hooks like .facts itself.\n${stringifyYaml(
+      { "schema-version": 1, evidence: existing },
+    )}`;
+    writeFileSync(`${EVIDENCE}.tmp`, sidecarDoc);
+    renameSync(`${EVIDENCE}.tmp`, EVIDENCE);
+
+    // Atomic append of upstream-clean 4-key entries to .facts (temp-file + rename).
     const factsContent = existsSync(FACTS) ? readFileSync(FACTS, "utf-8") : "";
     const head = factsContent.trimEnd();
-    const newFacts = `${head}${head ? "\n\n" : ""}${stringifyYaml(promoted)}`;
+    const entries = promoted.map(stringifyFactEntry).join("");
+    const newFacts = `${head}${head ? "\n\n" : ""}${entries}`;
     writeFileSync(`${FACTS}.tmp`, newFacts);
     renameSync(`${FACTS}.tmp`, FACTS);
   }

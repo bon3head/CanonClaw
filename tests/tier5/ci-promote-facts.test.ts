@@ -173,12 +173,17 @@ describe("ci-promote-facts CLI (integration)", () => {
       const facts = readFileSync(join(tmp, ".facts"), "utf-8");
       expect(facts).toContain("id: bot-ok");
       expect(facts).toContain("implemented");
-      expect(facts).toContain("facts-bot[bot]");
-      expect(facts).toContain("bundle_hash:");
+      // Evidence lives in the sidecar, never inline (D2 writers; upstream-clean 4-key entries).
+      expect(facts).not.toContain("evidence:");
+      const sidecar = readFileSync(join(tmp, ".facts.evidence"), "utf-8");
+      expect(sidecar).toContain("bot-ok:");
+      expect(sidecar).toContain("facts-bot[bot]");
+      expect(sidecar).toContain("bundle_hash:");
       const staging = readFileSync(join(tmp, ".facts.staging"), "utf-8");
       expect(staging).not.toContain("bot-ok");
       expect(existsSync(join(tmp, ".facts.tmp"))).toBe(false);
       expect(existsSync(join(tmp, ".facts.staging.tmp"))).toBe(false);
+      expect(existsSync(join(tmp, ".facts.evidence.tmp"))).toBe(false);
       expect(readFileSync(ghOut, "utf-8")).toContain("promoted=1");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
