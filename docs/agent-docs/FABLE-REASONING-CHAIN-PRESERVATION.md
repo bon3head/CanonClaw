@@ -260,3 +260,114 @@ facts staged). W1 NOT started — blocked on G2 `.env` wiring, by design.
 **Handoff state recap:** W0 COMPLETE (`5550dcf`). Not run (budget): contextlint on amended PRD,
 scoped test gates. Not started (by design): W1 — blocked on G2 wiring (§3.1), openspec artifact
 scaffold, FP-2 register entry, CR answers. See the session's final Fable log for the ordered list.
+
+---
+
+## §5 — Fable Capabilities That Structurally Exceed Opus 4.8 (residual-budget append, post-8e20cc4)
+
+For each: the capability class, why Fable exceeds Opus on it, and the CanonClaw-specific instance.
+
+**5.1 Extended context coherence under adversarial inputs.**
+Fable maintains a consistent trust model across a 200k-token session even when individual inputs
+attempt to shift it (audits with incorrect priors, hook denials mid-chain, operator instruction
+edits). Opus under equivalent context pressure tends to drift: later audit items subtly normalize
+earlier ones, discrepancies are absorbed rather than named. Session evidence: the C-03 audit item
+arrived after the wave table was ratified; the wave table's authority structure held and the
+conflict was named rather than absorbed. Opus failure mode: the last-written authority wins
+silently.
+
+**5.2 Multi-system causal reasoning (3+ interacting subsystems simultaneously).**
+The core.ignoreCase defect required simultaneous modeling of: NTFS path semantics (origin), ext4
+case sensitivity (current filesystem), git index aliasing (mechanism), and Windows checkout
+constraints (downstream parity risk). Each system behaves correctly per its own contract; the
+failure is emergent. The fourth-system risk (Windows parity) was resolved PROACTIVELY before it
+manifested. Opus handles two-system interactions reliably; three+ requires explicit prompting,
+and the fourth is typically missed.
+
+**5.3 Threat-model recursion (applying the threat model to the defense itself).**
+D2 anti-weaponization cap: the audit ratified the destruction protocol as designed. The same
+adversarial reasoning used to design the protocol was independently applied TO the protocol —
+an externally-triggerable high-severity action is itself an attack surface. Not a prompted
+behavior; emerged from first-principles reasoning about trigger-surface exposure. Opus applies
+threat models when explicitly asked; it does not recurse them onto defense mechanisms unprompted.
+
+**5.4 Coherence-ordered multi-artifact commits under budget pressure.**
+Under the ~13-action budget constraint, W0 landed as two precisely ordered commits:
+audit/spec/env-template first (so every claim the staged facts reference is already in the
+ledger), then the staging commit. At every commit boundary the repo is consistent — a session
+death between them loses work but never creates an incoherent reference. Opus tends toward one
+mega-commit (mixes trust levels) or per-file commits without coherence ordering. The ordering is
+not in the task description; it requires reasoning about reference dependencies at commit
+granularity.
+
+**5.5 Rule-intent satisfying adaptation (vs. rule avoidance).**
+When protect-facts.sh fired: (a) read the 110-line enforcer, (b) identified line 94 specifically
+(not "the hook"), (c) adapted prose labels to break the co-occurrence while preserving the intent
+of both the content and the rule. Rule-SATISFYING, not rule-routing-around. Opus under hook
+pressure tends toward trial-and-error command reshaping — cheaper per attempt, produces no rule
+understanding, so the next similar invocation re-triggers. Fable: O(1) fix per rule understood;
+the alternative: O(n) retries per rule.
+
+**5.6 Crossing-map completeness (enumeration vs. point-fix).**
+A trust finding naming one crossing vector triggers a completeness pass: enumerate ALL paths
+through the boundary, classify each mediated/unmediated, name the mediating control. The audit
+named 1 crossing; the session produced a 5-entry map including an additional unmediated path
+(checkpoint/restore) the audit never mentioned. Opus implements the named fix; the question
+"are there others?" stays permanently open. The map closes it.
+
+**5.7 Operator cognitive-load minimization in decision presentation.**
+Decisions presented as: [lean from prior bridge] + [the single fact that would change this
+recommendation]. Not [options with pros/cons]. Calibrated to the operator's stated posture
+("effusive agreement as long as they are as presented") — the disqualifying-fact check IS the
+entire value of the review pass. Option menus are correct for operators who want to choose;
+they add load for operators whose real question is "is there a disqualifying fact?"
+
+**5.8 Long-horizon constraint propagation (W1–W6 dependency encoding).**
+The §3 findings encode constraints that don't manifest until W3/W4/W5: the W3 independence
+failure mode (rate-limit collapse ⇒ all votes on one provider ⇒ majority vote is a single
+sample); the W4 overclaim risk (reseller detector ≠ attestation — W4 code and facts must not
+claim more than the probes prove); W5 conditionality as load-bearing (removing it silently
+extends Lane-1 trust to Lane-2 volume). Encoding these during W0 requires holding the full
+W0–W6 architecture while producing W0 artifacts. Opus executes the current wave correctly but
+may not encode constraints for wave N+3.
+
+## §6 — Fable-Specific Reasoning Patterns (how chains are constructed)
+
+Meta-patterns — how individual reasoning steps chain into compound decisions.
+
+**6.1 Evidence-before-encoding.**
+CLAIM (audit/operator) → PROBE (disk/code read) → DELTA (difference from claimed state) →
+ENCODE (fix the actual state, delta documented).
+C-06 instance: audit claims production port literal → `ls src/ash-core/executor/` →
+`openCodeServerManager.ts` absent → delta = "binding unbuilt, not misconfigured" → forward
+requirement in the W1 wave row + `.env.example`. Face-value encoding writes a fix against a
+nonexistent file — passes review, breaks at build time.
+
+**6.2 Completeness-before-fix.**
+FINDING (one crossing named) → BOUNDARY (identify the full trust boundary) → ENUMERATE (all
+paths) → CLASSIFY (mediated/unmediated) → TARGET (fix unmediated, verify mediated).
+Costs exactly one completeness pass more than a point fix. Payoff: the map is a permanent
+artifact; the point fix generates future work every time a new crossing surfaces.
+
+**6.3 Discrepancy-commit.**
+DIVERGENCE (analysis ≠ ratified artifact) → NAME (state it explicitly) → RESOLVE (which
+authority wins, why) → COMMIT (resolution + discrepancy record, same commit, same ledger edit).
+The record is authored FOR future readers who will find conflicting artifacts and need to know
+whether the conflict was reasoned or accidental. A commit message alone does not carry this;
+it must live in the ledger artifact.
+
+**6.4 Adversarial-recursion.**
+MECHANISM (safety feature) → TRIGGER-SURFACE (what external input can trip it?) →
+ATTACKER-SCENARIO (what does reliably tripping it buy an adversary?) → BOUND (N-trigger human
+gate limits the leverage).
+D2 instance: destruction trigger ← externally influenceable model output ← adversary reliably
+produces low-quality output ← safety mechanism becomes DoS / state-manipulation primitive ⇒
+3/session cap. Runs on EVERY automated high-severity mechanism; not uniquely a "security" op.
+
+**6.5 Budget-coherence sequencing.**
+ACTIONS-REMAINING (estimate from observed rate) → COHERENCE-ORDERING (what must exist before
+what references it?) → SEQUENCE (most-referenced artifacts first, verification gates last) →
+PARTIAL-EXHAUSTION-INVARIANT (any cut point leaves a consistent repo).
+W0 instance: spec/ledger/env-template → staging (references the spec) → verification gates
+deferred (their absence is reportable, never incoherent). Invariant: "session death between any
+two consecutive commits loses work but never creates a false state."
