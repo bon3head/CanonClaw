@@ -46,3 +46,88 @@
   staged_at: 2026-07-04T06:36:12.054Z
   chronology:
     staged_in_commit: pending
+- label: LiteLLM boots from .venv with env keys; one free-coder group call returns
+    200 through simple-shuffle
+  id: prd-w1-inference-smoke
+  command: bun test tests/ash/inference/litellm-smoke.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - inference
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.007Z
+  chronology:
+    staged_in_commit: pending
+- label: Abatement mechanisms 1-5 behind src/ash-core/abatement/ green red-first;
+    writeRefusal deny-list covers the protected ledger plus staging and evidence
+    sidecar paths; writeServerConfig emits matching permission-deny block;
+    thinkingBudget strips thinking for non-Anthropic providers; checkpoint
+    excludes protected ledger paths; NOTICES.md carries Apache-2.0 attribution
+  id: prd-w2-abatement-core
+  command: bun test tests/ash/abatement/write-refusal.test.ts
+    tests/ash/abatement/quality-monitor.test.ts
+    tests/ash/abatement/output-parser.test.ts
+    tests/ash/abatement/checkpoint-rewind.test.ts
+    tests/ash/abatement/thinking-budget-routing.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - abatement
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.074Z
+  chronology:
+    staged_in_commit: pending
+- label: claudeCodeAdapter implements executorPort; autonomous-loop completes one
+    spec-dispatch-gate-promote cycle; validateStage asserts 2-of-3 vote-provider
+    diversity
+  id: prd-w3-executor-loop
+  command: bun test tests/ash/executor/claude-code-adapter.test.ts
+    tests/scripts/autonomous-loop.test.ts
+    tests/ash/abatement/vote-diversity.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - executor
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.139Z
+  chronology:
+    staged_in_commit: pending
+- label: Poisoned-baseline fixture triggers kill quarantine restore
+    evidence-bundle with auto-kill cap 3 per session; fingerprint probe library
+    emits evidence bundles; relay logprob capability probe gates logprob mode
+  id: prd-w4-destruction-protocol
+  command: bun test tests/ash/abatement/destruction-protocol.test.ts
+    tests/ash/fingerprint/probe-library.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - fingerprint
+    - abatement
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.207Z
+  chronology:
+    staged_in_commit: pending
+- label: "Free pools provably cannot route through the aggregator node
+    (conditional wave: G3 plus W4 live)"
+  id: prd-w5-aggregator-scope
+  command: bun test tests/ash/inference/aggregator-lane-scope.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - gateway-node
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.286Z
+  chronology:
+    staged_in_commit: pending
+- label: Agent-card and tasks endpoints respond per current A2A protocol shape
+    from a2a-protocol.org latest (v0.2.4 deprecated per C-01)
+  id: prd-w6-a2a-card
+  command: bun test tests/ash/a2a/agent-card.test.ts
+  tags:
+    - spec
+    - prd-2026-07-05
+    - a2a
+  spec: docs/superpowers/specs/2026-07-05-canonclaw-freeapi-harness-prd.md
+  staged_at: 2026-07-05T21:55:34.367Z
+  chronology:
+    staged_in_commit: pending
