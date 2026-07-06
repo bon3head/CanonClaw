@@ -157,34 +157,6 @@
   staged_at: 2026-07-06T20:34:22.894Z
   chronology:
     staged_in_commit: pending
-- label: Production litellm-config carries per-kind retry_policy and
-    allowed_fails_policy
-  id: rotation-guard-native-policies
-  command: grep -q allowed_fails_policy infra/litellm/litellm-config.yaml && grep
-    -q retry_policy infra/litellm/litellm-config.yaml
-  tags:
-    - spec
-    - rotation-guard
-    - litellm
-    - config
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T20:34:22.970Z
-  chronology:
-    staged_in_commit: pending
-- label: rotation-policy.yaml (markers+ladders) and rotation_guard.py adapter
-    exist in infra/litellm
-  id: rotation-guard-policy-and-adapter
-  command: test -f infra/litellm/rotation_guard.py && grep -q free-models-per-day
-    infra/litellm/rotation-policy.yaml
-  tags:
-    - spec
-    - rotation-guard
-    - litellm
-    - adapter
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T20:34:23.046Z
-  chronology:
-    staged_in_commit: pending
 - label: Rotation-guard behavior contract T1-T8 green
     (daily/burst/server/thaw/fail-open/streaming/containment)
   id: rotation-guard-behavior-contract
@@ -198,15 +170,51 @@
   staged_at: 2026-07-06T20:34:23.124Z
   chronology:
     staged_in_commit: pending
-- label: rotation_guard callbacks wired into production litellm-config
-  id: rotation-guard-production-wired
-  command: grep -q 'rotation_guard.guard_instance' infra/litellm/litellm-config.yaml
+- label: Production litellm-config carries per-kind retry_policy and
+    allowed_fails_policy (parsed values, not text match)
+  id: rotation-guard-native-policies
+  command: PYTHONPATH= .venv/bin/python3 -c "import yaml;
+    rs=yaml.safe_load(open('infra/litellm/litellm-config.yaml'))['router_settings'];
+    assert rs['allowed_fails_policy']['RateLimitErrorAllowedFails']==2; assert
+    rs['retry_policy']['RateLimitErrorRetries']==2"
   tags:
     - spec
     - rotation-guard
     - litellm
     - config
   spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T20:34:23.200Z
+  staged_at: 2026-07-06T23:33:18.450Z
+  chronology:
+    staged_in_commit: pending
+- label: rotation-policy.yaml (markers+ladders) and non-empty RotationGuard
+    adapter exist in infra/litellm
+  id: rotation-guard-policy-and-adapter
+  command: test -s infra/litellm/rotation_guard.py && grep -q 'class
+    RotationGuard' infra/litellm/rotation_guard.py && grep -q 'guard_instance'
+    infra/litellm/rotation_guard.py && grep -qE 'daily:|minute:|server:'
+    infra/litellm/rotation-policy.yaml && grep -q free-models-per-day
+    infra/litellm/rotation-policy.yaml
+  tags:
+    - spec
+    - rotation-guard
+    - litellm
+    - adapter
+  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
+  staged_at: 2026-07-06T23:33:18.533Z
+  chronology:
+    staged_in_commit: pending
+- label: rotation_guard callbacks wired as the litellm_settings callbacks key
+    (anchored, comment-tolerant)
+  id: rotation-guard-production-wired
+  command: grep -qE
+    '^[[:space:]]*callbacks:[[:space:]]*rotation_guard\.guard_instance[[:space:]]*(#.*)?$'
+    infra/litellm/litellm-config.yaml
+  tags:
+    - spec
+    - rotation-guard
+    - litellm
+    - config
+  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
+  staged_at: 2026-07-06T23:33:18.618Z
   chronology:
     staged_in_commit: pending

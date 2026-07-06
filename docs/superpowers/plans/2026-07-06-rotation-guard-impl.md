@@ -294,7 +294,7 @@ git commit -m "test(rotation): scripted OpenAI-compatible mock upstream for rota
 // tests/tier5/rotation/rotation-guard.e2e.test.ts
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { startMockUpstream, type MockUpstream } from "./mock-upstream";
-import { startProxy, chat, type ProxyHandle } from "./proxy-harness";
+import { startProxy, chat, readLog, type ProxyHandle } from "./proxy-harness";
 
 let mock: MockUpstream;
 let proxy: ProxyHandle;
@@ -900,6 +900,18 @@ describe("guard behavior (shared guarded proxy)", () => {
     expect((await chat(gp.url, "solo-b")).status).toBe(200);
   }
 
+  // audit F4: hooks run on litellm's decoupled GLOBAL_LOGGING_WORKER queue (utils.py:1197)
+  // — guard state mutation is NOT ordering-guaranteed vs the next call. Gate every
+  // state-then-assert sequence on the log line; never trust a fixed sleep for ordering.
+  async function waitForLog(needle: string, timeoutMs = 4_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if ((await readLog(gp)).includes(needle)) return;
+      if (Date.now() > deadline) throw new Error(`log line not seen in ${timeoutMs}ms: ${needle}`);
+      await Bun.sleep(200);
+    }
+  }
+
   test("T1: daily marker blocks deployment for floor window", async () => {
     await mock.reset();
     await mock.script("mock-a", [
@@ -909,6 +921,7 @@ describe("guard behavior (shared guarded proxy)", () => {
 
     const strike = await chat(gp.url, "solo-a"); // deterministic strike on mock-a
     expect(strike.status).toBeGreaterThanOrEqual(400);
+    await waitForLog("action=block kind=daily deployment=mock-a-id"); // F4 gate: state committed
 
     const hitsAfterStrike = (await mock.hits())["mock-a"] ?? 0;
     for (let i = 0; i < 4; i++) {
@@ -916,8 +929,6 @@ describe("guard behavior (shared guarded proxy)", () => {
       expect(r.status).toBe(200);
     }
     expect((await mock.hits())["mock-a"] ?? 0).toBe(hitsAfterStrike); // frozen
-    const log = await readLog(gp);
-    expect(log).toContain("action=block kind=daily deployment=mock-a-id");
     await thawAll();
   }, 30_000);
 
@@ -928,9 +939,8 @@ describe("guard behavior (shared guarded proxy)", () => {
     ]);
     await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
     await chat(gp.url, "solo-a");
-    const log = await readLog(gp);
-    expect(log).toContain("rotation-guard unclassified-429");
-    expect(log).toContain("action=block kind=minute deployment=mock-a-id");
+    await waitForLog("rotation-guard unclassified-429");
+    await waitForLog("action=block kind=minute deployment=mock-a-id");
     await thawAll();
   }, 30_000);
 });
@@ -963,25 +973,29 @@ git commit -m "test(rotation-guard): T1 daily blocking + T6 unclassified-429 obs
 - [ ] **Step 1: Write the failing tests**
 
 ```typescript
-  test("T2: burst 429 excluded then recovers after Retry-After window", async () => {
+  test("T2: burst 429 excluded for the provider's Retry-After window", async () => {
     await mock.reset();
     await mock.script("mock-a", [
-      { status: 429, body: { error: { message: "Too many requests, retry shortly", code: 429 } }, headers: { "Retry-After": "1" } },
+      // audit F2: Retry-After (3) deliberately != minute base_s (1) — a guard that fails
+      // to read exception.response.headers would unblock after 1s and FAIL the 1.5s
+      // frozen check below. Never let these two values coincide again.
+      { status: 429, body: { error: { message: "Too many requests, retry shortly", code: 429 } }, headers: { "Retry-After": "3" } },
       { status: 200, body: null, sticky: true },
     ]);
     await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
 
-    await chat(gp.url, "solo-a"); // strike 1: minute kind, deadline = Retry-After 1s
+    await chat(gp.url, "solo-a"); // strike 1: minute kind, deadline = Retry-After 3s
+    await waitForLog("action=block kind=minute deployment=mock-a-id strikes=1"); // F4/F6 gate
     const frozen = (await mock.hits())["mock-a"] ?? 0;
-    const r1 = await chat(gp.url, "duo"); // within window: mock-b only
-    expect(r1.status).toBe(200);
-    expect((await mock.hits())["mock-a"] ?? 0).toBe(frozen);
 
-    await Bun.sleep(1_300); // Retry-After elapsed
+    await Bun.sleep(1_500); // past base_s (1s) but inside Retry-After (3s)
+    const r1 = await chat(gp.url, "duo"); // must still route to mock-b only
+    expect(r1.status).toBe(200);
+    expect((await mock.hits())["mock-a"] ?? 0).toBe(frozen); // proves 3-tier Retry-After honored
+
+    await Bun.sleep(2_000); // Retry-After elapsed (~3.5s total)
     const r2 = await chat(gp.url, "solo-a"); // mock-a serves again (phase 2 success)
     expect(r2.status).toBe(200);
-    const log = await readLog(gp);
-    expect(log).toContain("action=block kind=minute deployment=mock-a-id strikes=1");
     await thawAll();
   }, 30_000);
 
@@ -1000,9 +1014,8 @@ git commit -m "test(rotation-guard): T1 daily blocking + T6 unclassified-429 obs
     await Bun.sleep(1_200);
     const r = await chat(gp.url, "solo-a"); // success phase
     expect(r.status).toBe(200);
-    const log = await readLog(gp);
-    expect(log).toContain("action=block kind=server deployment=mock-a-id strikes=1");
-    expect(log).toContain("action=block kind=server deployment=mock-a-id strikes=2");
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=1");
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=2");
     await thawAll();
   }, 30_000);
 ```
@@ -1042,15 +1055,22 @@ git commit -m "test(rotation-guard): T2 burst window + T3 server escalation gree
       { status: 429, body: { error: { message: "Too many requests, retry shortly", code: 429 } }, headers: { "Retry-After": "1" }, sticky: true },
     ]);
     await chat(gp.url, "solo-a");            // strike 1
+    await waitForLog("action=block kind=minute deployment=mock-a-id strikes=1"); // F4 gate
     await Bun.sleep(1_300);
     const ok = await chat(gp.url, "solo-a"); // success => thaw
     expect(ok.status).toBe(200);
+    await waitForLog("action=thaw deployment=mock-a-id"); // F4 gate
     await chat(gp.url, "solo-a");            // new failure after thaw
-    const log = await readLog(gp);
-    expect(log).toContain("action=thaw deployment=mock-a-id");
-    const blocks = log.match(/action=block kind=minute deployment=mock-a-id strikes=(\d)/g) ?? [];
-    const last = blocks[blocks.length - 1];
-    expect(last).toContain("strikes=1"); // NOT strikes=2: counter reset by success
+    // second block line has IDENTICAL text to the first — poll on COUNT, not substring
+    let blocks: string[] = [];
+    const deadline = Date.now() + 4_000;
+    while (Date.now() < deadline) {
+      blocks = (await readLog(gp)).match(/action=block kind=minute deployment=mock-a-id strikes=(\d)/g) ?? [];
+      if (blocks.length >= 2) break;
+      await Bun.sleep(200);
+    }
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    expect(blocks[blocks.length - 1]).toContain("strikes=1"); // NOT strikes=2: counter reset by success
     await thawAll();
   }, 30_000);
 
@@ -1061,13 +1081,14 @@ git commit -m "test(rotation-guard): T2 burst window + T3 server escalation gree
     await mock.script("mock-b", [daily]);
     await chat(gp.url, "solo-a"); // block mock-a (daily)
     await chat(gp.url, "solo-b"); // block mock-b (daily)
+    await waitForLog("action=block kind=daily deployment=mock-a-id"); // F4 gates: both
+    await waitForLog("action=block kind=daily deployment=mock-b-id"); // states committed
     const before = ((await mock.hits())["mock-a"] ?? 0) + ((await mock.hits())["mock-b"] ?? 0);
     const r = await chat(gp.url, "duo"); // both blocked => fail-open => upstream reached
     expect(r.status).toBeGreaterThanOrEqual(400); // provider 429 bubbles, NOT an empty-pool error
     const after = ((await mock.hits())["mock-a"] ?? 0) + ((await mock.hits())["mock-b"] ?? 0);
     expect(after).toBeGreaterThan(before); // upstream WAS reached
-    const log = await readLog(gp);
-    expect(log).toContain("action=fail-open model=duo");
+    await waitForLog("action=fail-open model=duo");
     await thawAll();
   }, 30_000);
 
