@@ -2,7 +2,7 @@ export type Phase = {
   status: number;
   body: object | null;
   headers?: Record<string, string>;
-  sticky?: boolean;
+  sticky?: boolean; // documentation-only at call sites: runtime stickiness is derived from queue length, this flag is never read
 };
 
 export type MockUpstream = {
@@ -70,6 +70,7 @@ export async function startMockUpstream(): Promise<MockUpstream> {
             { status: 404 },
           );
         }
+        // last remaining phase repeats forever regardless of .sticky — the flag only documents intent
         const phase = queue.length === 1 ? queue[0] : (queue.shift() as Phase);
         const payload = phase.body ?? successCompletion(model);
         return Response.json(payload, { status: phase.status, headers: phase.headers ?? {} });
