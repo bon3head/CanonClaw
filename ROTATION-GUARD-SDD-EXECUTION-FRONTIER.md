@@ -1,5 +1,42 @@
 # ROTATION-GUARD SDD EXECUTION FRONTIER (2026-07-06, session e02514ae, 91% freeze)
 
+## ⚡ ADDENDUM (2nd freeze, same session, 90%) — AUDIT DONE, EDITS PARTIALLY APPLIED
+
+Audit happened AFTER the freeze below: Fable subagent audit (3 investigators + verifier)
+returned **SHIP-WITH-EDITS** — report `docs/agent-docs/2026-07-06-FABLE-AUDIT.md` (READ IT;
+§4 lists all required edits), ledger cluster AUDIT appended, fact
+`rotation-guard-preimpl-audit` PROMOTED, commit `51b17d9`.
+
+**Plan edits APPLIED (in working tree, UNCOMMITTED at freeze):**
+1. F1 ✅ `LITELLM_LOG: "INFO"` added to proxy-harness spawn env (Task 2).
+2. F3 ✅ TEST_POLICY `daily.cap_s: 20 → 5` with comment (Task 2).
+3. F2 ✅ `_retry_after_seconds` replaced with 3-tier chain + comment (Task 4).
+
+**Plan edits REMAINING (apply before Task 1 dispatch — exact specs in audit doc §4):**
+4. F2-testvalue: Task 6 T2 — mock `Retry-After: "1"` → `"3"` + restructure asserts
+   (frozen at ~1.5s proves 3-tier path; recovered after ~3.3s) so the defective and
+   correct paths no longer produce identical timing.
+5. F4: add `waitForLog(needle, timeoutMs=4000)` poll helper in Task 5 describe (uses
+   readLog(gp), 200ms poll, throw on timeout); GATE state-then-assert sequences on it:
+   T1 (after strike, before frozen hit-count check), T2 (same), T5 (after both strikes,
+   before fail-open call), and REPLACE bare log `expect(...toContain)` asserts in
+   T1/T2/T3/T4/T6 with waitForLog. Reason: hooks run on decoupled GLOBAL_LOGGING_WORKER
+   queue (utils.py:1197) — no fixed sleep fixes ordering.
+6. F6: covered by F4's T2 gate (hit-count-delta + waitForLog).
+7. F5: facts tightening — `bun run facts:unstage <id>` then re-stage with tightened
+   commands from audit doc §4 for: rotation-guard-native-policies (#3),
+   rotation-guard-policy-and-adapter (#4), rotation-guard-production-wired (#6).
+   Fact #7 already promoted; its command passes correctly on the real audit line — leave.
+8. Commit plan edits + re-staged facts (explicit list) BEFORE Task 1 dispatch.
+
+**NEW DEFERRED WORK (operator goal-message, do NOT act during rotation-guard arc):**
+`docs/canonclaw-direction/2026-07-06-ULTIMATE-ORCHESTRATION-VISION-BRAINSTORM-SEED.md`
+— little-coder evaluation + two-leg orchestration vision. Future /brainstorming session
+reads that seed FIRST. Contains a ready-to-fire little-coder mapper subagent prompt.
+
+**Resume order now:** (1) finish edits 4-8 above → (2) commit → (3) dispatch Task 1 from
+§6 below (unchanged) → SDD loop. Audit findings files live in `.superpowers/sdd/audit-*.md`.
+
 **CRITICAL RESUME FACT:** rotation-guard arc is fully specced, planned, facts-staged.
 Subagent-Driven Development execution was AT THE STARTING LINE — Task 1 implementer
 dispatch composed (verbatim in §6) but NOT yet launched when the freeze fired.

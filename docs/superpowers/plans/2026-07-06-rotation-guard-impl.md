@@ -366,7 +366,7 @@ export const TEST_POLICY = {
     ],
   },
   ladders: {
-    daily: { floor_s: 5, cap_s: 20 },
+    daily: { floor_s: 5, cap_s: 5 }, // audit F3: cap bounds the guard's hardcoded 20*2^(n-1) daily escalation base — keeps the test daily window at exactly 5s
     minute: { base_s: 1, ceiling_s: 2 },
     server: { base_s: 0.5, ceiling_s: 1 },
   },
@@ -426,6 +426,7 @@ export async function startProxy(opts: ProxyOpts): Promise<ProxyHandle> {
       env: {
         ...process.env,
         PYTHONPATH: "",
+        LITELLM_LOG: "INFO", // audit F1: verbose_proxy_logger sits at WARNING by default — without this every log-grep assert silently fails
         ROTATION_POLICY_PATH: opts.policyPath ?? writeTestPolicy(),
       },
       stdout: logFile,
@@ -721,7 +722,15 @@ class RotationGuard(CustomLogger):
 
     @staticmethod
     def _retry_after_seconds(exception: Any) -> Optional[float]:
+        # audit F2: 3-tier header chain mirroring litellm's own _get_response_headers
+        # (exception_mapping_utils.py:173-189) — RateLimitError sets .response.headers,
+        # never a top-level .headers; .litellm_response_headers is the third real tier.
         headers = getattr(exception, "headers", None)
+        if not headers:
+            response = getattr(exception, "response", None)
+            headers = getattr(response, "headers", None) if response is not None else None
+        if not headers:
+            headers = getattr(exception, "litellm_response_headers", None)
         if not headers:
             return None
         try:
