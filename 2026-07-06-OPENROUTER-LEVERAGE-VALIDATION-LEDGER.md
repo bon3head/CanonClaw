@@ -145,6 +145,22 @@ pattern first (operator has most keys there), then generalize to other providers
 - OPEN DEBT: new deployments SERVE-proof inconclusive (log grep invalid at default
   verbosity). See `ROTATION-HARDENING-EXECUTION-FRONTIER.md` §4 + traces T13.
 
+### Cluster SERVE-PROOF (frontier §4 executed, debt closed) — 2026-07-06
+
+- **OPEN DEBT CLOSED.** Direct per-deployment calls through gateway (fresh boot, PID-verified,
+  no port drift): `sambanova/Meta-Llama-3.3-70B-Instruct` HTTP 200 `SERVE OK`;
+  `mistral/mistral-small-latest` HTTP 200 `SERVE OK`;
+  `nvidia_nim/nvidia/nemotron-3-super-120b-a12b` HTTP 200 (reasoning-model preamble under
+  max_tokens=10 — genuine generation). `.model` echoed exact deployment string per call —
+  deployment-level proof, NOT group-alias echo (traces T13 caveat satisfied).
+- **Final FCC wave: 16/16 OK** (16-parallel, streaming, `Upstream provider` scan + <20-char
+  guard). Gateway log this run: 0×429, 0 fallbacks, 0 cooldowns — widened groups served the
+  wave without internal churn (pre-hardening equivalent run needed 6×429/24 cooldowns/30
+  fallbacks). 0 raw keys in log (7-prefix scan incl. new providers).
+- Teardown by PID (`ss -ltnp` → `kill -9`), ports 4000/8082 verified free.
+- Arc VERDICT: rotation-hardening 100% complete. 14 deployments registered, all 3 new
+  providers proven serving, e2e green, $10 gate condition CONFIRMED MET.
+
 ## Session-state notes
 
 - Preservation mission CANCELLED by operator 2026-07-06 (frontier doc exists untracked; docs

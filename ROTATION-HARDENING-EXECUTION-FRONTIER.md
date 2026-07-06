@@ -1,6 +1,12 @@
 # ROTATION HARDENING — EXECUTION FRONTIER (2026-07-06, session e02514ae, 90% freeze)
 
-**CRITICAL RESUME FACT:** cavecrew rotation-integration arc is 95% done. ONE verification
+**RESOLVED 2026-07-06 (post-compact resume): arc 100% COMPLETE.** §4 executed: direct
+per-deployment calls proved sambanova/mistral/NIM all SERVE (HTTP 200 + content, exact
+deployment `.model` echo); final FCC 16-wave 16/16 with 0×429/0 fallbacks/0 cooldowns;
+teardown by PID, ports clean; 0 raw keys in logs. Evidence: ledger cluster SERVE-PROOF.
+Remaining items are operator-lane only (§4 step 4). Historical freeze state below.
+
+**CRITICAL RESUME FACT (historical):** cavecrew rotation-integration arc is 95% done. ONE verification
 atom open: prove sambanova/mistral/NIM deployments actually SERVE traffic (registration
 proven; serving unproven — log greps returned 0 for ALL hosts incl. openrouter, so grep
 method is invalid at default log level, result INCONCLUSIVE not negative). Frozen next

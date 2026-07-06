@@ -180,3 +180,19 @@ identity at this log level; do not mistake alias echo for deployment proof.
 (c) 16/16 hardened wave passed but ran while (a) was unproven — if new deployments turn
 out miswired (env var typo class), waves still pass via old deployments and the widening
 is silently inert. Verification is one boot + 3 calls.
+
+## T14 — Debt T13 discharged (post-compact resume, same session id)
+
+Method chosen: direct per-deployment gateway calls over `--detailed_debug` boot — a 200 +
+content response to `model: "<exact litellm_params.model string>"` is self-certifying
+(the gateway must route to THAT deployment to answer), whereas verbose-log grepping is
+the same class of observation-channel inference that produced the T13(a) false-negative.
+Results: all 3 new deployments HTTP 200 with real generation; `.model` echoed the exact
+deployment string, killing the T13(b) alias-echo ambiguity by construction. T13(c)
+resolved: the widening is live, not inert — and the post-hardening 16/16 FCC wave ran
+with ZERO 429/fallback/cooldown events where the pre-hardening equivalent burned
+6×429/24 cooldowns/30 fallbacks internally. Depth hypothesis (T11) confirmed by the
+cleanest possible signal: same load, deeper groups, churn goes to zero. NIM's reply
+began "We need to reply exactly..." — a reasoning-model preamble clipped at
+max_tokens=10; noted so future probes don't misread visible chain-of-thought as
+instruction-following failure. Keys never touched disk; teardown by PID per standing law.
