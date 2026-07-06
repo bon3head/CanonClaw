@@ -936,3 +936,23 @@
   id: ki-gate-tree-coupling
   command: bun test tests/scripts/hostGate.test.ts
   tags: [ implemented, kame-integration ]
+
+- label: the quick free-claude-code wiring plan names the config-only LiteLLM shim and the clean litellm provider seam
+  id: fcc-quick-lite
+  command: test -f QUICK_WIRING_PLAN.md && grep -q 'LM_STUDIO_BASE_URL' QUICK_WIRING_PLAN.md && grep -q 'litellm/free-coder' QUICK_WIRING_PLAN.md && grep -q 'http://127.0.0.1:4000/v1' QUICK_WIRING_PLAN.md
+  tags: [ implemented, freeapi-harness ]
+
+- label: the rotation decision document keeps LiteLLM as the now path, A0/KAME as later-only, and CC Switch out of runtime routing
+  id: fcc-rot-decision
+  command: "test -f ROTATION_DECISION.md && grep -q 'NOW: LiteLLM' ROTATION_DECISION.md && grep -q 'LATER: A0/KAME' ROTATION_DECISION.md && grep -q 'NEVER: CC Switch' ROTATION_DECISION.md"
+  tags: [ implemented, freeapi-harness ]
+
+- label: the Fable handoff prompt constrains implementation to exact free-claude-code wiring seams and excludes KAME internals
+  id: fcc-fable-prompt
+  command: test -f FABLE_HANDOFF_PROMPT.md && grep -q 'path-specific' FABLE_HANDOFF_PROMPT.md && grep -q 'Do not edit KAME' FABLE_HANDOFF_PROMPT.md && grep -q 'docs/claw-research/free-claude-code' FABLE_HANDOFF_PROMPT.md
+  tags: [ implemented, freeapi-harness ]
+
+- label: wire free-claude-code to LiteLLM first-class provider (clean-provider path)
+  id: fcc-litellm-provider
+  command: cd docs/claw-research/free-claude-code && PYTHONPATH= uv run python -m pytest tests/providers/test_litellm.py tests/providers/test_provider_runtime.py tests/config/test_config.py tests/contracts/ tests/api/test_model_router.py -q
+  tags: [ implemented, fcc, litellm, inference ]
