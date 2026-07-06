@@ -353,7 +353,7 @@ export type ProxyHandle = {
 };
 
 // Fast ladders: identical math to production policy, shrunk constants so the
-// suite completes in seconds. daily floor 5s / cap 20s, minute base 1 ceiling 2,
+// suite completes in seconds. daily floor 5s / cap 5s (audit F3), minute base 1 ceiling 2,
 // server base 0.5 ceiling 1.
 export const TEST_POLICY = {
   version: 1,
