@@ -204,3 +204,31 @@ evidence:
       - 2844c42ce8d28dff235116b81df9303bdbb024bbb68814e363ab620323a4dcf3
     red_evidence_sha: local-promote
     green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  fcc-quick-lite:
+    bundle_hash: 417d658f29802fd190da2058951cb2eaaccc6d17f4b218b149edaf677341a55b
+    promoted_at: 2026-07-06T02:32:28.202Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  fcc-rot-decision:
+    bundle_hash: 697d89478118a5e43f5c485991f7c2d2d11def187090dfb480c4de1d40e6d3d3
+    promoted_at: 2026-07-06T02:32:32.632Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  fcc-fable-prompt:
+    bundle_hash: 09b02e86d36c36331290fc9343efb8f981208d7e04537113922470142b4437b3
+    promoted_at: 2026-07-06T02:32:37.496Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  fcc-litellm-provider:
+    bundle_hash: ea524aef0e758cc5663305ae9579270ca5d7411ce92402ba05e43b94cf6e7d2b
+    promoted_at: 2026-07-06T03:45:05.216Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: 30dc440ced596108541936ed3a44f2bb977d5d5b505e19adfd5e5150517f7a9d
