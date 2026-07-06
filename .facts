@@ -966,3 +966,8 @@
   id: rotation-guard-mock-upstream
   command: bun test tests/tier5/rotation/mock-upstream.test.ts
   tags: [ implemented, rotation-guard, tier5, tests ]
+
+- label: Proxy harness boots LiteLLM against mock upstream; baseline duo/solo plumbing green
+  id: rotation-guard-harness-baseline
+  command: bun test tests/tier5/rotation/rotation-guard.e2e.test.ts -t baseline
+  tags: [ implemented, rotation-guard, tier5, tests ]
