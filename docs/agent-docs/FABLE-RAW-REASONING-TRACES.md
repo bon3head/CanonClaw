@@ -104,3 +104,79 @@ a traffic tag the router can inspect, so the tag mechanism belongs in the W4 tes
 CR-01 (SSE passthrough) is a prerequisite for a response-stream tag surviving the relay; if
 CR-01 is NO, the tag must ride request metadata (headers) instead — a different implementation
 path. Addendum for the CR-01 answer: "does a NO answer force request-header traffic tags?"
+
+---
+
+# SESSION e02514ae APPEND — 2026-07-06 (rotation arcs, 90% freeze)
+
+## T9 — Why "account, not key" became the arc's load-bearing conclusion
+
+The whole OpenRouter leverage question collapsed to one fact: `is_free_tier` is a USER
+property in the official limits schema, and the FAQ phrase "50 free model API requests per
+day total" scopes the quota to the account. Once that held, every downstream decision
+followed mechanically: key-collection within an account is worthless for throughput; the
+operator's "every unique key = separate account" confirmation converted the key list into
+a quota-pool list (OpenRouter ×7 = 350/day); the $10-lifetime purchase became the cheapest
+multiplier (20× per account); LiteLLM rotation's real job became RPM smoothing and
+congestion dodging, not quota multiplication. I did not empirically verify account-scoping
+(would burn ~50 requests to exhaustion) — verdict rests on official-doc field semantics +
+perplexity-cited limits page. Marked 🔧 not ✅ deliberately.
+
+## T10 — Why the second 401 wave did NOT falsify the gemini fix (stale-gateway trap)
+
+Post-gemini-strip re-test showed 2/6 401s — pattern-identical to the pre-fix failure. The
+wrong move was "fix incomplete, keep editing config." The §7 gate (evidence contradicts
+fix → read the enforcer) forced socket forensics instead: `ss -ltnp` showed TWO litellm
+pids, and the new boot's log said "running on :37629". Reconstruction: the teardown
+compound `pkill -9 -f "fcc-server"; pkill -9 -f "litellm --config"` runs inside a zsh
+wrapper whose own cmdline contains both patterns; the FIRST pkill matched the wrapper,
+killed it, and the second pkill never executed. Old gateway survived on :4000 with the
+gemini config; LiteLLM's new instance silently took a fallback port; FCC still pointed at
+:4000. The fix was correct all along — the test harness was measuring the wrong server.
+Encoded as memory signature #4: teardown by PID, verify port-owner PID before smoke.
+General lesson: when a fix "fails" with the EXACT pre-fix signature, suspect the test
+rig's target identity before the fix.
+
+## T11 — Integration arbiter: why harvest-patterns beat merge-codebases
+
+Three candidate rotation engines mapped (KAME, free-llm-gateway, openrouter-mcp) against
+running LiteLLM. Rejected wholesale adoption of each for one decisive reason apiece:
+free-llm-gateway is a parallel reinvention of LiteLLM's proxy role (adopting it = trading
+a battle-tested dependency for a research repo doing the same job); KAME is the engine the
+strategic pivot already demoted to commodity (readopting reverses ADR-scale direction for
+mechanisms LiteLLM 80%-covers); openrouter-mcp is single-key by construction. But their
+DIFFERENTIAL mechanisms are real: KAME's per-kind cooldown escalation (server/per-minute/
+daily with separate ceilings + thaw-on-recovery) and multi-provider daily-marker detection
+have no LiteLLM equivalent; free-llm-gateway's pre-flight TPM/TPD estimation and 2-min
+penalty decay are finer than cooldown_time=60. These become LiteLLM custom-router-hook
+candidates (code-gated). Stress data sealed the argument: 51/51 client success while the
+gateway internally ate 6×429/24 cooldowns/30 fallbacks means the CURRENT machinery's
+weakness was never selection logic — it was group DEPTH. Depth is a config problem.
+Config-lane hardening (widen groups with live-verified sambanova/mistral/NIM on unrouted
+keys) shipped same-session; pattern harvest deferred without loss.
+
+## T12 — The zsh-echo JSON corruption: exoneration order matters
+
+Streamed outputs "failed" jq parsing with control-character errors across multiple stress
+phases. Three suspects in plausibility order: FCC SSE serializer emitting raw control
+chars (would be a real spec violation), LiteLLM passthrough mangling, my shell pipeline.
+Byte-level python parse of the RAW curl capture: 474/474 payloads valid — both servers
+exonerated in one measurement. Culprit: zsh builtin `echo "$var"` interprets `\n`/`\t`
+escape SEQUENCES inside the JSON text, converting escaped sequences into literal control
+bytes before jq ever sees them. Every earlier "unparseable(ctrl-chars)" verdict this
+session was this artifact — including ones I'd casually attributed to "reasoning models."
+Lesson encoded: parse streams from files with python, never through `echo`-based shell
+pipelines; and when a "corruption" appears only in the observation channel, measure at
+the rawest layer before blaming the system under test.
+
+## T13 — Open verification debt at freeze (do not lose)
+
+(a) sambanova/mistral/NIM deployments REGISTERED (seen in /model/info, 14 deployments)
+but not yet PROVEN to serve — all host-grep counts were 0 including openrouter.ai, which
+definitely served, so the grep method is invalid at default log verbosity: INCONCLUSIVE,
+not negative. Next: `--detailed_debug` boot or direct per-deployment gateway calls.
+(b) The serve-probe returned group aliases as `.model` — LiteLLM masks deployment
+identity at this log level; do not mistake alias echo for deployment proof.
+(c) 16/16 hardened wave passed but ran while (a) was unproven — if new deployments turn
+out miswired (env var typo class), waves still pass via old deployments and the widening
+is silently inert. Verification is one boot + 3 calls.

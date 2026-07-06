@@ -131,6 +131,20 @@ pattern first (operator has most keys there), then generalize to other providers
 - Rule adopted: teardown by PID (from `ss -ltnp`), never `pkill -f` with patterns that appear
   in the teardown command itself; verify port owner PID before smoke.
 
+### Cluster CAVECREW-HARDENING (rotation integration arc, 90% freeze) — 2026-07-06
+
+- 3 investigator maps (KAME 6/7 USEFUL, free-llm-gateway harvest-list, FCC resilience
+  surface) + arbiter verdict: keep FCC→LiteLLM layers, harvest patterns not codebases.
+- Stress: 51/51 client OK (incl. 32-parallel double wave); gateway ate 6×429/24
+  cooldowns/30 fallbacks internally. Weakness = group depth, not machinery.
+- Hardening shipped: litellm-config widened — sambanova Llama-3.3-70B (free-coder+chat),
+  mistral-small-latest (free-chat), NIM nemotron-3-super (free-util); all 3 ids
+  live-verified via direct curl; sambanova Llama-3.1-8B REJECTED (nonjson). 14
+  deployments registered; 16/16 re-stress wave.
+- Harness trap: zsh echo corrupts JSON escapes — FCC exonerated 474/474 byte-parse.
+- OPEN DEBT: new deployments SERVE-proof inconclusive (log grep invalid at default
+  verbosity). See `ROTATION-HARDENING-EXECUTION-FRONTIER.md` §4 + traces T13.
+
 ## Session-state notes
 
 - Preservation mission CANCELLED by operator 2026-07-06 (frontier doc exists untracked; docs
