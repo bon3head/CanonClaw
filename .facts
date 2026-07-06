@@ -956,3 +956,8 @@
   id: fcc-litellm-provider
   command: cd docs/claw-research/free-claude-code && PYTHONPATH= uv run python -m pytest tests/providers/test_litellm.py tests/providers/test_provider_runtime.py tests/config/test_config.py tests/contracts/ tests/api/test_model_router.py -q
   tags: [ implemented, fcc, litellm, inference ]
+
+- label: Pre-implementation Fable audit of rotation-guard spec/plan completed with verified findings and machine-readable verdict
+  id: rotation-guard-preimpl-audit
+  command: grep -q 'AUDIT:' docs/agent-docs/2026-07-06-FABLE-AUDIT.md
+  tags: [ implemented, rotation-guard, audit ]

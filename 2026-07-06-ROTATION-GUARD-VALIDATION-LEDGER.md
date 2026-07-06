@@ -63,3 +63,32 @@ codebase merges (prior arbiter stands).
 
 **Phases:** P0 mock-upstream harness + native config → P1 guard adapter TDD →
 P2 FCC e2e + stress → P3 evidence/ledger/memory.
+
+## Cluster AUDIT (Fable subagent pre-implementation audit) — 2026-07-06
+
+3 read-only Fable investigators (A guard-micros M-I1/I2, B harness/config M-I3/I4/I5r/I7,
+C macro M-A1..A5+M-I6) + VERIFIER, under hallucination-abatement contract (OBSERVED/INFERRED
+labels, REPRO per finding, ⬜ never guessed). Full report: `docs/agent-docs/2026-07-06-FABLE-AUDIT.md`.
+Verifier: 23 checked / 21 VERIFIED / 0 OVERTURNED / 2 barred-⬜ / spot-check 3/3 independent-agree.
+
+VERDICT: SHIP-WITH-EDITS (5 plan edits before Task 1):
+- **F1 CRITICAL:** `verbose_proxy_logger` INFO suppressed at default level (`_logging.py` no setLevel;
+  WARNING effective) → all log-grep asserts (T1-T5,T8) silently unpassable. Fix: `LITELLM_LOG:"INFO"`
+  in proxy-harness spawn env. B4 EXTRACTION was buggy though B4 claim ✅.
+- **F2 IMPORTANT:** Retry-After read from `.headers` (nonexistent on RateLimitError); real chain is
+  3-tier `.headers`→`.response.headers`→`.litellm_response_headers` (`exception_mapping_utils.py:173-189`,
+  `router.py:7101`). Found independently by A+C; verifier ruled C's 3-tier fix correct, A's 2-tier incomplete.
+- **F3 IMPORTANT:** `_deadline()` daily branch hardcodes `20.0` base ignoring `floor_s`; test ladder
+  floor_s=5 → 20s block, masked by fail-open. Found in two B passes. Fix: test `daily.cap_s:5`.
+- **F4 IMPORTANT:** hooks run on decoupled bg queue (`GLOBAL_LOGGING_WORKER`, `utils.py:1197`, delta-verified) —
+  guard-state ordering not guaranteed vs next call. Fix: poll-with-timeout on T1/T4.
+- **F5:** 4/7 staged facts (#3,#4,#6,#7) pass while label false (verifier built exploit stubs, all passed);
+  tightened commands in audit doc §4. **F6 MINOR:** T2 no timing buffer.
+
+UPGRADES (repo claims now source-confirmed): B4 → ✅ (kwargs carry exception); B8 remains e2e-gated;
+all 4 rejections re-derived exact; adapter core genuinely necessary (no redundant native knob);
+shared-model_info.id + allowed_fails:100 neutralization + num_retries:0 no-phase-eating all ✅.
+
+DOGFOOD RESULT: 3 of 5 shippable defects invisible to plan's own tests (silent-drop / timing-coincidence /
+fail-open-masked). Zero worker contradictions; zero hallucinated citations (every REPRO re-ran identical);
+verifier caught the one inter-worker fix divergence. Genuine granularity extracted beyond human-review reach.

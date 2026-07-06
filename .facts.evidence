@@ -232,3 +232,10 @@ evidence:
     test_file_shas: []
     red_evidence_sha: local-promote
     green_evidence_sha: 30dc440ced596108541936ed3a44f2bb977d5d5b505e19adfd5e5150517f7a9d
+  rotation-guard-preimpl-audit:
+    bundle_hash: 639129c3db320c28f98c832ab6abe003555733b5ddafc154c5fe9476c44447f2
+    promoted_at: 2026-07-06T23:02:36.332Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

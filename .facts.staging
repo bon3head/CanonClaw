@@ -210,15 +210,3 @@
   staged_at: 2026-07-06T20:34:23.200Z
   chronology:
     staged_in_commit: pending
-- label: Pre-implementation Fable audit of rotation-guard spec/plan completed with
-    verified findings and machine-readable verdict
-  id: rotation-guard-preimpl-audit
-  command: grep -q 'AUDIT:' docs/agent-docs/2026-07-06-FABLE-AUDIT.md
-  tags:
-    - spec
-    - rotation-guard
-    - audit
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T22:39:21.710Z
-  chronology:
-    staged_in_commit: pending
