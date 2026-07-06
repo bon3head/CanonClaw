@@ -961,3 +961,8 @@
   id: rotation-guard-preimpl-audit
   command: grep -q 'AUDIT:' docs/agent-docs/2026-07-06-FABLE-AUDIT.md
   tags: [ implemented, rotation-guard, audit ]
+
+- label: Mock upstream serves scripted fault phases with per-model hit tracking and reset
+  id: rotation-guard-mock-upstream
+  command: bun test tests/tier5/rotation/mock-upstream.test.ts
+  tags: [ implemented, rotation-guard, tier5, tests ]

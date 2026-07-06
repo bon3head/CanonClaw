@@ -131,19 +131,6 @@
   staged_at: 2026-07-05T21:55:34.367Z
   chronology:
     staged_in_commit: pending
-- label: Mock upstream serves scripted fault phases with per-model hit tracking
-    and reset
-  id: rotation-guard-mock-upstream
-  command: bun test tests/tier5/rotation/mock-upstream.test.ts
-  tags:
-    - spec
-    - rotation-guard
-    - tier5
-    - tests
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T20:34:22.817Z
-  chronology:
-    staged_in_commit: pending
 - label: Proxy harness boots LiteLLM against mock upstream; baseline duo/solo
     plumbing green
   id: rotation-guard-harness-baseline
