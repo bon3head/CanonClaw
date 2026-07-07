@@ -89,3 +89,76 @@ Never write secrets or API keys inline in any tracked file. Before running steps
 
 ### Front-Loaded Decisions
 Before executing any multi-step plan, enumerate ALL open decisions, assumptions, and unwired dependencies (API keys, configs, operator gates) in one upfront list and resolve them in a single pass — do not let them surface mid-execution. (Evidence: mid-stream interrupts for baseline-reconciliation choice and unwired keys.)
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+<!-- code-review-graph MCP tools -->
+## MCP Tools: code-review-graph
+
+**IMPORTANT: This project has a knowledge graph. ALWAYS use the
+code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
+the codebase.** The graph is faster, cheaper (fewer tokens), and gives
+you structural context (callers, dependents, test coverage) that file
+scanning cannot.
+
+### When to use graph tools FIRST
+
+- **Exploring code**: `semantic_search_nodes` or `query_graph` instead of Grep
+- **Understanding impact**: `get_impact_radius` instead of manually tracing imports
+- **Code review**: `detect_changes` + `get_review_context` instead of reading entire files
+- **Finding relationships**: `query_graph` with callers_of/callees_of/imports_of/tests_for
+- **Architecture questions**: `get_architecture_overview` + `list_communities`
+
+Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
+
+### Key Tools
+
+| Tool | Use when |
+| ------ | ---------- |
+| `detect_changes` | Reviewing code changes — gives risk-scored analysis |
+| `get_review_context` | Need source snippets for review — token-efficient |
+| `get_impact_radius` | Understanding blast radius of a change |
+| `get_affected_flows` | Finding which execution paths are impacted |
+| `query_graph` | Tracing callers, callees, imports, tests, dependencies |
+| `semantic_search_nodes` | Finding functions/classes by name or keyword |
+| `get_architecture_overview` | Understanding high-level codebase structure |
+| `refactor_tool` | Planning renames, finding dead code |
+
+### Workflow
+
+1. The graph auto-updates on file changes (via hooks).
+2. Use `detect_changes` for code review.
+3. Use `get_affected_flows` to understand impact.
+4. Use `query_graph` pattern="tests_for" to check coverage.
+
+## §9 — Fable-Derived Operating Patterns (added 2026-07-07; adopt actively)
+
+Distilled from the master-review + grounding session. Full rationale + evidence in `docs/agent-docs/opus-to-fable-behavioral-governor.md`. These change how you use tools, chain them, code, and keep DX tight in THIS repo.
+
+### Tool usage & chaining
+- **Preflight every tool with one cheap command** (`--help`/`--version`) before relying on it. Known drift to skip past: the M3+M4 brief's `code-review-graph blast-radius` and `graphify analyze` **do not exist** — use `code-review-graph detect-changes` and `graphify query|affected|explain|path`. Prove, then chain.
+- **Evidence-strength order for any claim:** pinned `.venv` source (exact line numbers) > live official docs (direct `WebFetch`) > memory. Run `sequentialthinking` to shape a heavy web/perplexity query BEFORE spending it — never blind-search.
+- **LiteLLM specifically:** the installed source outranks `docs.litellm.ai`, which omits `async_filter_deployments` and Retry-After parsing. When the docs site is silent, cite `.venv` source, not absence.
+- **graphify is TS-centric:** `infra/litellm/*.py` and other Python are graph-thin. Source-read them directly; don't burn a query expecting a Python node. `detect-changes` risk 0.00 on a Python-only diff is a floor, not a proof.
+- **Abstention discipline:** tool returns null/no-match → ONE retry → substitute a verified path → record the abstention in the ledger. Never upgrade a null to a verdict; never retry across many turns.
+
+### Reasoning altitude & context
+- **Execution-lock pattern for multi-stage jobs:** write the plan ONCE at max effort into `.superpowers/sdd/*-execution-lock.md` with every decision pre-made (exact commands, code, key→env maps, a contingency per step), then execute verbatim at any effort. It survives compaction and lets budget drop without quality loss.
+- **Ledgers over transcript:** `.superpowers/sdd/progress.md` is memory — append findings as you go. Hand bulk artifacts (diffs, packs) as **files**, not pasted context. Batch independent tool calls in one turn.
+
+### Coding & DX
+- **TDD Guard is a CONSTRAINT, not an obstacle:** ship minimal green, land each behavior red-first, refresh `bun run tdd-guard:report <testfile>` at every red/green step. Never bypass.
+- **Standing traps (each cost a real session once):** `PYTHONPATH=` prefix on every python/litellm/uv command · teardown by PID from `ss -ltnp`, never `pkill -f` · `printf`-not-`echo` for JSON · `(cd sub && cmd)` subshell, never bare `cd` · explicit `git add <files>`, never `-A`.
+
+### Completion & integrity
+- **Verification-before-completion:** no "done" without fresh pasted output (`git log`, suite, facts count). After any live-key session, rescan touched/written files for key material (`grep -rlE "sk-or-v1-|csk-|gsk_|nvapi-"`) — must be clean. Re-pasted keys are noted, never written.
+- **Honest facts:** promote only when the gate command truly passes. A committed-but-unwired feature stays unpromoted and the report says so.
+- **Untracked ≠ done:** written-but-uncommitted docs are lost on `git clean`. Close a handoff with the commit, not the write.

@@ -196,3 +196,41 @@ cleanest possible signal: same load, deeper groups, churn goes to zero. NIM's re
 began "We need to reply exactly..." — a reasoning-model preamble clipped at
 max_tokens=10; noted so future probes don't misread visible chain-of-thought as
 instruction-following failure. Keys never touched disk; teardown by PID per standing law.
+
+---
+
+# SESSION e02514ae APPEND — 2026-07-07 (master review + grounding pass)
+
+## T15 — Documentation gaps found while grounding the Opus handoff (operator patch targets)
+
+During the grounding pass I had to reach past the project docs to primary sources (`.venv` grep, live web fetch) in six places. Each is a doc gap the OPERATOR can close with a link or file so future agents cite a doc instead of re-deriving. Ordered by leverage.
+
+**GAP-1 — M3+M4 brief tool commands are factually wrong (highest leverage).**
+`docs/agent-docs/"M3 + M4 Documentation & Context Research Brief.md"` instructs `code-review-graph blast-radius <file>` and `graphify analyze <dir>`. Neither subcommand exists. Real verbs: `code-review-graph detect-changes` (read-only change impact) and `graphify query/affected/explain/path`. Every agent following that brief burns turns discovering the drift.
+→ **Patch:** correct the two command blocks in the brief; append the real `code-review-graph --help` and `graphify --help` outputs (operator already has them) as a pinned appendix.
+
+**GAP-2 — VERBATIM-ROTATION-REFERENCE.md pins only one line (`router.py:7684`).**
+The grounding needed five more line-truths that are NOT in the reference: `router.py:7659-7708` (filter call site + `raise e` re-raise), `router.py:10983` (empty list → `async_raise_no_deployment_exception`), `router.py:10925-10933` (native all-cooldown bypass precedent), `exception_mapping_utils.py:173-189` (`_get_response_headers` 3-tier chain), `utils.py:1195-1197` (`GLOBAL_LOGGING_WORKER` enqueue), `custom_logger.py:254-262` (`async_filter_deployments` base signature).
+→ **Patch:** extend `LITELLM-VERBATIM-ROTATION-REFERENCE.md` with these exact excerpts + GitHub source permalinks pinned to the installed litellm version, so Task 6 (Retry-After) and Task 8 (wiring) cite the doc, not `.venv`.
+
+**GAP-3 — Two load-bearing hooks are absent from public LiteLLM docs.**
+`async_filter_deployments` and Retry-After header parsing are source-real but not on `docs.litellm.ai` (verified by direct fetch of `/docs/proxy/call_hooks` and `/docs/routing`). Agents webfetching official docs will wrongly conclude they don't exist.
+→ **Patch:** add a canonical-links file (or a section in the VERBATIM ref) with GitHub permalinks to `litellm/integrations/custom_logger.py`, `litellm/router.py`, `litellm/litellm_core_utils/exception_mapping_utils.py` at the pinned version tag — the authoritative source when the docs site is silent.
+
+**GAP-4 — graphify graph is TS-centric; Python modules under-covered.**
+`graphify query "rotation guard classify/filter"` surfaced only TS rotation-gateway docs; there is no `RotationGuard` node. `rotation_guard.py` is invisible to the semantic graph, so agents must source-read it.
+→ **Patch:** run `graphify extract infra/litellm --mode deep` (with a backend) to enrich Python coverage, OR add one line to the graphify hook/CLAUDE.md note: "Python modules are graph-thin — source-read `infra/litellm/*.py` directly." Prevents a wasted query per session.
+
+**GAP-5 — code-review-graph parses 0 functions from the Python edits.**
+`detect-changes` reported `0 changed function(s)` for the `rotation_guard.py` diff — the Python functions aren't in the graph's node set (risk score 0.00 is therefore a floor, not a proof of zero blast radius for Python).
+→ **Patch:** `code-review-graph build` (full re-parse) after confirming the Python tree-sitter grammar is enabled, or document that Python blast-radius is not currently computed — so agents don't over-trust a 0.00 on Python-only diffs.
+
+**GAP-6 — FCC guide lacks canonical upstream doc URLs.**
+`FCC-ROTATION-UTILIZATION-GUIDE.md` is operationally excellent but carries no links to the litellm docs it depends on (`/docs/proxy/call_hooks`, `/docs/routing`), so each grounding pass re-fetches them cold.
+→ **Patch:** add a "Canonical upstream docs" footer to the FCC guide with those two URLs + the pinned litellm version.
+
+**GAP-7 (design-spec consistency) — the fail-open behavior now has a test but may lack a spec row.**
+The suite now includes a fail-open test (`8eae0c8`); confirm `docs/superpowers/specs/2026-07-06-rotation-guard-design.md` T1-T8 table names it explicitly. If not, the implemented contract has drifted ahead of the spec.
+→ **Patch (Opus-lane, not operator):** add the fail-open row to the design spec so the behavior contract matches the suite before promoting `rotation-guard-behavior-contract`.
+
+**Meta:** GAP-1/2/3 are pure documentation debt the operator closes with links/files (no code). GAP-4/5 are tooling-enrichment (one CLI run each). GAP-6 is a two-line footer. GAP-7 is a spec-code sync for Opus. Closing 1-3 alone removes every place this session had to leave the docs to find truth.
