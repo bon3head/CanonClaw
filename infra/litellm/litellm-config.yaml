@@ -48,6 +48,16 @@ router_settings:
     - { free-coder: [free-chat, free-any] }
     - { free-chat:  [free-coder, free-any] }
     - { free-util:  [free-chat] }
+  retry_policy:                               # per-exception retries (types/router.py:497)
+    AuthenticationErrorRetries: 0             # dead key: fail fast to fallback
+    RateLimitErrorRetries: 2
+    TimeoutErrorRetries: 1
+    InternalServerErrorRetries: 2
+  allowed_fails_policy:                       # N tolerated, cooldown on N+1 (types/router.py:480)
+    AuthenticationErrorAllowedFails: 0        # cooldown on 1st auth failure
+    RateLimitErrorAllowedFails: 2             # cooldown on 3rd 429 within cooldown_time window
+    TimeoutErrorAllowedFails: 2
+    InternalServerErrorAllowedFails: 3
 
 litellm_settings:
   drop_params: true                           # tolerate provider param differences (e.g. Gemini)

@@ -255,3 +255,10 @@ evidence:
       - ed5417c2c3a28fa5b9f4c8c98b426ce391892a7944223bd463b64a1a71abe151
     red_evidence_sha: local-promote
     green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  rotation-guard-native-policies:
+    bundle_hash: e3fe40562c496f9008362fc45b25e601a6b99f9b5507c2e5c53c189aaa3e4ce1
+    promoted_at: 2026-07-06T23:59:21.059Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

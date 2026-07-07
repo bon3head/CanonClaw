@@ -144,22 +144,6 @@
   staged_at: 2026-07-06T20:34:23.124Z
   chronology:
     staged_in_commit: pending
-- label: Production litellm-config carries per-kind retry_policy and
-    allowed_fails_policy (parsed values, not text match)
-  id: rotation-guard-native-policies
-  command: PYTHONPATH= .venv/bin/python3 -c "import yaml;
-    rs=yaml.safe_load(open('infra/litellm/litellm-config.yaml'))['router_settings'];
-    assert rs['allowed_fails_policy']['RateLimitErrorAllowedFails']==2; assert
-    rs['retry_policy']['RateLimitErrorRetries']==2"
-  tags:
-    - spec
-    - rotation-guard
-    - litellm
-    - config
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T23:33:18.450Z
-  chronology:
-    staged_in_commit: pending
 - label: rotation-policy.yaml (markers+ladders) and non-empty RotationGuard
     adapter exist in infra/litellm
   id: rotation-guard-policy-and-adapter

@@ -971,3 +971,8 @@
   id: rotation-guard-harness-baseline
   command: bun test tests/tier5/rotation/rotation-guard.e2e.test.ts -t baseline
   tags: [ implemented, rotation-guard, tier5, tests ]
+
+- label: Production litellm-config carries per-kind retry_policy and allowed_fails_policy (parsed values, not text match)
+  id: rotation-guard-native-policies
+  command: PYTHONPATH= .venv/bin/python3 -c "import yaml; rs=yaml.safe_load(open('infra/litellm/litellm-config.yaml'))['router_settings']; assert rs['allowed_fails_policy']['RateLimitErrorAllowedFails']==2; assert rs['retry_policy']['RateLimitErrorRetries']==2"
+  tags: [ implemented, rotation-guard, litellm, config ]
