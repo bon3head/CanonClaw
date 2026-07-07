@@ -199,3 +199,47 @@ and model per §5 map. Task 2+ context line: mention interfaces produced by prio
    dispatch (or the first task not in the ledger). 5. After each clean review: append
    `Task N: complete (commits <base7>..<head7>, review clean)` to progress ledger.
 6. Task 9 needs operator keys re-supplied inline — ask when reached, not before.
+
+---
+
+## ⚡ ADDENDUM 3 (2026-07-07, 90% freeze, session 62c23479→next)
+
+### Git state
+- HEAD `fc427b3` feat(rotation-guard): daily classification + deployment filtering (T1/T6 green...)
+- Arc commits since freeze-2: 8110af4 (Task 3 native policies, controller-recovered after
+  implementer killed by "API Error: 400 organization disabled"), 2e3eaf4 (Task 4 minimal guard),
+  04a4a90 (Task 4 fix: loader shape validation), fc427b3 (Task 5 T1/T6).
+- Facts: 5/7 promoted (…-preimpl-audit, -mock-upstream, -harness-baseline, -native-policies,
+  -policy-and-adapter). Staged: rotation-guard-behavior-contract (after Task 7),
+  rotation-guard-production-wired (after Task 8).
+
+### Board (goal ladder M1-M4 in Stop hook; S3+ parked)
+- M1: Tasks 1-4 COMPLETE (reviews clean; Task 4 adjudication: TDD Guard CONSTRAINT →
+  minimal guard shipped, behavior lands red-first in 5-7). Task 5 implementer DONE
+  (fc427b3) — REVIEW PENDING. Tasks 6-8 remain.
+- On-disk guard shape (infra/litellm/rotation_guard.py): validated _load_policy (shape checks,
+  review-hardened — NEVER regress) + failure hook (inline classify daily/minute, flat
+  strikes=1, no retry-after) + filter hook (drops blocked; returns [] when all blocked —
+  NO fail-open, REAL gap) + no thaw hook, no server kind, no lock, no escalation.
+- Task-5 scope-downs to be forced red-first later: _retry_after_seconds 3-tier chain +
+  strike escalation (Task 6 T2/T3 red tests force both); thaw hook + all-blocked fail-open +
+  server kind (Task 7 T4/T5/T8 rows — verify plan rows cover; else fix loop before Task 8).
+
+### RESUME PROTOCOL (exact order)
+1. Read .superpowers/sdd/progress.md tail (Task 5 entry has full list).
+2. Review gate Task 5: review-package 04a4a90 fc427b3 → sonnet reviewer; hand scope-down
+   list as adjudication context (same pattern as Task 4 review dispatch). Fix loop
+   Critical/Important — all-blocked-[] gap likely Important; adjudicate fold-into-Task-7
+   vs immediate fix.
+3. CHECK-3 disconnect (blind perplexity_ask): custom guard layer via proxy hooks atop
+   router vs forking router logic — MIMICRY/SOUND/IN-BETWEEN to ledger.
+4. Task 6 dispatch (brief via scripts/task-brief PLAN 6; T2/T3; sonnet; no fact this task;
+   transcription source for scoped-down methods = .superpowers/sdd/task-4-brief.md Step 4;
+   guard current shape summary from this addendum into dispatch).
+5. Tasks 7-8 per frontier §4-5 (Task 7 promotes rotation-guard-behavior-contract; Task 8
+   rotation-guard-production-wired). Task 9 = M2 OPERATOR GATE (keys inline). M3 final
+   review: MANDATORY step 0 = full read of "docs/agent-docs/M3 + M4 Documentation & Context
+   Research Brief.md" (note: doc says rotation-guard.py; file is rotation_guard.py) +
+   tooling preflight (repomix, code-review-graph, graphify). M4 close-out.
+- Standing: caveman wenyan main thread; cavecrew for locate/small-edit/diff-review;
+  disconnect checks at task boundaries; ledger over context; no push; keys never on disk.
