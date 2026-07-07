@@ -117,3 +117,25 @@ Env-var mapping convention: `OPENROUTER_KEY_1..6, GROQ_KEY_1..2, CEREBRAS_KEY_1,
 ## 9. Invariants (non-negotiable)
 
 No `git push` without fresh per-instance authorization · no `git add -A` (explicit file lists) · TDD Guard stays `guardEnabled: true` · keys inline-env only, never on disk / in prompts / in tracked files · FREE models only in free pools (no paid ids, no latest-aliases) · KAME + claw-research reference-only (FCC lives there — run it, don't edit it) · no fact ever removed.
+
+---
+
+## 10. Grounding verification (2026-07-07, Opus independent pass)
+
+Every load-bearing architectural claim in this handoff was re-grounded against **pinned `.venv` source (primary truth)** and **live LiteLLM docs (direct fetch)**. Verdicts with citations:
+
+| Claim | Verdict | Evidence |
+|---|---|---|
+| Filter-hook call site, exceptions re-raised → containment mandatory | ✅ GROUNDED | `router.py:7659-7708` (`async_callback_filter_deployments`, `raise e` on hook exception) |
+| Empty filtered list → no-deployment exception → fallbacks attempted | ✅ GROUNDED | `router.py:10983` `len==0` → `async_raise_no_deployment_exception`; native all-cooldown bypass precedent `10925-10933` |
+| Retry-After 3-tier header chain (Task 6 / F2) | ✅ GROUNDED (source) / ⚠️ doc-thin | `exception_mapping_utils.py:173-189` `_get_response_headers`: `.headers` → `error_response.headers` → `.litellm_response_headers` — EXACT. Public routing doc does NOT headline Retry-After parsing. |
+| Hooks ride decoupled logging queue (F4 → waitForLog law) | ✅ GROUNDED | `utils.py:1195-1197` `GLOBAL_LOGGING_WORKER.ensure_initialized_and_enqueue` |
+| `async_filter_deployments` = official CustomLogger hook | ✅ GROUNDED (source) / ⚠️ doc-thin | `custom_logger.py:254-262` (base method, exact 5-arg signature); called at `router.py:7684`. **The public `docs.litellm.ai/docs/proxy/call_hooks` page lists only pre/post/moderation hooks — NOT this one.** |
+| Native cooldown / allowed_fails / fallbacks semantics | ✅ GROUNDED | `docs.litellm.ai/docs/routing` (live): 429 → immediate per-deployment cooldown for `cooldown_time`; `allowed_fails` = fails/min before cooldown; cross-group `fallbacks`. Matches `litellm-config.yaml` §Native block. |
+| fail-open when all blocked is litellm-idiomatic | ✅ GROUNDED | mirrors router's own all-cooldown bypass (`router.py:10925-10933`); confirmed correct by fail-open test at `8eae0c8` |
+
+**⚠️ Load-bearing caveat for Opus (the one real finding):** two behaviors this arc depends on — `async_filter_deployments` and Retry-After header reading — are **grounded in pinned source but thin/absent on the public LiteLLM docs**. Consequence: these are NOT contract-stable across LiteLLM versions. Actions: (1) keep the guard pinned to the installed litellm version (currently in `.venv`); (2) the T7 crash-containment tests are the safety net if a version bump changes the hook signature — do not delete them; (3) when implementing Task 6's Retry-After chain, copy the exact 3-tier order from `_get_response_headers` and add a test that a `Retry-After` header overrides the ladder, so a silent upstream change is caught red.
+
+**CHECK-3 corroboration (web):** independent gateway-architecture research (Portkey / Kong / LiteLLM circuit-breaker patterns) confirms the guard-atop-router-via-official-hook approach is field-standard; the only structural risk is dual cooldown state (native + guard) which can over-block but never wrong-serve — a conscious, documented trade-off, not a defect.
+
+Method: grounded-architecture-validation loop — sequential-thinking query shaping → local DNA recon (`.venv` line verification + `graphify query` + `code-review-graph detect-changes` risk 0.00) → direct-link web fetch of primary docs. graphify's Python coverage of `rotation_guard.py` is thin (graph is TS-centric) → that node abstained, source-read substituted (recorded, not silently upgraded).
