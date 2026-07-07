@@ -29,7 +29,17 @@ def _load_policy() -> Optional[dict]:
     )
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f)
+            policy = yaml.safe_load(f)
+        if (
+            not isinstance(policy, dict)
+            or "ladders" not in policy
+            or "markers" not in policy
+        ):
+            raise ValueError(f"malformed rotation policy: {path}")
+        for kind in ("daily", "minute", "server"):
+            if kind not in policy["ladders"]:
+                raise ValueError(f"rotation policy missing ladder: {kind}")
+        return policy
     except Exception as e:  # containment: guard must never break the proxy
         verbose_proxy_logger.error(
             f"rotation-guard policy load FAILED ({e}) - guard is NO-OP"

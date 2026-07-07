@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type MockUpstream, startMockUpstream } from "./mock-upstream";
 import { chat, type ProxyHandle, readLog, startProxy } from "./proxy-harness";
 
@@ -52,6 +55,23 @@ describe("T7 guard crash containment", () => {
         withGuard: true,
         policyPath: "/nonexistent/rotation-policy.yaml",
       });
+      const r = await chat(p.url, "duo");
+      expect(r.status).toBe(200);
+      const log = await readLog(p);
+      expect(log).toContain("rotation-guard policy load FAILED");
+      expect(log).not.toContain("Traceback (most recent call last)");
+    } finally {
+      await p?.stop();
+    }
+  }, 60_000);
+
+  test("guard wired + malformed policy (valid yaml, wrong shape): proxy serves, guard NO-OP, error logged", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rotation-badpolicy-"));
+    const badPath = join(dir, "rotation-policy.yaml");
+    writeFileSync(badPath, "version: 1\n");
+    let p: ProxyHandle | undefined;
+    try {
+      p = await startProxy({ mockUrl: mock.url, withGuard: true, policyPath: badPath });
       const r = await chat(p.url, "duo");
       expect(r.status).toBe(200);
       const log = await readLog(p);
