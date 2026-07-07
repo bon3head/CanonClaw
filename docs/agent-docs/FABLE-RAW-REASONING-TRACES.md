@@ -286,4 +286,21 @@ Pin these at the installed version tag (`v1.89.2`) on `github.com/BerriAI/litell
 - Version caveat cuts our way: reports are **v1.83.10**; we run **v1.89.2** + PR #27609 was proposed → the Anthropic hook wiring may already be improved.
 - **GAP-9 remains an empirical must-test, but downgraded from "likely silent hole" to "warning flag, probably fine":** on our v1.89.2 guard-wired proxy, drive a daily-marker 429 through `/v1/messages` and assert `action=block` + a later `async_filter_deployments` drop in the log. If it fires → FCC path is guard-protected, close GAP-9. If not → the guard only covers `/v1/chat/completions` and FCC needs enforcement elsewhere. Cheap test; do it before declaring the FCC leg guard-protected.
 
-**Status:** GAP-3 substantially closed (filter hook first-party-exemplified via blog + #18158 with matching signature; logging hooks documented; fail-open doc-cited ×2). GAP-2 link set ready (permalinks at `v1.89.2`). GAP-9 (verify guard hooks on `/v1/messages`) refined to warning-flag + empirical test, Opus-lane. All UNPATCHED per operator hold — research only.
+### T16 hook-taxonomy placement (operator doc-AI inventory 2026-07-07) — GAP-9 further de-risked
+
+LiteLLM has FOUR distinct hook families. Placing our rotation guard exactly kills the ambiguity:
+
+| Family | Examples | Our guard uses? |
+|---|---|---|
+| **Proxy call hooks** (CustomLogger, proxy pipeline) | `async_pre_call_hook`, `async_moderation_hook`, `async_post_call_{success,failure,streaming,streaming_iterator,response_headers}_hook` | **NO** |
+| **Guardrail hooks** (CustomGuardrail) | `apply_guardrail`, pre/moderation/post_call variants, `during_call`/`pre_call`/`post_call` modes | **NO** |
+| **Router pre-call checks** (Router, gated by `enable_pre_call_checks`) | `async_filter_deployments` (drop/pin candidates before selection) | **YES — the filter hook** |
+| **Custom Callbacks / logging** (CustomLogger, via GLOBAL_LOGGING_WORKER) | `async_log_failure_event`, `async_log_success_event` | **YES — classify + thaw** |
+
+So the guard lives in exactly two families: **router pre-call check** (`async_filter_deployments` = the drop decision) + **logging callback** (`async_log_failure_event` = commits block state; `async_log_success_event` = Task-7 thaw). It touches **none** of the proxy call hooks or guardrails.
+
+**GAP-9 CONFIRMED-narrow:** the operator's doc-AI states plainly — "the bypass described in #30469 is not about `async_filter_deployments`; it's about `async_pre_call_hook` not firing on `/v1/messages`." Our guard does not use `async_pre_call_hook`. The one documented `/v1/messages` bug therefore **does not touch the guard's mechanism.** Residual risk is only the general "Anthropic adapter may wire fewer hooks" pattern — now unlikely, not probable.
+
+**Sharpened GAP-9 test (name BOTH hooks):** on the v1.89.2 guard-wired proxy, drive a daily-marker 429 through `/v1/messages` and assert (a) `async_log_failure_event` fired → `action=block kind=daily` in the log (state committed), AND (b) a follow-up `/v1/messages` call to the same group shows the blocked deployment dropped (filter hook fired). Both must hold for the FCC path to be guard-protected. `enable_pre_call_checks: true` (config_settings — already set) is the switch that keeps the filter hook live; don't remove it.
+
+**Status:** GAP-3 closed for practical purposes (guard's three hooks all first-party-grounded; placement unambiguous). GAP-2 link set ready (`v1.89.2` permalinks). GAP-9 downgraded to low-probability precautionary test (documented bypass provably misses our hook family), Opus-lane. All UNPATCHED per operator hold — research only.
