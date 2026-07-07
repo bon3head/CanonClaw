@@ -144,7 +144,7 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 Distilled from the master-review + grounding session. Full rationale + evidence in `docs/agent-docs/opus-to-fable-behavioral-governor.md`. These change how you use tools, chain them, code, and keep DX tight in THIS repo.
 
 ### Tool usage & chaining
-- **Preflight every tool with one cheap command** (`--help`/`--version`) before relying on it. Known drift to skip past: the M3+M4 brief's `code-review-graph blast-radius` and `graphify analyze` **do not exist** — use `code-review-graph detect-changes` and `graphify query|affected|explain|path`. Prove, then chain.
+- **Preflight every tool with one cheap command** (`--help`/`--version`) before relying on it. Known drift to skip past: `code-review-graph blast-radius` and `graphify analyze` **do not exist** — use `code-review-graph detect-changes` and `graphify query|affected|explain|path`. **Verified command surface for both graph CLIs: `docs/agent-docs/GRAPH-TOOLS-CLI-REFERENCE.md` — consult it, not memory.** Prove, then chain.
 - **Evidence-strength order for any claim:** pinned `.venv` source (exact line numbers) > live official docs (direct `WebFetch`) > memory. Run `sequentialthinking` to shape a heavy web/perplexity query BEFORE spending it — never blind-search.
 - **LiteLLM specifically:** the installed source outranks `docs.litellm.ai`, which omits `async_filter_deployments` and Retry-After parsing. When the docs site is silent, cite `.venv` source, not absence.
 - **graphify is TS-centric:** `infra/litellm/*.py` and other Python are graph-thin. Source-read them directly; don't burn a query expecting a Python node. `detect-changes` risk 0.00 on a Python-only diff is a floor, not a proof.
