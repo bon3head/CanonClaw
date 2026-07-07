@@ -82,3 +82,76 @@ describe("T7 guard crash containment", () => {
     }
   }, 60_000);
 });
+
+describe("guard behavior (shared guarded proxy)", () => {
+  let gp: ProxyHandle;
+
+  beforeAll(async () => {
+    gp = await startProxy({ mockUrl: mock.url, withGuard: true });
+  }, 60_000);
+
+  afterAll(async () => {
+    await gp?.stop();
+  });
+
+  async function thawAll() {
+    await Bun.sleep(5_500); // max fast daily floor
+    await mock.reset();
+    await mock.script("mock-a", [{ status: 200, body: null, sticky: true }]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+    expect((await chat(gp.url, "solo-a")).status).toBe(200);
+    expect((await chat(gp.url, "solo-b")).status).toBe(200);
+  }
+
+  // audit F4: hooks run on litellm's decoupled GLOBAL_LOGGING_WORKER queue (utils.py:1197)
+  // — guard state mutation is NOT ordering-guaranteed vs the next call. Gate every
+  // state-then-assert sequence on the log line; never trust a fixed sleep for ordering.
+  async function waitForLog(needle: string, timeoutMs = 4_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if ((await readLog(gp)).includes(needle)) return;
+      if (Date.now() > deadline) throw new Error(`log line not seen in ${timeoutMs}ms: ${needle}`);
+      await Bun.sleep(200);
+    }
+  }
+
+  test("T1: daily marker blocks deployment for floor window", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      {
+        status: 429,
+        body: { error: { message: "Rate limit exceeded: free-models-per-day", code: 429 } },
+        sticky: true,
+      },
+    ]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+
+    const strike = await chat(gp.url, "solo-a"); // deterministic strike on mock-a
+    expect(strike.status).toBeGreaterThanOrEqual(400);
+    await waitForLog("action=block kind=daily deployment=mock-a-id"); // F4 gate: state committed
+
+    const hitsAfterStrike = (await mock.hits())["mock-a"] ?? 0;
+    for (let i = 0; i < 4; i++) {
+      const r = await chat(gp.url, "duo"); // duo filtered to mock-b only
+      expect(r.status).toBe(200);
+    }
+    expect((await mock.hits())["mock-a"] ?? 0).toBe(hitsAfterStrike); // frozen
+    await thawAll();
+  }, 30_000);
+
+  test("T6: unclassified 429 warns and is treated as minute", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      {
+        status: 429,
+        body: { error: { message: "strange throttle xyz", code: 429 } },
+        sticky: true,
+      },
+    ]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+    await chat(gp.url, "solo-a");
+    await waitForLog("rotation-guard unclassified-429");
+    await waitForLog("action=block kind=minute deployment=mock-a-id");
+    await thawAll();
+  }, 30_000);
+});

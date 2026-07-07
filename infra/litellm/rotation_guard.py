@@ -11,13 +11,28 @@ guard into a NO-OP, never a crash.
 """
 
 import os
-from typing import Optional
+import time
+from typing import Any, Dict, List, Optional
 
 import yaml
 from litellm._logging import verbose_proxy_logger
 from litellm.integrations.custom_logger import CustomLogger
 
 _DEFAULT_POLICY_FILENAME = "rotation-policy.yaml"
+
+_MINUTE_PHRASES = (
+    "rate limit",
+    "too many requests",
+    "requests per minute",
+    "high demand",
+)
+
+
+def _deployment_id(kwargs: dict) -> Optional[str]:
+    litellm_params = kwargs.get("litellm_params") or {}
+    model_info = litellm_params.get("model_info") or {}
+    dep_id = model_info.get("id")
+    return str(dep_id) if dep_id else None
 
 
 def _load_policy() -> Optional[dict]:
@@ -51,6 +66,59 @@ class RotationGuard(CustomLogger):
     def __init__(self) -> None:
         super().__init__()
         self._policy = _load_policy()
+        self._blocked_until: Dict[str, float] = {}
+
+    async def async_log_failure_event(self, kwargs, response_obj, start_time, end_time):
+        try:
+            if self._policy is None:
+                return
+            dep_id = _deployment_id(kwargs)
+            if dep_id is None:
+                return
+            exception = kwargs.get("exception")
+            text = str(exception or "").lower()
+            status = getattr(exception, "status_code", None)
+            markers = self._policy["markers"].get("daily", [])
+            if any(m in text for m in markers):
+                kind = "daily"
+                lad = self._policy["ladders"]["daily"]
+                until = time.time() + float(lad["floor_s"])
+            elif status == 429:
+                if not any(p in text for p in _MINUTE_PHRASES):
+                    verbose_proxy_logger.warning(
+                        f"rotation-guard unclassified-429 body={text[:160]}"
+                    )
+                kind = "minute"
+                lad = self._policy["ladders"]["minute"]
+                until = time.time() + float(lad["base_s"])
+            else:
+                return
+            self._blocked_until[dep_id] = until
+            verbose_proxy_logger.info(
+                f"rotation-guard action=block kind={kind} deployment={dep_id} "
+                f"strikes=1 until={until:.0f}"
+            )
+        except Exception as e:
+            verbose_proxy_logger.error(f"rotation-guard failure-hook contained: {e}")
+
+    async def async_filter_deployments(
+        self, model: str, healthy_deployments: List, **_kwargs: Any
+    ) -> List[dict]:
+        try:
+            if self._policy is None or not healthy_deployments:
+                return healthy_deployments
+            now = time.time()
+            return [
+                dep
+                for dep in healthy_deployments
+                if self._blocked_until.get(
+                    str((dep.get("model_info") or {}).get("id")), 0
+                )
+                <= now
+            ]
+        except Exception as e:
+            verbose_proxy_logger.error(f"rotation-guard filter-hook contained: {e}")
+            return healthy_deployments
 
 
 guard_instance = RotationGuard()
