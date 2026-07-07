@@ -1,0 +1,30 @@
+/goal CanonClaw MASTER REVIEW + MVP LOCK — Execute remaining stages R4-R6 to verify, fix, and lock LiteLLM rotation guard MVP, concluding with Opus handoff.
+
+TOKEN AUSTERITY: caveman wenyan main thread; cavecrew presets; graphify/crg targeted; progress.md over transcript; keys inline-env only (no disk/prompts).
+
+STAGES (R0-R3 complete; executing R4-R6):
+R4 E2E OPERATOR GATE:
+1. R4a Temp Config: cp infra/litellm/litellm-config.yaml to $CLAUDE_JOB_DIR/tmp/rg-e2e/config.yaml, copy rotation_guard.py, sed callbacks inside litellm_settings, verifyCallbacks.
+2. R4b Boot: Boot port 4000 background w/ keys inline (OR1-4, GROQ1-2, CEREBRAS1, SN1-2; Mistral/NIM/OR5-6 dummy). Poll 30x2s /v1/models (free-coder). PID capture via ss. Check logs: no "policy load FAILED" or "Traceback".
+3. R4c Wave: curl wave.sh (6x free-coder, 4x free-chat, 3x free-util, 1x free-any) & 10x rapid burst (0.3s sleep). Grep log for cooldown/fallback. Check dead-key fail-fast fallback.
+4. R4d FCC: cd docs/claw-research/free-claude-code; run fcc-server port 8082, model=litellm/free-coder, LITELLM_BASE_URL=http://127.0.0.1:4000/v1. Sleep 10. Curl /v1/messages, parse SSE with python file-read snippet (no jq).
+5. R4e Teardown: kill -9 ports 4000 and 8082.
+
+R5 MVP LOCK + FIX WAVE:
+1. R5a Red: Add TDD fail-open test to tests/tier5/rotation/rotation-guard.e2e.test.ts (reset mock, daily block on mock-a/b, chat solo-a/b verify blocks, verify chat duo fail-open log + hitsAfter > hitsBefore, thawAll). Run test, confirm fail.
+2. R5b Green: Patch rotation_guard.py filter to return healthy_deployments when allowed is empty and policy fail_open is True (log fail-open). Verify 11 pass on bun test tests/tier5/rotation/.
+3. R5c Commit: git add tests/tier5/rotation/rotation-guard.e2e.test.ts infra/litellm/rotation_guard.py; commit -m "fix(rotation-guard): fail-open when all deployments blocked — honor policy fail_open (red-first)".
+
+R6 HANDOFF + CLOSE:
+1. R6a Docs: Write docs/agent-docs/2026-07-07-OPUS-HANDOFF-ROTATION-GUARD.md (commits, 11/11 suite, facts, Tasks 6-8 backlog, E2E learnings, env traps). Update progress.md & rotation_guard_sdd_arc.md. git add + commit docs/agent-docs handoff + GOAL_PROMPT_MASTER_REVIEW.txt.
+2. R6b verification-before-completion: git log --oneline -3; git status --short; bun test tests/tier5/rotation/; verify no key material.
+3. Final report: MVP declaration, evidence table, verdicts, facts state.
+
+INVARIANTS:
+- No git push.
+- Keys inline env only.
+- Teardown via PID.
+- PYTHONPATH= prefix.
+- printf-not-echo JSON.
+
+COMPLETION = R4-R6 completed. E2E wave + FCC results gathered. Fail-open fix committed. Opus handoff spec and master review verdicts documented.
