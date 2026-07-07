@@ -31,3 +31,34 @@ describe("baseline plumbing (no guard)", () => {
     expect((hits["mock-a"] ?? 0) + (hits["mock-b"] ?? 0)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("T7 guard crash containment", () => {
+  test("guard wired + valid policy: proxy boots and serves", async () => {
+    let p: ProxyHandle | undefined;
+    try {
+      p = await startProxy({ mockUrl: mock.url, withGuard: true });
+      const r = await chat(p.url, "duo");
+      expect(r.status).toBe(200);
+    } finally {
+      await p?.stop();
+    }
+  }, 60_000);
+
+  test("guard wired + missing policy: proxy still serves, guard NO-OP, error logged once", async () => {
+    let p: ProxyHandle | undefined;
+    try {
+      p = await startProxy({
+        mockUrl: mock.url,
+        withGuard: true,
+        policyPath: "/nonexistent/rotation-policy.yaml",
+      });
+      const r = await chat(p.url, "duo");
+      expect(r.status).toBe(200);
+      const log = await readLog(p);
+      expect(log).toContain("rotation-guard policy load FAILED");
+      expect(log).not.toContain("Traceback (most recent call last)");
+    } finally {
+      await p?.stop();
+    }
+  }, 60_000);
+});

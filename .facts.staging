@@ -144,23 +144,6 @@
   staged_at: 2026-07-06T20:34:23.124Z
   chronology:
     staged_in_commit: pending
-- label: rotation-policy.yaml (markers+ladders) and non-empty RotationGuard
-    adapter exist in infra/litellm
-  id: rotation-guard-policy-and-adapter
-  command: test -s infra/litellm/rotation_guard.py && grep -q 'class
-    RotationGuard' infra/litellm/rotation_guard.py && grep -q 'guard_instance'
-    infra/litellm/rotation_guard.py && grep -qE 'daily:|minute:|server:'
-    infra/litellm/rotation-policy.yaml && grep -q free-models-per-day
-    infra/litellm/rotation-policy.yaml
-  tags:
-    - spec
-    - rotation-guard
-    - litellm
-    - adapter
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T23:33:18.533Z
-  chronology:
-    staged_in_commit: pending
 - label: rotation_guard callbacks wired as the litellm_settings callbacks key
     (anchored, comment-tolerant)
   id: rotation-guard-production-wired

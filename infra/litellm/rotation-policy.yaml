@@ -1,0 +1,23 @@
+# infra/litellm/rotation-policy.yaml
+# Rotation-guard policy (domain data). Numbers re-derived from KAME reference
+# (docs/agent-docs/LITELLM-VERBATIM-ROTATION-REFERENCE.md §9) + live observations.
+version: 1
+fail_open: true                  # filter hook never raises; all-blocked => unfiltered
+markers:
+  daily:                         # substring match on lowercased exception text
+    - "perday"
+    - "per day"
+    - "per-day"
+    - "/day"
+    - "requests per day"
+    - "tokens per day"
+    - "daily"
+    - "rpd"
+    - "insufficient_quota"
+    - "insufficient quota"
+    - "free-models-per-day"      # OpenRouter free daily slug (live-observed)
+    - "credits exhausted"
+ladders:
+  daily:   { floor_s: 3600, cap_s: 86400 }
+  minute:  { base_s: 20, ceiling_s: 300 }
+  server:  { base_s: 5,  ceiling_s: 90 }
