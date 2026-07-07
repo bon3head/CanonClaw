@@ -154,4 +154,25 @@ describe("guard behavior (shared guarded proxy)", () => {
     await waitForLog("action=block kind=minute deployment=mock-a-id");
     await thawAll();
   }, 30_000);
+
+  test("fail-open: all deployments blocked -> unfiltered pass-through, request still attempted", async () => {
+    await mock.reset();
+    const daily = {
+      status: 429,
+      body: { error: { message: "Rate limit exceeded: free-models-per-day", code: 429 } },
+      sticky: true,
+    };
+    await mock.script("mock-a", [daily]);
+    await mock.script("mock-b", [daily]);
+    await chat(gp.url, "solo-a");
+    await waitForLog("action=block kind=daily deployment=mock-a-id");
+    await chat(gp.url, "solo-b");
+    await waitForLog("action=block kind=daily deployment=mock-b-id");
+    const hitsBefore = ((await mock.hits())["mock-a"] ?? 0) + ((await mock.hits())["mock-b"] ?? 0);
+    await chat(gp.url, "duo"); // both blocked -> fail-open must pass originals through
+    await waitForLog("rotation-guard action=fail-open model=duo");
+    const hitsAfter = ((await mock.hits())["mock-a"] ?? 0) + ((await mock.hits())["mock-b"] ?? 0);
+    expect(hitsAfter).toBeGreaterThan(hitsBefore); // upstream attempted, not starved
+    await thawAll();
+  }, 30_000);
 });

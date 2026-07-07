@@ -108,7 +108,7 @@ class RotationGuard(CustomLogger):
             if self._policy is None or not healthy_deployments:
                 return healthy_deployments
             now = time.time()
-            return [
+            allowed = [
                 dep
                 for dep in healthy_deployments
                 if self._blocked_until.get(
@@ -116,6 +116,12 @@ class RotationGuard(CustomLogger):
                 )
                 <= now
             ]
+            if not allowed and self._policy.get("fail_open", True):
+                verbose_proxy_logger.info(
+                    f"rotation-guard action=fail-open model={model}"
+                )
+                return healthy_deployments
+            return allowed
         except Exception as e:
             verbose_proxy_logger.error(f"rotation-guard filter-hook contained: {e}")
             return healthy_deployments
