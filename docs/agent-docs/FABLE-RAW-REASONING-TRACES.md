@@ -235,3 +235,43 @@ The suite now includes a fail-open test (`8eae0c8`); confirm `docs/superpowers/s
 → **Patch (Opus-lane, not operator):** add the fail-open row to the design spec so the behavior contract matches the suite before promoting `rotation-guard-behavior-contract`.
 
 **Meta:** GAP-1/2/3 are pure documentation debt the operator closes with links/files (no code). GAP-4/5 are tooling-enrichment (one CLI run each). GAP-6 is a two-line footer. GAP-7 is a spec-code sync for Opus. Closing 1-3 alone removes every place this session had to leave the docs to find truth.
+
+## T16 — Doc research for GAP-2/GAP-3 (research-only; operator patch inputs)
+
+Grounded against the operator-supplied litellm doc dump (2026-07-07) + two direct fetches (`observability/custom_callback`, `routing`). No code/ref changes made — these are the exact links + facts to CLOSE the remaining gaps. **Installed litellm version for permalink pinning: 1.89.2**.
+
+### GAP-3 is SMALLER than first stated — split it
+- **Failure/success hooks ARE documented.** `docs.litellm.ai/docs/observability/custom_callback` gives the exact signatures the guard uses: `async def async_log_failure_event(self, kwargs, response_obj, start_time, end_time)` and `async_log_success_event(...)`. So the guard's classification hook (failure) and thaw hook (success, Task 7) are **doc-grounded, not doc-thin.** Update handoff §10: only ONE hook is doc-thin.
+- **The filter hook is the only doc-absent piece — and there's a documented alternative.** `docs.litellm.ai/docs/routing` documents `CustomRoutingStrategyBase` (`set_custom_routing_strategy()` + `async_get_available_deployment()`) as the sanctioned custom-selection path, but that requires implementing the WHOLE selector. `async_filter_deployments` (the lightweight CustomLogger filter the guard uses) is NOT on the docs site — it is source-only (`custom_logger.py:254`, called `router.py:7684`). **Architectural note for Opus:** the guard deliberately chose the lighter undocumented filter hook over the documented-but-heavier full-strategy base; that is the one real version-stability risk, and `CustomRoutingStrategyBase` is the documented fallback path if the filter hook is ever removed.
+
+### GAP-3 fail-open grounding is now DOC-CITED (was source-only)
+- `docs.litellm.ai/docs/proxy/reliability` → **"Fallback to Specific Model ID": "If all models in a group are in cooldown (e.g. rate limited), LiteLLM will fallback to the model with the specific model ID. This skips any cooldown check for the fallback model."** This is the public doc confirmation of the native all-cooldown bypass I had cited only from `router.py:10925-10933`. The guard's fail-open (return all when all blocked) mirrors documented litellm behavior — cite this URL, not just source.
+- Same page documents the **three fallback types** — `content_policy_fallbacks`, `context_window_fallbacks`, and `fallbacks` (RateLimitError + all else). Confirms the guard's daily/minute deployment-blocking is **orthogonal** to litellm's error-type group-fallbacks: guard prunes deployments within a group; litellm fallbacks across groups. Both layers compose.
+
+### GAP-2 patch inputs (canonical links to add to LITELLM-VERBATIM-ROTATION-REFERENCE.md)
+Pin these at the installed version tag (`v1.89.2`) on `github.com/BerriAI/litellm`:
+- `litellm/integrations/custom_logger.py` — `async_filter_deployments` (L254), `async_log_failure_event`, `async_log_success_event` base sigs.
+- `litellm/router.py` — filter call site `async_callback_filter_deployments` (~L7659-7708, re-raise), empty-pool → `async_raise_no_deployment_exception` (~L10983), all-cooldown bypass (~L10925-10933).
+- `litellm/litellm_core_utils/exception_mapping_utils.py` — `_get_response_headers` 3-tier chain (L173-189) for Task 6 Retry-After.
+- `litellm/utils.py` — `GLOBAL_LOGGING_WORKER` enqueue (L1195-1197) for the F4 waitForLog law.
+- Doc URLs: `observability/custom_callback` (hooks), `routing` (CustomRoutingStrategyBase + cooldown), `proxy/reliability` (fallbacks + all-cooldown bypass).
+
+### NEW opportunity found in the dump (GAP-8, Opus-lane config note — not a doc gap)
+- `docs.litellm.ai/docs/proxy/custom_pricing` → **Zero-Cost Models**: setting BOTH `input_cost_per_token: 0` and `output_cost_per_token: 0` (explicitly) makes litellm **skip ALL budget checks** for that model. For the FREE pools this guarantees a free deployment is never budget-blocked. Candidate hardening for `litellm-config.yaml` model_info (Opus-lane, config change — deferred, not done here).
+- `docs.litellm.ai/docs/proxy/model_discovery` → `check_provider_endpoint: true` lets `/v1/models` enumerate wildcard free models (relevant to `free-any = openrouter/openrouter/free`).
+
+### T16-UPDATE (operator research injection 2026-07-07) — GAP-3 upgraded + a load-bearing risk
+
+**`async_filter_deployments` is officially exemplified after all** (further downgrades GAP-3):
+- litellm BLOG incident report `docs.litellm.ai/blog/responses-api-encrypted-content-incident` ships `class EncryptedContentAffinityCheck(CustomLogger)` with `async def async_filter_deployments(self, model, healthy_deployments, ...)` — **our exact contract**: return a filtered/pinned subset (`[deployment]`) to constrain routing, or return `healthy_deployments` unchanged to no-op. This is a first-party litellm example, not just `.venv`.
+- GH issue `github.com/BerriAI/litellm/issues/18158` explicitly labels the hook **"undocumented"** and gives a general region-failover example that *removes* deployments from `healthy_deployments` — identical shape to our block-filter. So the hook is real + first-party-exemplified, officially acknowledged as undocumented → version-risk stands, but "hallucinated API" fear is dead.
+- **Why our hook fires:** `async_filter_deployments` runs under the router's **pre-call-checks** machinery. The affinity example enables it via `router_settings: enable_pre_call_checks: true` (+ `optional_pre_call_checks: [encrypted_content_affinity]`, `deployment_affinity_ttl_seconds`). Our `litellm-config.yaml` already sets `enable_pre_call_checks: true` — that is the switch that makes the guard's filter hook live. Handoff §10 + Task 8 note: **do not remove `enable_pre_call_checks: true` or the filter hook goes silent.**
+
+**⚠️ LOAD-BEARING RISK — `/v1/messages` may bypass proxy callbacks (verify before trusting the FCC path):**
+- GH issues `#27518` + `#30469` report proxy `CustomLogger.async_pre_call_hook` is **BYPASSED on the Anthropic-compatible `/v1/messages` endpoint** while firing normally on `/v1/chat/completions`.
+- **Impact on this arc:** all 8 live guard blocks this session were observed on `/v1/chat/completions` (the wave). The FCC smoke drove `/v1/messages` — and we did NOT confirm guard hooks fired during that leg. If `async_filter_deployments` / `async_log_failure_event` share the `/v1/messages` bypass, **the rotation guard is silently inert on the exact path FCC uses.** This is the single most important thing for Opus to test before declaring the FCC path guard-protected: run the guard-wired proxy, drive a daily-marker 429 through `/v1/messages`, and assert `action=block` appears in the log (same waitForLog pattern). If it doesn't fire, the guard only protects `/v1/chat/completions` traffic and FCC needs a different enforcement point.
+- Scope note: the reported bypass is specifically `async_pre_call_hook` (a proxy hook); our guard uses `async_filter_deployments` (router pre-call check) + logging hooks. Whether those share the bypass is UNKNOWN — empirical test required, do not assume either way.
+
+**Fail-open cite (nuance):** the "skip cooldown when pinned/all-cooldown" grounding rests on TWO first-party sources: the reliability page's "Fallback to Specific Model ID" (operator-pasted: all-in-cooldown → fallback to specific model id, skipping cooldown check) AND the incident blog's explicit "rate limit bypass when affinity pins to a single deployment." Both confirm litellm itself treats an all-blocked pool by relaxing, not starving — our fail-open mirrors documented behavior.
+
+**Status:** GAP-3 substantially closed (all three hooks first-party-grounded; only the filter hook is "undocumented-but-exemplified"; fail-open doc-cited ×2). GAP-2 link set ready (permalinks at `v1.89.2`). NEW open item **GAP-9: verify guard hooks fire on `/v1/messages`** (empirical, Opus-lane — could be a silent MVP hole in the FCC path). All remain UNPATCHED per operator hold — research only.
