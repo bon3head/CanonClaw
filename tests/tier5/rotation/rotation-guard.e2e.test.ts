@@ -155,6 +155,64 @@ describe("guard behavior (shared guarded proxy)", () => {
     await thawAll();
   }, 30_000);
 
+  test("T3: server errors escalate strikes then recover", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      { status: 500, body: { error: { message: "internal server error", code: 500 } } },
+      { status: 500, body: { error: { message: "internal server error", code: 500 } } },
+      { status: 200, body: null, sticky: true },
+    ]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+
+    await chat(gp.url, "solo-a"); // strike 1 (0.5s block, fast ladder)
+    await Bun.sleep(700);
+    await chat(gp.url, "solo-a"); // strike 2 (1s block)
+    await Bun.sleep(1_200);
+    const r = await chat(gp.url, "solo-a"); // success phase
+    expect(r.status).toBe(200);
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=1");
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=2");
+    await thawAll();
+  }, 30_000);
+
+  test("T4: success thaws - escalation counter resets to strikes=1", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      {
+        status: 429,
+        body: { error: { message: "Too many requests, retry shortly", code: 429 } },
+        headers: { "Retry-After": "1" },
+      },
+      { status: 200, body: null },
+      {
+        status: 429,
+        body: { error: { message: "Too many requests, retry shortly", code: 429 } },
+        headers: { "Retry-After": "1" },
+        sticky: true,
+      },
+    ]);
+    await chat(gp.url, "solo-a"); // strike 1
+    await waitForLog("action=block kind=minute deployment=mock-a-id strikes=1"); // F4 gate
+    await Bun.sleep(1_300);
+    const ok = await chat(gp.url, "solo-a"); // success => thaw
+    expect(ok.status).toBe(200);
+    await waitForLog("action=thaw deployment=mock-a-id"); // F4 gate
+    await chat(gp.url, "solo-a"); // new failure after thaw
+    // second block line has IDENTICAL text to the first — poll on COUNT, not substring
+    let blocks: string[] = [];
+    const deadline = Date.now() + 4_000;
+    while (Date.now() < deadline) {
+      blocks =
+        (await readLog(gp)).match(/action=block kind=minute deployment=mock-a-id strikes=(\d)/g) ??
+        [];
+      if (blocks.length >= 2) break;
+      await Bun.sleep(200);
+    }
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    expect(blocks[blocks.length - 1]).toContain("strikes=1"); // NOT strikes=2: counter reset by success
+    await thawAll();
+  }, 30_000);
+
   test("fail-open: all deployments blocked -> unfiltered pass-through, request still attempted", async () => {
     await mock.reset();
     const daily = {
