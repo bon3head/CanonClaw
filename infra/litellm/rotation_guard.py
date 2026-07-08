@@ -82,7 +82,28 @@ class RotationGuard(CustomLogger):
             return "minute"
         return "server"
 
-    def _deadline(self, kind: str, strikes: int) -> float:
+    @staticmethod
+    def _retry_after_seconds(exception: Any) -> Optional[float]:
+        # audit F2: 3-tier header chain mirroring litellm's own _get_response_headers
+        # (exception_mapping_utils.py:173-189) — RateLimitError sets .response.headers,
+        # never a top-level .headers; .litellm_response_headers is the third real tier.
+        headers = getattr(exception, "headers", None)
+        if not headers:
+            response = getattr(exception, "response", None)
+            headers = getattr(response, "headers", None) if response is not None else None
+        if not headers:
+            headers = getattr(exception, "litellm_response_headers", None)
+        if not headers:
+            return None
+        try:
+            value = headers.get("retry-after") or headers.get("Retry-After")
+            return float(value) if value is not None else None
+        except (TypeError, ValueError, AttributeError):
+            return None
+
+    def _deadline(
+        self, kind: str, strikes: int, retry_after: Optional[float]
+    ) -> float:
         ladders = self._policy["ladders"]  # type: ignore[index]
         now = time.time()
         if kind == "daily":
@@ -92,6 +113,8 @@ class RotationGuard(CustomLogger):
                 float(lad["cap_s"]),
             )
         lad = ladders[kind]
+        if kind == "minute" and strikes == 1 and retry_after is not None:
+            return now + retry_after
         return now + min(
             float(lad["base_s"]) * (2 ** (strikes - 1)), float(lad["ceiling_s"])
         )
@@ -113,7 +136,9 @@ class RotationGuard(CustomLogger):
                 )
                 entry["strikes"] += 1
                 entry["kind"] = kind
-                entry["blocked_until"] = self._deadline(kind, entry["strikes"])
+                entry["blocked_until"] = self._deadline(
+                    kind, entry["strikes"], self._retry_after_seconds(exception)
+                )
                 strikes = entry["strikes"]
                 until = entry["blocked_until"]
             verbose_proxy_logger.info(

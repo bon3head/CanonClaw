@@ -213,6 +213,36 @@ describe("guard behavior (shared guarded proxy)", () => {
     await thawAll();
   }, 30_000);
 
+  test("T2: burst 429 excluded for the provider's Retry-After window", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      // audit F2: Retry-After (3) deliberately != minute base_s (1) — a guard that fails
+      // to read exception.response.headers would unblock after 1s and FAIL the 1.5s
+      // frozen check below. Never let these two values coincide again.
+      {
+        status: 429,
+        body: { error: { message: "Too many requests, retry shortly", code: 429 } },
+        headers: { "Retry-After": "3" },
+      },
+      { status: 200, body: null, sticky: true },
+    ]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+
+    await chat(gp.url, "solo-a"); // strike 1: minute kind, deadline = Retry-After 3s
+    await waitForLog("action=block kind=minute deployment=mock-a-id strikes=1"); // F4/F6 gate
+    const frozen = (await mock.hits())["mock-a"] ?? 0;
+
+    await Bun.sleep(1_500); // past base_s (1s) but inside Retry-After (3s)
+    const r1 = await chat(gp.url, "duo"); // must still route to mock-b only
+    expect(r1.status).toBe(200);
+    expect((await mock.hits())["mock-a"] ?? 0).toBe(frozen); // proves 3-tier Retry-After honored
+
+    await Bun.sleep(2_000); // Retry-After elapsed (~3.5s total)
+    const r2 = await chat(gp.url, "solo-a"); // mock-a serves again (phase 2 success)
+    expect(r2.status).toBe(200);
+    await thawAll();
+  }, 30_000);
+
   test("fail-open: all deployments blocked -> unfiltered pass-through, request still attempted", async () => {
     await mock.reset();
     const daily = {
@@ -231,6 +261,28 @@ describe("guard behavior (shared guarded proxy)", () => {
     await waitForLog("rotation-guard action=fail-open model=duo");
     const hitsAfter = ((await mock.hits())["mock-a"] ?? 0) + ((await mock.hits())["mock-b"] ?? 0);
     expect(hitsAfter).toBeGreaterThan(hitsBefore); // upstream attempted, not starved
+    await thawAll();
+  }, 30_000);
+
+  test("T8: streaming failure classified same as non-streaming", async () => {
+    await mock.reset();
+    await mock.script("mock-a", [
+      {
+        status: 429,
+        body: { error: { message: "Rate limit exceeded: free-models-per-day", code: 429 } },
+        sticky: true,
+      },
+    ]);
+    await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
+    const r = await chat(gp.url, "solo-a", { stream: true });
+    expect(r.status).toBeGreaterThanOrEqual(400);
+    // poll log briefly: streaming failure handler fires via async task
+    let seen = false;
+    for (let i = 0; i < 10 && !seen; i++) {
+      await Bun.sleep(300);
+      seen = (await readLog(gp)).includes("action=block kind=daily deployment=mock-a-id");
+    }
+    expect(seen).toBe(true);
     await thawAll();
   }, 30_000);
 });
