@@ -1,6 +1,9 @@
 stack/.env
 .env
 **/.env
+.env-old
+**/.env-old
+docs/.tmp/
 .cookies_header.txt
 .gemini/settings.json
 .claude/settings.json
