@@ -85,6 +85,35 @@ deny shape (reason = captured text). Do NOT relax the guard itself (`tdd_guard_s
 > itself blocked the prerequisite import edit) — deviation recorded here, behavior pinned by the test.
 > Candidate upstream issue: validator has no retry and swallows the raw model text (dispatch atom R2c).
 
+## FP-4 — protect-facts.sh:77 redirect rule matches `->` arrow in a quoted commit message (1 hit, 2026-07-08) — OPEN
+
+**Rule as written (line 77, "Universal redirect catch"):**
+`>+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging|facts\.evidence)([[:space:]]|$|[\"\'])`
+matches anywhere in the normalized command. It cannot tell a shell redirect operator from a `>`
+that is *inside a quoted string argument*.
+
+**Session evidence (legit op, denied "redirect to .facts/.facts.staging detected"):**
+A single `git add .facts … && git commit` where the commit message was built inline with
+`printf '...staging -> .facts + evidence...' > "$MSG"`. The redirect (`> "$MSG"`) targeted the
+message file, NOT `.facts` — but the message *text* `-> .facts` supplied a `>` (from `->`),
+a space, then `.facts`, satisfying the regex. The actual git operations (`git add`, `git commit -F`)
+are not blocked by any rule in this hook; only the incidental arrow-in-message tripped it.
+
+**Impact:** any Bash command whose text contains the substring `> .facts` (or `->.facts`,
+`-> .facts.staging`, etc.) — including commit messages, echoed docs, or heredocs describing the
+promote flow — is denied even when no redirect touches the ledger.
+
+**Fix candidate (spec + red test first):** the redirect rule should only fire on a redirect
+*operator*, i.e. require the `>` to be preceded by start-of-segment / whitespace / a fd digit and
+NOT be part of `->`. Minimal: exclude a preceding `-` (`(^|[^-])>+…`). Better: tokenize/segment-scope
+as in FP-1 §fix-candidate item 2 so quoted-string content is never scanned as shell syntax.
+Deny-cases (`cmd > .facts`, `>> .facts.staging`) must still deny; allow-cases (message text
+`staging -> .facts`) must pass.
+
+**Workaround used (agent discipline, no substance change):** write the commit message via the Write
+tool to a file, then `git commit -F <file>`; phrase prose as "staging into .facts" rather than
+"staging -> .facts". The `->` was incidental phrasing, not the operation.
+
 ## Non-entries (true positives, recorded to prevent re-litigation)
 - `hookify.block-tdd-bypass` denying Bash `cp` of a `.ts` into the tree — by design; git content-restore
   is the sanctioned recovery path for tracked bytes (used successfully for the mirror regression).
