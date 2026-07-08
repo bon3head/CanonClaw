@@ -981,3 +981,13 @@
   id: rotation-guard-policy-and-adapter
   command: test -s infra/litellm/rotation_guard.py && grep -q 'class RotationGuard' infra/litellm/rotation_guard.py && grep -q 'guard_instance' infra/litellm/rotation_guard.py && grep -qE 'daily:|minute:|server:' infra/litellm/rotation-policy.yaml && grep -q free-models-per-day infra/litellm/rotation-policy.yaml
   tags: [ implemented, rotation-guard, litellm, adapter ]
+
+- label: Rotation-guard behavior contract T1-T8 green (daily/burst/server/thaw/fail-open/streaming/containment)
+  id: rotation-guard-behavior-contract
+  command: bun test tests/tier5/rotation/rotation-guard.e2e.test.ts
+  tags: [ implemented, rotation-guard, tier5, tests ]
+
+- label: rotation_guard callbacks wired as the litellm_settings callbacks key (anchored, comment-tolerant)
+  id: rotation-guard-production-wired
+  command: grep -qE '^[[:space:]]*callbacks:[[:space:]]*rotation_guard\.guard_instance[[:space:]]*(#.*)?$' infra/litellm/litellm-config.yaml
+  tags: [ implemented, rotation-guard, litellm, config ]

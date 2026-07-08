@@ -131,31 +131,3 @@
   staged_at: 2026-07-05T21:55:34.367Z
   chronology:
     staged_in_commit: pending
-- label: Rotation-guard behavior contract T1-T8 green
-    (daily/burst/server/thaw/fail-open/streaming/containment)
-  id: rotation-guard-behavior-contract
-  command: bun test tests/tier5/rotation/rotation-guard.e2e.test.ts
-  tags:
-    - spec
-    - rotation-guard
-    - tier5
-    - tests
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T20:34:23.124Z
-  chronology:
-    staged_in_commit: pending
-- label: rotation_guard callbacks wired as the litellm_settings callbacks key
-    (anchored, comment-tolerant)
-  id: rotation-guard-production-wired
-  command: grep -qE
-    '^[[:space:]]*callbacks:[[:space:]]*rotation_guard\.guard_instance[[:space:]]*(#.*)?$'
-    infra/litellm/litellm-config.yaml
-  tags:
-    - spec
-    - rotation-guard
-    - litellm
-    - config
-  spec: docs/superpowers/specs/2026-07-06-rotation-guard-design.md
-  staged_at: 2026-07-06T23:33:18.618Z
-  chronology:
-    staged_in_commit: pending

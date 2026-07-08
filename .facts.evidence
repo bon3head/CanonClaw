@@ -269,3 +269,18 @@ evidence:
     test_file_shas: []
     red_evidence_sha: local-promote
     green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  rotation-guard-behavior-contract:
+    bundle_hash: 6e55d763e928ddf37767fc13118c7959967cfd2869843264990fb97c532849f7
+    promoted_at: 2026-07-08T15:35:23.153Z
+    promoted_by: local-promote
+    test_file_shas:
+      - eeeb426eb2a7a0725a4ed25b9fb2b5e3a36e15a3f3b31855d0a7db43ace8b2f2
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  rotation-guard-production-wired:
+    bundle_hash: 2e973ddb363c754429b19e574079eeb77c79e4515cdab800576291d8bc039da1
+    promoted_at: 2026-07-08T15:40:06.024Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
