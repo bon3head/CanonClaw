@@ -165,13 +165,13 @@ describe("guard behavior (shared guarded proxy)", () => {
     await mock.script("mock-b", [{ status: 200, body: null, sticky: true }]);
 
     await chat(gp.url, "solo-a"); // strike 1 (0.5s block, fast ladder)
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=1"); // F4: gate strike-1 landing before the timed second request
     await Bun.sleep(700);
     await chat(gp.url, "solo-a"); // strike 2 (1s block)
+    await waitForLog("action=block kind=server deployment=mock-a-id strikes=2"); // F4: gate strike-2 landing before recovery
     await Bun.sleep(1_200);
     const r = await chat(gp.url, "solo-a"); // success phase
     expect(r.status).toBe(200);
-    await waitForLog("action=block kind=server deployment=mock-a-id strikes=1");
-    await waitForLog("action=block kind=server deployment=mock-a-id strikes=2");
     await thawAll();
   }, 30_000);
 
