@@ -60,6 +60,7 @@ router_settings:
     InternalServerErrorAllowedFails: 3
 
 litellm_settings:
+  callbacks: rotation_guard.guard_instance    # rotation-guard adapter (spec 2026-07-06)
   drop_params: true                           # tolerate provider param differences (e.g. Gemini)
   request_timeout: 120
   num_retries: 3
