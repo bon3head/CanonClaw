@@ -52,9 +52,21 @@ def _load_policy() -> Optional[dict]:
             or "markers" not in policy
         ):
             raise ValueError(f"malformed rotation policy: {path}")
-        for kind in ("daily", "minute", "server"):
+        # F2: _deadline reads these leaves unconditionally; a kind present without its
+        # leaves would arm a KeyError at failure time. Reject here so the guard NO-OPs.
+        ladder_leaves = {
+            "daily": ("floor_s", "cap_s"),
+            "minute": ("base_s", "ceiling_s"),
+            "server": ("base_s", "ceiling_s"),
+        }
+        for kind, leaves in ladder_leaves.items():
             if kind not in policy["ladders"]:
                 raise ValueError(f"rotation policy missing ladder: {kind}")
+            for leaf in leaves:
+                if leaf not in (policy["ladders"][kind] or {}):
+                    raise ValueError(
+                        f"rotation policy ladder '{kind}' missing key: {leaf}"
+                    )
         return policy
     except Exception as e:  # containment: guard must never break the proxy
         verbose_proxy_logger.error(
@@ -156,6 +168,11 @@ class RotationGuard(CustomLogger):
                 return healthy_deployments
             now = time.time()
             allowed = []
+            # F3 invariant: this read is deliberately lock-free. It is race-free ONLY
+            # because no locked critical section in this class contains an await —
+            # asyncio's cooperative scheduling means the dict cannot mutate mid-read.
+            # If any `async with self._lock:` block ever gains an await, take the lock
+            # here too.
             for dep in healthy_deployments:
                 dep_id = (dep.get("model_info") or {}).get("id")
                 entry = self._state.get(str(dep_id)) if dep_id else None
