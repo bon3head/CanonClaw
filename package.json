@@ -2,7 +2,7 @@
   "name": "antonio-sovereign-harness",
   "version": "0.1.0",
   "private": true,
-  "description": "ASH — sovereign local-first agentic harness (data-processing utility)",
+  "description": "ASH \u2014 sovereign local-first agentic harness (data-processing utility)",
   "type": "module",
   "module": "src/ash-core/index.ts",
   "scripts": {
@@ -25,7 +25,8 @@
     "tier5:install": "bun run scripts/install-tier5.ts",
     "a0:dispatch": "bun run scripts/a0-dispatch-cli.ts",
     "a0:health": "bun run scripts/a0-health-server.ts",
-    "a0:fleet": "bun run scripts/a0-fleet-cli.ts"
+    "a0:fleet": "bun run scripts/a0-fleet-cli.ts",
+    "solo:lint": "bun run scripts/solo-config-lint.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc}": [
