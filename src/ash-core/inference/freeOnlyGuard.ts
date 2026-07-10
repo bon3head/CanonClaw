@@ -1,6 +1,7 @@
 const FREE_SUFFIXES = [":free"];
 // free-tier providers whose default catalog exposes no paid-by-default ids
-const FREE_PROVIDERS_ALLOW = new Set(["groq", "cerebras", "sambanova"]);
+// (nvidia_nim: integrate.api.nvidia.com dev tier is free by construction — solo arc L2/L4)
+const FREE_PROVIDERS_ALLOW = new Set(["groq", "cerebras", "sambanova", "nvidia_nim"]);
 // Whole-id matches for OpenRouter's zero-cost Free Models Router (the free-any
 // fallback). Exact strings — not a prefix/suffix rule — to stay fail-closed.
 // LiteLLM requires the double-prefix form (PROVIDER-MODELS-REFERENCE §B); the

@@ -1,5 +1,5 @@
-import { test, expect } from "bun:test";
-import { isFreeModelId, assertFreeOnly } from "../../../src/ash-core/inference/freeOnlyGuard";
+import { expect, test } from "bun:test";
+import { assertFreeOnly, isFreeModelId } from "../../../src/ash-core/inference/freeOnlyGuard";
 
 test("recognizes :free suffix and known free-tier providers as free", () => {
   expect(isFreeModelId("openrouter/qwen/qwen3-coder:free")).toBe(true);
@@ -22,4 +22,11 @@ test("the paid-capable Auto Router is NOT free (fail-closed)", () => {
 });
 test("assertFreeOnly throws naming the first paid id", () => {
   expect(() => assertFreeOnly(["openrouter/x:free", "openai/gpt-4o"])).toThrow("openai/gpt-4o");
+});
+// SOLO arc L4 (spec 2026-07-08 §4, RES-4): nvidia_nim is free-by-construction
+// (integrate.api.nvidia.com dev tier) and hosts the NIM side of dual-provider
+// solo groups — the predicate must recognize it like the other free-tier providers.
+test("recognizes nvidia_nim provider as free (solo NIM deployments)", () => {
+  expect(isFreeModelId("nvidia_nim/nvidia/nemotron-3-super-120b-a12b")).toBe(true);
+  expect(isFreeModelId("nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b")).toBe(true);
 });

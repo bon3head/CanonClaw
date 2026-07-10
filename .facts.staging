@@ -131,3 +131,29 @@
   staged_at: 2026-07-05T21:55:34.367Z
   chronology:
     staged_in_commit: pending
+- label: solo-* groups in litellm-config.yaml are homogeneous single-model
+    key-rotation pools (OR+NIM only, free-form slugs) and never appear in router
+    fallbacks, enforced by the solo:lint config linter
+  id: solo-model-selection-config
+  command: bun run solo:lint && bun test tests/scripts/solo-config-lint.test.ts
+  tags:
+    - spec
+    - tier5
+    - solo-selection
+  spec: docs/superpowers/specs/2026-07-08-solo-model-selection-design.md
+  staged_at: 2026-07-10T23:50:48.298Z
+  chronology:
+    staged_in_commit: pending
+- label: freeOnlyGuard.isFreeModelId recognizes solo model ids (openrouter :free
+    suffix and nvidia_nim/* provider) so the runtime free-only layer covers the
+    solo axis
+  id: free-only-solo-enforcement
+  command: bun test tests/ash/inference/freeOnlyGuard.test.ts
+  tags:
+    - spec
+    - tier5
+    - solo-selection
+  spec: docs/superpowers/specs/2026-07-08-solo-model-selection-design.md
+  staged_at: 2026-07-10T23:50:48.411Z
+  chronology:
+    staged_in_commit: pending
