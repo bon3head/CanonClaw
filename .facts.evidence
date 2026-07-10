@@ -284,3 +284,19 @@ evidence:
     test_file_shas: []
     red_evidence_sha: local-promote
     green_evidence_sha: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  solo-model-selection-config:
+    bundle_hash: 18711888c3ce3777a4e0d5b9149b2f1995cbc70ee0f48d68047f5ca9b64ded5b
+    promoted_at: 2026-07-10T23:58:20.268Z
+    promoted_by: local-promote
+    test_file_shas:
+      - e3f62024b65707a12cd66e7e75ba3458fc02093ca5acdf79cd93a65ea8286380
+    red_evidence_sha: local-promote
+    green_evidence_sha: e08e1ce11c1f60cc9d462b553597e391b433792d0353d4ee621e4ba7f9d0098b
+  free-only-solo-enforcement:
+    bundle_hash: d1d1fa98e5718ebc1633524fe7beec6df0cb58d34ba52e1c906631558e6499cb
+    promoted_at: 2026-07-10T23:58:20.651Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 38fcf3cd3fca52ac16a89c82b09a7ee22df66aa5c1ad9a03bbcddc2a49471217
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667

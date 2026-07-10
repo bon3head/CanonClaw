@@ -991,3 +991,13 @@
   id: rotation-guard-production-wired
   command: grep -qE '^[[:space:]]*callbacks:[[:space:]]*rotation_guard\.guard_instance[[:space:]]*(#.*)?$' infra/litellm/litellm-config.yaml
   tags: [ implemented, rotation-guard, litellm, config ]
+
+- label: solo-* groups in litellm-config.yaml are homogeneous single-model key-rotation pools (OR+NIM only, free-form slugs) and never appear in router fallbacks, enforced by the solo:lint config linter
+  id: solo-model-selection-config
+  command: bun run solo:lint && bun test tests/scripts/solo-config-lint.test.ts
+  tags: [ implemented, tier5, solo-selection ]
+
+- label: freeOnlyGuard.isFreeModelId recognizes solo model ids (openrouter :free suffix and nvidia_nim/* provider) so the runtime free-only layer covers the solo axis
+  id: free-only-solo-enforcement
+  command: bun test tests/ash/inference/freeOnlyGuard.test.ts
+  tags: [ implemented, tier5, solo-selection ]

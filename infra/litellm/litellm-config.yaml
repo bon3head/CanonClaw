@@ -8,7 +8,7 @@
 # Model-id drift is REAL — every id below was hit live; dead ones were pruned. Re-verify before changing.
 #
 # OPERATOR SETUP ([ENV] Task 1.3): per-deployment env vars in a chmod-600 .env (NEVER committed):
-#   OPENROUTER_KEY_1..6  GROQ_KEY_1..3  CEREBRAS_KEY_1..5  SAMBANOVA_KEY_1..4  MISTRAL_KEY_1  NIM_KEY_1..2
+#   OPENROUTER_KEY_1..6  GROQ_KEY_1..3  CEREBRAS_KEY_1..2  SAMBANOVA_KEY_1..4  MISTRAL_KEY_1  NIM_KEY_1..5
 #   (each key = separate account; quota pools stack)
 #   boot: source .venv/bin/activate && set -a && source .env && set +a && litellm --config infra/litellm/litellm-config.yaml
 # =====================================================================================
@@ -45,6 +45,42 @@ model_list:
   # NOTE: via LiteLLM the slug is openrouter/openrouter/free (provider-prefix + model); bare openrouter/free
   # makes LiteLLM send model="free" -> 502. Response .model field reveals which free model actually served.
   - { model_name: free-any,  litellm_params: { model: openrouter/openrouter/free,                        api_key: os.environ/OPENROUTER_KEY_1 } }
+
+  # ===== SOLO axis (spec 2026-07-08 solo-model-selection; slugs live-probed 2026-07-10) =====
+  # solo-<model> = ONE underlying model x N keys; rotation runs over KEYS. OR+NIM only.
+  # PURE fallback: solo groups must NEVER appear in router_settings.fallbacks (honest 429).
+  # Guarded by `bun run solo:lint` (free-form + homogeneous + fallback-pure).
+  # --- solo-nemotron-super : dual-provider (NIM + OR :free, same model) ---
+  - { model_name: solo-nemotron-super, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b,       api_key: os.environ/NIM_KEY_1 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b,       api_key: os.environ/NIM_KEY_2 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b,       api_key: os.environ/NIM_KEY_3 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b,       api_key: os.environ/NIM_KEY_4 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b,       api_key: os.environ/NIM_KEY_5 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_1 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_2 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_3 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_4 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_5 } }
+  - { model_name: solo-nemotron-super, litellm_params: { model: openrouter/nvidia/nemotron-3-super-120b-a12b:free,  api_key: os.environ/OPENROUTER_KEY_6 } }
+  # --- solo-nemotron-ultra : dual-provider (RES-3: ultra PRESENT on NIM; RES-2: :free on OR) ---
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b,       api_key: os.environ/NIM_KEY_1 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b,       api_key: os.environ/NIM_KEY_2 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b,       api_key: os.environ/NIM_KEY_3 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b,       api_key: os.environ/NIM_KEY_4 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b,       api_key: os.environ/NIM_KEY_5 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_1 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_2 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_3 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_4 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_5 } }
+  - { model_name: solo-nemotron-ultra, litellm_params: { model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free,  api_key: os.environ/OPENROUTER_KEY_6 } }
+  # --- solo-venice : OR-exclusive (RES-2 live slug) ---
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_1 } }
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_2 } }
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_3 } }
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_4 } }
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_5 } }
+  - { model_name: solo-venice, litellm_params: { model: openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition:free, api_key: os.environ/OPENROUTER_KEY_6 } }
 
 router_settings:
   routing_strategy: usage-based-routing-v2
