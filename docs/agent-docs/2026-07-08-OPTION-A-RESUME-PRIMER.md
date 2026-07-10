@@ -26,7 +26,8 @@
      NIM_KEY_2-5) → **22 deployments**, every slot backed by .env, zero gaps/spares. YAML parses.
 
 ## NOT DONE (resume here, in order)
-1. **§1 LIVE GATE (ratify Option A) — HIGHEST PRIORITY, ~10 min:**
+1. **§1 LIVE GATE — ✅ DONE 2026-07-10 (Fable): RATIFIED.** Evidence: `docs/agent-docs/2026-07-10-option-a-live-gate-evidence.md`.
+   Found+fixed `.env` bracket contamination (build_env.py strip bug — gateway first booted keyless). Guard fired live 8×; claude-CLI leg wiring proven, client hang routed to SOLO. Original spec below for reference:
    - Boot: `set -a && source .env && set +a && PYTHONPATH= .venv/bin/litellm --config infra/litellm/litellm-config.yaml --port 4000`
      (or reuse `$CLAUDE_JOB_DIR/tmp/run-fcc-stack.sh start` — but that also boots FCC; for Option A just need :4000).
      NOTE: keys now in `.env`, so DON'T need the inline-key stack script anymore.
