@@ -101,6 +101,20 @@ describe("protect-facts hook", () => {
     expect(r.stdout).toContain('"permissionDecision":"deny"');
   });
 
+  // FP-4 (docs/agent-docs/HOOK-FALSE-POSITIVE-REGISTER.md): the redirect rule must fire
+  // only on a redirect OPERATOR. A `->` arrow inside quoted message text is prose, not a
+  // redirect — the 2026-07-08 close-out commit was denied for exactly this phrasing.
+  test("allows arrow-in-quoted-text mentioning .facts (FP-4: not a redirect)", () => {
+    const r = runHook({
+      tool_name: "Bash",
+      tool_input: {
+        command: `printf 'promote: staging -> .facts + evidence verdicts' > /tmp/commit-msg.txt`,
+      },
+    });
+    expect(r.stdout).toBe("");
+    expect(r.exitCode).toBe(0);
+  });
+
   // FP-1 (docs/agent-docs/HOOK-FALSE-POSITIVE-REGISTER.md): echo/awk as separators or
   // pipe filters in a READ-ONLY compound command must not trip the mutation-verb rule.
   test("allows read-only compound with echo separator and .facts grep", () => {

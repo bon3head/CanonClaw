@@ -73,8 +73,11 @@ case "$TOOL_NAME" in
       NORM="$(printf '%s' "$NORM" | sed -E 's/^[[:space:]]*(bash|sh)[[:space:]]+-c[[:space:]]+["'\'']?//')"
     done
 
-    # Universal redirect catch
-    if matches "$NORM" ">+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging|facts\.evidence)([[:space:]]|$|[\"\'])"; then
+    # Universal redirect catch.
+    # FP-4 (register): require the > to be a redirect OPERATOR — start-of-string or any
+    # non-hyphen char before it. Excludes `->` arrows in quoted prose while keeping
+    # `>`, `>>`, `2>`, `1>>` (digit/space/word char all satisfy [^-]).
+    if matches "$NORM" "(^|[^-])>+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging|facts\.evidence)([[:space:]]|$|[\"\'])"; then
       emit_deny "Tier 5: redirect to .facts/.facts.staging detected in Bash command. Use bun run facts:stage instead."
     fi
 

@@ -85,7 +85,15 @@ deny shape (reason = captured text). Do NOT relax the guard itself (`tdd_guard_s
 > itself blocked the prerequisite import edit) — deviation recorded here, behavior pinned by the test.
 > Candidate upstream issue: validator has no retry and swallows the raw model text (dispatch atom R2c).
 
-## FP-4 — protect-facts.sh:77 redirect rule matches `->` arrow in a quoted commit message (1 hit, 2026-07-08) — OPEN
+## FP-4 — protect-facts.sh:77 redirect rule matches `->` arrow in a quoted commit message (1 hit, 2026-07-08) — FIXED 2026-07-10
+
+> **FIXED red-first (Fable):** allow-case test added to `tests/tier5/hooks/protect-facts.test.ts`
+> ("allows arrow-in-quoted-text mentioning .facts") — watched fail 15/1 against the old rule, then
+> the minimal fix candidate below applied verbatim (`(^|[^-])>+…`): 16/16 green, all deny-cases
+> still deny (`>> .facts`, `bash -c` wrapper, tee, sed -i, git-mutation). tdd-guard report primed
+> at both red and green. Residual known-limit: regex-on-unparsed-string remains heuristic
+> (quoted real redirects, heredocs, `$VAR` targets) — tokenizer/segment-scoping stays the
+> long-term candidate per FP-1 §fix-candidate item 2.
 
 **Rule as written (line 77, "Universal redirect catch"):**
 `>+[[:space:]]*[\"\']?[^[:space:]\"\']*\.(facts|facts\.staging|facts\.evidence)([[:space:]]|$|[\"\'])`
