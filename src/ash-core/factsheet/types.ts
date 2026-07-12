@@ -27,6 +27,9 @@ export interface Diff {
   changedFiles: ChangedFile[];
   testCommittedAt?: number;
   implCommittedAt?: number;
+  /** Commit ref the claimed hashes are independently verified AGAINST (layer H).
+   * Absent ⇒ H abstains (fail-closed) — never verify a claim against itself. */
+  commitRef?: string;
 }
 
 export interface LayerResult {

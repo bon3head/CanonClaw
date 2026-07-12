@@ -1,5 +1,5 @@
 // tests/ash/factsheet/fullGate.test.ts
-import { test, expect } from "bun:test";
+import { expect, test } from "bun:test";
 import { ALL_LAYERS, runFullGate } from "@ash/factsheet/fullGate";
 import type { Diff, Fact, VerifyCtx } from "@ash/factsheet/types";
 
@@ -22,6 +22,7 @@ const baseDiff: Diff = {
   changedFiles: [{ path: "src/foo.ts", lang: "ts" }],
   testCommittedAt: 1,
   implCommittedAt: 1,
+  commitRef: "c123",
 };
 
 /** A fully-grounded ctx where A/B/C/D/H all pass and F/G1 can be overridden. */
@@ -57,17 +58,7 @@ function makeCtx(overrides: Partial<VerifyCtx> = {}): VerifyCtx {
 // ---------------------------------------------------------------------------
 
 test("ALL_LAYERS order is [A,B,C,D,E,F,G,G,H]", () => {
-  expect(ALL_LAYERS.map((l) => l.layer)).toEqual([
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "G",
-    "H",
-  ]);
+  expect(ALL_LAYERS.map((l) => l.layer)).toEqual(["A", "B", "C", "D", "E", "F", "G", "G", "H"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -150,8 +141,7 @@ test("advisory E and G2 abstain when llm absent ⇒ overall=pass", async () => {
 test("all-pass: fully grounded ctx ⇒ overall=pass", async () => {
   const ctx = makeCtx({
     llm: {
-      complete: async (_prompt: string, _opts?: { model?: string }) =>
-        "MATCH:0.95",
+      complete: async (_prompt: string, _opts?: { model?: string }) => "MATCH:0.95",
     },
   });
 

@@ -14,13 +14,22 @@ export const tamperEvidenceLayer: LayerVerifier = {
       };
     }
 
+    // No commit ref — verifying the claim against itself is a tautology.
+    if (!diff.commitRef) {
+      return {
+        layer: "H",
+        verdict: "needs-human-review",
+        reason: "no commit ref — cannot independently verify provenance",
+      };
+    }
+
     let expectedImpl: string;
     let expectedTest: string;
     let identity: string;
 
     try {
-      expectedImpl = ctx.git.implHashAt(diff.implHash);
-      expectedTest = ctx.git.testHashAt(diff.testHash);
+      expectedImpl = ctx.git.implHashAt(diff.commitRef);
+      expectedTest = ctx.git.testHashAt(diff.commitRef);
       identity = ctx.git.promotedByIdentity(fact.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

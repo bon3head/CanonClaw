@@ -1,5 +1,5 @@
 // tests/ash/factsheet/layers/tamperEvidence.test.ts
-import { test, expect } from "bun:test";
+import { expect, test } from "bun:test";
 import { tamperEvidenceLayer } from "@ash/factsheet/layers/tamperEvidence";
 import type { Diff, Fact, GitProvenance, VerifyCtx } from "@ash/factsheet/types";
 
@@ -7,12 +7,12 @@ const fact: Fact = { id: "fact-42", label: "my fact", lifecycle: "implemented", 
 const diff: Diff = {
   implHash: "aabbcc",
   testHash: "ddeeff",
+  commitRef: "c123",
   changedFiles: [],
 };
 
 /** Build a minimal VerifyCtx with a canned GitProvenance. */
-const ctxWithGit = (git: GitProvenance): VerifyCtx =>
-  ({ git }) as unknown as VerifyCtx;
+const ctxWithGit = (git: GitProvenance): VerifyCtx => ({ git }) as unknown as VerifyCtx;
 
 /** VerifyCtx with no git port at all. */
 const ctxNoGit: VerifyCtx = {} as unknown as VerifyCtx;
@@ -85,7 +85,9 @@ test("unknown identity => fail naming the identity", async () => {
 
 test("git method throws => needs-human-review (tool-failure-closed)", async () => {
   const throwingGit: GitProvenance = {
-    implHashAt: (_c: string) => { throw new Error("git exploded"); },
+    implHashAt: (_c: string) => {
+      throw new Error("git exploded");
+    },
     testHashAt: (_c: string) => diff.testHash,
     promotedByIdentity: (_id: string) => "facts-bot[bot]",
   };
@@ -97,7 +99,9 @@ test("git method throws => needs-human-review (tool-failure-closed)", async () =
 test("testHashAt throws => needs-human-review (tool-failure-closed)", async () => {
   const ctx = ctxWithGit({
     implHashAt: (_c: string) => diff.implHash,
-    testHashAt: (_c: string) => { throw new Error("git boom"); },
+    testHashAt: (_c: string) => {
+      throw new Error("git boom");
+    },
     promotedByIdentity: (_id: string) => "facts-bot[bot]",
   });
   const r = await tamperEvidenceLayer.verify(fact, diff, ctx);
@@ -109,11 +113,27 @@ test("promotedByIdentity throws => needs-human-review (tool-failure-closed)", as
   const ctx = ctxWithGit({
     implHashAt: (_c: string) => diff.implHash,
     testHashAt: (_c: string) => diff.testHash,
-    promotedByIdentity: (_id: string) => { throw new Error("git boom"); },
+    promotedByIdentity: (_id: string) => {
+      throw new Error("git boom");
+    },
   });
   const r = await tamperEvidenceLayer.verify(fact, diff, ctx);
   expect(r.verdict).toBe("needs-human-review");
   expect(r.reason).toMatch(/git error/i);
+});
+
+// W3 review 🔴 fix (2026-07-10): the layer previously passed diff.implHash itself as the
+// commit argument — verifying the claim against itself (tautology). Independent
+// verification requires a commit ref distinct from the claimed hashes.
+test("no commitRef => needs-human-review (cannot independently verify)", async () => {
+  const noRef: Diff = { implHash: "aabbcc", testHash: "ddeeff", changedFiles: [] };
+  const r = await tamperEvidenceLayer.verify(
+    fact,
+    noRef,
+    ctxWithGit(matchingGit("facts-bot[bot]")),
+  );
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/commit ref/i);
 });
 
 test("local-promote + hash mismatch => fail (hash check precedes identity)", async () => {
