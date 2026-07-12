@@ -1,5 +1,5 @@
 // tests/ash/factsheet/layers/mutation.test.ts
-import { test, expect } from "bun:test";
+import { expect, test } from "bun:test";
 import { mutationLayer } from "@ash/factsheet/layers/mutation";
 import type { Diff, Fact, MutationResult, VerifyCtx } from "@ash/factsheet/types";
 
@@ -57,8 +57,22 @@ test("no mutation runner => needs-human-review (tool absent, fail-closed)", asyn
 });
 test("mutation runner that throws => needs-human-review (tool-failure-closed)", async () => {
   const ctx = {
-    mutation: { run: async () => { throw new Error("runner crashed"); } },
+    mutation: {
+      run: async () => {
+        throw new Error("runner crashed");
+      },
+    },
   } as unknown as VerifyCtx;
   const r = await mutationLayer.verify(fact, diff, ctx);
   expect(r.verdict).toBe("needs-human-review");
+});
+
+// Reviewer 🔵 (2026-07-10): no bounds check — a malformed adapter reporting
+// mutantsKilled > mutantsTotal produced a nonsensical score > 1 and passed
+// silently. Malformed mutation data must abstain, not pass.
+test("mutantsKilled > mutantsTotal (malformed adapter data) => needs-human-review", async () => {
+  const r = await mutationLayer.verify(fact, diff, ctxM(5, 3));
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/malformed/i);
+  expect(r.reason).toContain("mutantsKilled=5");
 });
