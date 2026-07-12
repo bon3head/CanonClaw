@@ -168,8 +168,8 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 - [ ] **FS-E.2** Add metamorphic-relation hooks where invariants are declarable (e.g. idempotence,
       ordering) — output must obey the relation under input transforms.
 - [ ] **FS-E.3** Record `consistency_score` on the fact; below threshold → `needs-human-review`.
-- [ ] **FS-E.4** Test: an impl that passes its own narrow test but contradicts the spec summary
-      is flagged (not silently `@implemented`).
+- [x] **FS-E.4** Test: an impl that passes its own narrow test but contradicts the spec summary
+      is flagged (not silently `@implemented`). *(2026-07-12: roundTrip.test.ts — low match ⇒ needs-human-review)*
 
 ### SP1.F — Confidence / abstention (NEW — "the model knows it hallucinated")
 - [ ] **FS-F.1** Capture per-implementation uncertainty signals available from the executor:
@@ -178,7 +178,7 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 - [ ] **FS-F.2** Calibrate a threshold τ on a held-out set; map signals → calibrated `confidence_score`.
 - [ ] **FS-F.3** Gate policy: `confidence ≥ τ` AND layers A–E,G green → eligible `@implemented`;
       else → `needs-human-review` (abstain), surfaced to the orchestrator.
-- [ ] **FS-F.4** Test: a low-confidence generation is routed to abstain, never auto-promoted.
+- [x] **FS-F.4** Test: a low-confidence generation is routed to abstain, never auto-promoted. *(2026-07-12: confidence.test.ts — high disagreement ⇒ needs-human-review)*
 
 ### SP1.G — LLM-as-judge jury + mutation testing (upgrade test-quality-lint)
 - [ ] **FS-G.1** Add **mutation testing**: a fact's test must kill ≥1 injected mutant. Tooling per
@@ -187,14 +187,14 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
       tautological? (b) does impl satisfy the requirement? (c) is the test over-fit? Mitigate judge
       bias via jury + require evidence (test output) not vibes.
 - [ ] **FS-G.3** Integrate PGS-style property generation where feasible (Generator/Tester loop).
-- [ ] **FS-G.4** Test: a trivially-passing/over-fit test fails the gate even though `bun test` is green.
+- [x] **FS-G.4** Test: a trivially-passing/over-fit test fails the gate even though `bun test` is green. *(2026-07-12: mutation.test.ts — 0 mutants killed ⇒ fail, DOD-3)*
 
 ### SP1.H — Tamper-evident provenance (have via Tier 5; integrate)
 - [ ] **FS-H.1** Confirm only the CI bot identity (`facts-bot[bot]`) can write canonical
       `@implemented` on protected branch (Tier-5 Layer 4).
 - [ ] **FS-H.2** Bind each `@implemented` evidence block to `impl_hash` + `test_hash` at the
       claimed commit; chain to prior record (hash-chain / git-provenance).
-- [ ] **FS-H.3** Test: a locally-promoted fact (non-bot signer) is NOT trusted by the merge gate.
+- [x] **FS-H.3** Test: a locally-promoted fact (non-bot signer) is NOT trusted by the merge gate. *(2026-07-12: tamperEvidence.test.ts — local-promote ⇒ needs-human-review; unknown signer ⇒ fail)*
 
 ### SP1.Z — SP1 done-gate
 - [ ] **FS-Z.1** All layers A–H pass for a real sample feature, test-first, gated, reviewed.
