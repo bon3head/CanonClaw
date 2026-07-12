@@ -76,3 +76,11 @@ test("mutantsKilled > mutantsTotal (malformed adapter data) => needs-human-revie
   expect(r.reason).toMatch(/malformed/i);
   expect(r.reason).toContain("mutantsKilled=5");
 });
+
+// Reviewer 🟡 (2026-07-12): the malformed-data guard checked only the upper
+// bound. Negative counts are equally nonsensical and must also abstain.
+test("negative mutant counts (malformed adapter data) => needs-human-review", async () => {
+  const r = await mutationLayer.verify(fact, diff, ctxM(-1, 3));
+  expect(r.verdict).toBe("needs-human-review");
+  expect(r.reason).toMatch(/malformed/i);
+});

@@ -25,13 +25,13 @@ export const mutationLayer: LayerVerifier = {
         reason: `mutation runner failed: ${msg}`,
       };
     }
-    // Malformed adapter data — a kill count exceeding the mutant total is
-    // meaningless; abstain rather than pass on nonsense.
-    if (res.mutantsKilled > res.mutantsTotal) {
+    // Malformed adapter data — a kill count exceeding the mutant total, or any
+    // negative count, is meaningless; abstain rather than pass on nonsense.
+    if (res.mutantsKilled > res.mutantsTotal || res.mutantsKilled < 0 || res.mutantsTotal < 0) {
       return {
         layer: "G",
         verdict: "needs-human-review",
-        reason: `malformed mutation result: mutantsKilled=${res.mutantsKilled} > mutantsTotal=${res.mutantsTotal}`,
+        reason: `malformed mutation result: mutantsKilled=${res.mutantsKilled} mutantsTotal=${res.mutantsTotal}`,
       };
     }
 
