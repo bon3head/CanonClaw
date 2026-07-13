@@ -106,3 +106,19 @@ For each atom or related cluster of atoms:
 - **Blind web searches:** Using Perplexity without a `sequentialthinking` step to shape the query based on project state.
 - **Context bloat:** Failing to write findings to the markdown ledger, leading to lost context on long sessions.
 - **Writing code:** Treating this as an implementation skill. It is strictly for validation and planning.
+
+## Altitude-based review tiers (added 2026-07-13; operator-mandated iron law)
+
+When a validated atom graduates to BUILD, review rigor is fixed by the task's altitude — never by convenience. Agency lives ONLY in classifying the altitude, never in skipping the tier.
+
+| Altitude | Signals | Review tier |
+|---|---|---|
+| **MACRO-affecting** | domain types, trust boundaries, `.facts` schema, gate semantics, cross-layer contracts | 1 implementer + 2 independent audit agents + 1 fixer |
+| **Specced/stubbed** | complete spec atom in the ledger, ≤2 files, no contract change | 1 implementer + 1 reviewer-fixer |
+
+Hard rules:
+
+- **Auditors receive the UNBIASED DIFF ONLY** — a review-package file (commit list + stat + `diff -U10`, handed as a file path). No implementer report, no spec prose, no ledger narrative, no pre-judged findings. Narrative anchors reviewers; the diff is the artifact under judgment.
+- **The fixer** receives the same diff + all audit findings lists, nothing else, and decides the optimal fold-in. Re-audit after any 🔴 fix.
+- **Classification is recorded BEFORE dispatch** — tier + one-line rationale in the progress ledger. A tier downgrade without a recorded rationale is a violation: log it, re-run the review clean.
+- Record BASE before dispatching the implementer and package `BASE..HEAD` — never `HEAD~1`, which silently truncates multi-commit tasks.

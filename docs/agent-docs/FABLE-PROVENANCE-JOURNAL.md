@@ -1,0 +1,44 @@
+# Fable Provenance Journal
+
+Persistent per-task record of **what was done, how, errors + corrections, findings, and
+distilled practices**. One entry per closed task/cycle, written in the same turn as the
+task's commit (untracked = lost on `git clean`). Newest entries at the bottom of each arc.
+
+Why this exists: compaction destroys reasoning traces; git records outcomes, not the dead
+ends or corrections. This journal is what lets a future Fable session skip re-deriving the
+same mistakes. Companion memory: `fable_provenance_docs.md` (WSL project memory store).
+
+Entry shape:
+
+```
+### <date> — <task>
+- **Approach:** how it was actually done (tools, sequence, tier)
+- **Errors → corrections:** what went wrong and the fix (omit if truly none)
+- **Findings:** non-obvious things learned
+- **Practice:** the distilled rule a future session should apply
+```
+
+---
+
+## Arc: SP1 Phase 2B build (2026-07-13 → ), under Altitude Iron Law
+
+Contract: build cycles B3 → B2 → B4+B5 from
+`docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md` (foot section = build
+order + operator authorization). Review rigor fixed by altitude: MACRO = 1 implementer +
+2 independent auditors + 1 fixer; SPECCED = 1 implementer + 1 reviewer-fixer; auditors
+receive the unbiased review-package diff only.
+
+### 2026-07-13 — STEP 0: lock the Altitude Iron Law
+- **Approach:** replaced 30-min durable cron 69ba4029 with 15-min checkpoint 309c7636
+  (7 gates incl. LAW COMPLIANCE — auditor-input purity is auditable); wrote memories
+  `altitude_review_iron_law.md` + `fable_provenance_docs.md` (+ MEMORY.md pointers);
+  appended "Altitude-based review tiers" section to
+  `.claude/skills/grounded-architecture-validation/SKILL.md`; created this journal.
+- **Errors → corrections:** none; operator interrupted once to reinforce the provenance
+  rule (third occurrence) — escalated it from ledger-notes habit to standing rule with
+  its own memory + this committed journal.
+- **Findings:** provenance rule given 3× across sessions means ledger-foot notes alone
+  were insufficient persistence — a committed, append-only journal survives both
+  compaction and `git clean`, memory alone does not survive repo-side archaeology.
+- **Practice:** journal entry lands in the SAME turn as the cycle's commit; per-atom
+  notes go in the arc's validation ledger, per-task notes go here — both, not either.
