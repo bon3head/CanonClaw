@@ -31,6 +31,62 @@ describe("splitIntoChapters", () => {
     expect(chapters[1]?.title).toBe("CHAPTER 15: DESIGN GOOGLE DRIVE");
   });
 
+  test("splits on chapter titles declared by the spec, ignoring section and back-matter headings", async () => {
+    const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
+
+    // O'Reilly books (DDIA) print chapter titles as plain headings, indistinguishable from
+    // section headings. Only the book's contents page knows which headings are chapters.
+    const md = [
+      "# **Preface**",
+      "",
+      "Front matter.",
+      "",
+      "# **Replication**",
+      "",
+      "Replication means keeping a copy of the same data on several machines.",
+      "",
+      "# **Leaders and Followers**",
+      "",
+      "Each node that stores a copy of the database is called a replica.",
+      "",
+      "# **Partitioning**",
+      "",
+      "For very large datasets, replication alone is not sufficient.",
+      "",
+      "# **Glossary**",
+      "",
+      "Back matter.",
+    ].join("\n");
+
+    const chapters = splitIntoChapters(md, {
+      chapterTitles: ["Replication", "Partitioning"],
+      endAt: "Glossary",
+    });
+
+    // Declared titles start chapters; "Leaders and Followers" is a section of ch01; the preface
+    // is not a chapter; the glossary ends the book.
+    expect(chapters.map((c) => c.chapter)).toEqual(["ch01", "ch02"]);
+    expect(chapters[0]?.body).toContain("called a replica");
+    expect(chapters[1]?.title).toBe("Partitioning");
+    expect(chapters[1]?.body).not.toContain("Back matter");
+  });
+
+  test("matches a declared title through the page anchors marker injects into headings", async () => {
+    const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
+
+    // Marker emits page anchors inside headings: `# <span id="page-24-0"></span>Replication`.
+    const md = [
+      '# <span id="page-24-0"></span>**Replication**',
+      "",
+      "Replication means keeping a copy of the same data on several machines.",
+    ].join("\n");
+
+    const chapters = splitIntoChapters(md, { chapterTitles: ["Replication"] });
+
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]).toMatchObject({ chapter: "ch01", title: "Replication" });
+  });
+
   test("splits a converted book on top-level headings, stripping bold markers from titles", async () => {
     const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
 

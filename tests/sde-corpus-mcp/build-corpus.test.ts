@@ -65,6 +65,51 @@ describe("buildCorpus", () => {
     );
   });
 
+  test("splits DDIA on its declared chapter titles, 1-1 with the printed book", async () => {
+    const { buildCorpus } = await import("../../tools/sde-corpus-mcp/src/build-corpus");
+    const { mkdir, writeFile } = await import("node:fs/promises");
+
+    const corpusDir = await mkdtemp(join(tmpdir(), "corpus-"));
+    const markerDir = await mkdtemp(join(tmpdir(), "marker-"));
+
+    const name = "Designing Data Intensive Applications by Martin Kleppmann";
+    await mkdir(join(markerDir, name), { recursive: true });
+    await writeFile(
+      join(markerDir, name, `${name}.md`),
+      [
+        "# **Preface**",
+        "",
+        "Front matter.",
+        "",
+        "# **Replication**",
+        "",
+        "Replication means keeping a copy of the same data on several machines.",
+        "",
+        "# **Leaders and Followers**",
+        "",
+        "Each node that stores a copy of the database is called a replica.",
+        "",
+        "# **Partitioning**",
+        "",
+        "For very large datasets, replication alone is not sufficient.",
+        "",
+        "# **Glossary**",
+        "",
+        "Back matter.",
+      ].join("\n"),
+    );
+
+    const books = await buildCorpus({ corpusDir, gentlemanSrc: "", roadmapSrc: "", markerDir });
+
+    // DDIA prints Replication as chapter 5 and Partitioning as chapter 6. The corpus must use
+    // the PRINTED numbers, not the position among whichever chapters this fixture contains.
+    expect(books.find((b) => b.id === "ddia")?.chapterCount).toBe(2);
+    const ch05 = await readFile(join(corpusDir, "ddia", "ch05.md"), "utf-8");
+    expect(ch05).toContain("called a replica"); // "Leaders and Followers" is a section of ch05
+    expect(ch05).not.toContain("Back matter"); // the glossary ends the book
+    expect(await readFile(join(corpusDir, "ddia", "ch06.md"), "utf-8")).toContain("Partitioning");
+  });
+
   test("folds the roadmap's native markdown in as one book", async () => {
     const { buildCorpus } = await import("../../tools/sde-corpus-mcp/src/build-corpus");
     const { mkdir, writeFile } = await import("node:fs/promises");

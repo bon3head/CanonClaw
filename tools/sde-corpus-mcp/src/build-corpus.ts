@@ -2,16 +2,48 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ingestMdxBook, type IngestedBook } from "./ingest-mdx";
-import { ingestMarkerBookIfPresent } from "./split-book";
+import { ingestMarkerBookIfPresent, type SplitOptions } from "./split-book";
 
-/** The PDF books marker converts, keyed by the filename marker derives from the PDF. */
-const PDF_BOOKS = [
+/**
+ * The PDF books marker converts, keyed by the filename marker derives from the PDF.
+ *
+ * `split` tells the splitter how to recover the book's chapters. System Design Interview numbers
+ * its own (`CHAPTER 1: ...`), so it needs nothing. DDIA prints chapter titles as plain headings
+ * that are typographically identical to its section headings — nothing in the converted markdown
+ * distinguishes "Replication" (chapter 5) from "Leaders and Followers" (a section inside it), so
+ * the 12 printed chapter titles are declared here, in print order.
+ */
+const PDF_BOOKS: Array<{
+  id: string;
+  title: string;
+  author: string;
+  domain: string;
+  markerName: string;
+  split?: SplitOptions;
+}> = [
   {
     id: "ddia",
     title: "Designing Data-Intensive Applications",
     author: "Martin Kleppmann",
     domain: "distributed-systems",
     markerName: "Designing Data Intensive Applications by Martin Kleppmann",
+    split: {
+      chapterTitles: [
+        "Reliable, Scalable, and Maintainable Applications",
+        "Data Models and Query Languages",
+        "Storage and Retrieval",
+        "Encoding and Evolution",
+        "Replication",
+        "Partitioning",
+        "Transactions",
+        "The Trouble with Distributed Systems",
+        "Consistency and Consensus",
+        "Batch Processing",
+        "Stream Processing",
+        "The Future of Data Systems",
+      ],
+      endAt: "Glossary",
+    },
   },
   {
     id: "system-design-xu",
@@ -79,11 +111,12 @@ export async function buildCorpus(options: BuildCorpusOptions): Promise<Ingested
     if (roadmap.chapterCount > 0) books.push(roadmap);
   }
 
-  for (const { markerName, ...book } of PDF_BOOKS) {
+  for (const { markerName, split, ...book } of PDF_BOOKS) {
     const ingested = await ingestMarkerBookIfPresent(
       join(markerDir, markerName, `${markerName}.md`),
       corpusDir,
       book,
+      split,
     );
     if (ingested) books.push(ingested);
   }

@@ -23,24 +23,46 @@ const H1 = /^#\s+(.+)$/;
 /** The book's own chapter marker, e.g. `# **CHAPTER 15: DESIGN GOOGLE DRIVE**`. */
 const CHAPTER_MARKER = /^#{1,6}\s+\**\s*CHAPTER\s+(\d+)\b/i;
 
-/** Marker emits headings like `# **Cache**`; strip the emphasis to get a clean title. */
+/**
+ * Marker decorates headings with emphasis and page anchors —
+ * `# <span id="page-24-0"></span>**Replication**` — neither of which is part of the title.
+ */
 function cleanTitle(raw: string): string {
-  return raw.replace(/[*_`]/g, "").trim();
+  return raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/[*_`]/g, "")
+    .trim();
+}
+
+export interface SplitOptions {
+  /**
+   * The book's chapter titles, in print order. Required for books (DDIA and most O'Reilly
+   * titles) whose chapter headings are typographically identical to their section headings —
+   * nothing in the markdown distinguishes them, so only the contents page knows.
+   */
+  chapterTitles?: string[];
+  /** Heading at which the chapters stop, e.g. "Glossary". Everything after it is back matter. */
+  endAt?: string;
 }
 
 /**
- * Split a marker-converted book into chapters.
+ * Split a marker-converted book into chapters, 1-1 with the printed book.
  *
- * When the book numbers its own chapters (`# CHAPTER 15: ...`), split on those and take the
- * chapter number from the book itself, so corpus chapters map 1-1 onto printed chapters.
- * Marker promotes ordinary section headers to `#` too, so splitting on every `#` would
- * shred a 16-chapter book into hundreds of fragments.
+ * Marker promotes ordinary section headers to `#`, so splitting on every `#` shreds a
+ * 16-chapter book into hundreds of fragments. Three strategies, most reliable first:
  *
- * Books with no chapter markers fall back to splitting on each top-level heading.
+ *  1. `chapterTitles` declared by the book spec — ground truth, and the only thing that works
+ *     for books whose chapter headings look exactly like section headings.
+ *  2. The book's own `# CHAPTER 15: ...` markers — self-describing (System Design Interview);
+ *     the chapter number is taken from the book itself.
+ *  3. Every top-level heading — last resort, for books with no chapter structure to recover.
  */
-export function splitIntoChapters(markdown: string): BookChapter[] {
+export function splitIntoChapters(markdown: string, options: SplitOptions = {}): BookChapter[] {
   const lines = markdown.split("\n");
-  const hasChapterMarkers = lines.filter((l) => CHAPTER_MARKER.test(l)).length >= 2;
+  const declared = new Map(options.chapterTitles?.map((title, i) => [title.toLowerCase(), i + 1]));
+  const endAt = options.endAt?.toLowerCase();
+  const hasChapterMarkers =
+    declared.size === 0 && lines.filter((line) => CHAPTER_MARKER.test(line)).length >= 2;
 
   const chapters: BookChapter[] = [];
   let current: { chapter: string; title: string; lines: string[] } | undefined;
@@ -56,22 +78,35 @@ export function splitIntoChapters(markdown: string): BookChapter[] {
   };
 
   for (const line of lines) {
-    const marker = hasChapterMarkers ? line.match(CHAPTER_MARKER) : null;
-    const h1 = hasChapterMarkers ? null : line.match(H1);
-    const heading = marker ?? h1;
+    const h1 = line.match(H1);
+    const title = h1 ? cleanTitle(h1[1]!) : undefined;
 
-    if (heading) {
+    // Back matter is a top-level heading like any other; only the spec knows where it starts.
+    if (endAt && title?.toLowerCase() === endAt) break;
+
+    // `undefined` = not a chapter start. `null` = a chapter start that numbers itself by
+    // position, which can only be resolved after the previous chapter is flushed.
+    let number: number | null | undefined;
+    if (declared.size > 0) {
+      number = title ? declared.get(title.toLowerCase()) : undefined;
+    } else if (hasChapterMarkers) {
+      const marker = line.match(CHAPTER_MARKER);
+      if (marker) number = Number(marker[1]);
+    } else if (h1) {
+      number = null;
+    }
+
+    if (number !== undefined) {
       flush();
-      const number = marker ? Number(marker[1]) : chapters.length + 1;
       current = {
-        chapter: `ch${String(number).padStart(2, "0")}`,
-        title: cleanTitle(line.replace(/^#{1,6}\s+/, "")),
+        chapter: `ch${String(number ?? chapters.length + 1).padStart(2, "0")}`,
+        title: title ?? "",
         lines: [],
       };
       continue;
     }
 
-    // Front matter before chapter one has no home — drop it rather than misfile it.
+    // Front matter precedes chapter one and belongs to no chapter — drop, never misfile.
     current?.lines.push(line);
   }
 
@@ -85,11 +120,12 @@ export async function ingestMarkerBook(
   markerMd: string,
   corpusDir: string,
   book: BookSpec,
+  split: SplitOptions = {},
 ): Promise<IngestedBook> {
   const bookDir = join(corpusDir, book.id);
   await mkdir(bookDir, { recursive: true });
 
-  const chapters = splitIntoChapters(await readFile(markerMd, "utf-8"));
+  const chapters = splitIntoChapters(await readFile(markerMd, "utf-8"), split);
   for (const { chapter, title, body } of chapters) {
     await writeFile(join(bookDir, `${chapter}.md`), `# ${title}\n\n${body}\n`);
   }
@@ -102,7 +138,8 @@ export async function ingestMarkerBookIfPresent(
   markerMd: string,
   corpusDir: string,
   book: BookSpec,
+  split: SplitOptions = {},
 ): Promise<IngestedBook | null> {
   if (!existsSync(markerMd)) return null;
-  return ingestMarkerBook(markerMd, corpusDir, book);
+  return ingestMarkerBook(markerMd, corpusDir, book, split);
 }

@@ -15,6 +15,13 @@
       "chapterCount": 9
     },
     {
+      "id": "ddia",
+      "title": "Designing Data-Intensive Applications",
+      "author": "Martin Kleppmann",
+      "domain": "distributed-systems",
+      "chapterCount": 12
+    },
+    {
       "id": "system-design-xu",
       "title": "System Design Interview",
       "author": "Alex Xu",
