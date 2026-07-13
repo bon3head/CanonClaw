@@ -50,8 +50,13 @@ sourceuri per atom).
 | B4 | FS-G.2 rubric v2 (over-fit question missing; evidence = juror text) | local + gentleman |
 | B5 | FS-E.1 true NL round-trip (shipped = one-shot judge on hash) — Summarizer port? | gentleman/ddia |
 
-Expected build order after validation: B3/B2 first (they gate FS-Z.1). STOP at build
-boundary; await operator authorization.
+**2026-07-13 UPDATE — VALIDATION DONE, BUILD AUTHORIZED.** All 5 atoms carry cited
+verdicts in `docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md` — its
+**ARC STATE + BUILD ORDER** foot section is the authoritative resume point. Operator
+authorized the build mid-session ("Continue CODING… grounded-architecture-validation
+and sde info as the linkable basis"). Build order: B3 adapter v2 → B2 hash-chain →
+B4+B5 shared Diff enrichment. Each cycle: `facts:stage` first, red-first, cite its
+ledger atom. NO build code written yet — resume at B3 red test.
 
 ## 3 — Live tooling posture (2026-07-12/13 changes, mostly uncommitted)
 
