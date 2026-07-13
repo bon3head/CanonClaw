@@ -42,3 +42,21 @@ receive the unbiased review-package diff only.
   compaction and `git clean`, memory alone does not survive repo-side archaeology.
 - **Practice:** journal entry lands in the SAME turn as the cycle's commit; per-atom
   notes go in the arc's validation ledger, per-task notes go here — both, not either.
+
+### 2026-07-13 — B3 stryker adapter v2 (partial: implement + review done; fix/smoke/promote pending)
+- **Approach:** SPECCED tier. Whole cycle pre-designed in ONE task-brief file (complete
+  test + impl code, TDD Guard choreography); ONE general-purpose implementer (sonnet)
+  ran all 6 red-green micro-cycles internally with guard reports; reviewer got the
+  unbiased diff file only. Budget: brief-driven single dispatch replaced ~12 builder
+  ping-pong dispatches.
+- **Errors → corrections:** first facts:stage rejected — staged facts REQUIRE a `spec`
+  tag in --tags. Old test suite asserted the refuted vendor contract; replaced wholesale
+  red-first rather than patched.
+- **Findings:** diff-only reviewer independently re-derived the mutation.json root-shape
+  doubt (❓) with zero spec prose — unbiased-diff isolation produced a genuinely
+  independent signal, validating the iron law's premise. Reviewer also caught a real
+  fail-closed hole (writeFile throw) the spec'd test list missed.
+- **Practice:** when budget is tight, move the TDD ping-pong INTO one implementer with
+  Bash + a complete brief; keep reviewer isolation absolute; adjudicate reviewer
+  findings against downstream guards before dispatching fixes (finding #3 was already
+  covered by layer G1's clamp — cite the commit, don't re-fix).

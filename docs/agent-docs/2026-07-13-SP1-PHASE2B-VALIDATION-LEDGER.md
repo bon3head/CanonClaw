@@ -114,4 +114,14 @@
 
 **Not done yet:** none of the build cycles started. NO production code written this arc (boundary honored; authorization arrived at session end).
 
+### B3 BUILD STATUS (2026-07-13 evening, budget-gated stop)
+
+Implemented red-first (SPECCED tier, 1 implementer + 1 reviewer-fixer on unbiased diff): adapter v2 + 6 v2 tests (9 refuted-contract tests replaced), factsheet suite 123/123. Fact `fact-sheet-stryker-adapter-v2` STAGED, **not promoted** — reviewer findings pending fold-in. Reviewer (diff-only): 4🟡 1❓ →
+1. `writeFile` throw escapes fail-closed contract — **FIX NEXT (red-first), before promote**.
+2. Fixed CONF_PATH/REPORT_PATH race under concurrent runs — latent (no concurrent caller); backlog.
+3. Negative/`killed>totalValid` pass-through — non-entry: layer G1 clamps malformed counts to needs-human-review (24e267c/5af2348).
+4. ❓ report root shape: reviewer independently reproduced this ledger's smoke question — mutation.json may be schema-document (files/mutants) with aggregates computed client-side, NOT root `{killed,totalValid}`. **Live smoke decides; adapter may need schema-walk parse as red-first follow-up. FS-G.1 stays unticked until smoke.**
+
+Resume order: fix #1 → live smoke (bun add -d @stryker-mutator/core if absent; tiny target) → parse follow-up if smoke demands → promote → FS-G.1 tick → B2.
+
 **Fable practices distilled this arc (carry forward):** adapter fakes prove parsing contract not vendor contract — live-smoke gate mandatory · audit rubric INPUTS before QUESTIONS · end-to-end integrity beats layer-below trust (git ≠ evidence chain) · honest-scope claims must be import-audited, not recalled · corpus abstentions are recorded verdicts, not failures.

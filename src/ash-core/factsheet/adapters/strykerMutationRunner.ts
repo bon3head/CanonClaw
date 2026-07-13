@@ -1,60 +1,63 @@
-/** Real Stryker MutationRunner adapter.
- * Injects `run` so tests use a fake — NO real Stryker execution in unit tests.
- * Fail-closed: non-zero exit OR unparseable output => {mutantsTotal:0, mutantsKilled:0}.
- * A broken/garbled mutation run is NOT evidence of a strong test suite.
- * NEVER fabricates kill counts.
+/** Real Stryker MutationRunner adapter (v2 — conf-file invocation + json-report parse).
+ * Injects `run` + file IO so unit tests use fakes — NO real Stryker execution in unit tests.
+ * Vendor contract (ledger §B3, context7 /stryker-mutator/stryker-js):
+ *   - ephemeral stryker.conf.json: {testRunner:"command", commandRunner:{command:testCmd}, mutate:[target], reporters:["json"]}
+ *   - invocation: `npx stryker run stryker.conf.json`
+ *   - results: reports/mutation/mutation.json (NOT stdout)
+ * Fail-closed: non-zero exit OR missing/unparseable report OR missing numeric keys
+ * => {mutantsTotal:0, mutantsKilled:0}. NEVER fabricates kill counts.
  */
 import type { MutationResult, MutationRunner } from "../types";
 
 type Run = (cmd: string) => { code: number; stdout: string; stderr: string };
 
+export type StrykerMutationRunnerDeps = {
+  run: Run;
+  writeFile: (path: string, content: string) => void;
+  readFile: (path: string) => string | null;
+};
+
 const FAIL_CLOSED: MutationResult = { mutantsTotal: 0, mutantsKilled: 0 };
+const CONF_PATH = "stryker.conf.json";
+const REPORT_PATH = "reports/mutation/mutation.json";
 
-/** Attempt to parse killed + total mutant counts from Stryker stdout.
- * Supports two common formats:
- *   1. Text lines: "Mutants killed: N" + "Mutants total: N"
- *   2. JSON-style: {"killed":N,"total":N} or key:value variants
- * Returns null if either number is missing/unparseable.
- *
- * Anchored regexes ensure we don't misread substrings (e.g. 'totalTimeKilled').
- * Boundary: line-start (^), or after whitespace/comma/brace/quote.
- */
-function parseReport(stdout: string): MutationResult | null {
-  // Pattern 1: labelled text lines (e.g. "Mutants killed: 2\nMutants total: 3")
-  // Anchor with (?:^|[\s,{]) to match line-start or after whitespace/comma/brace,
-  // preventing matches inside compound words like "totalTimeKilled".
-  const killedMatch =
-    /(?:^|[\s,{])(?:")?killed(?:")?[":\s]+(\d+)/im.exec(stdout) ??
-    /mutants\s+killed[:\s]+(\d+)/i.exec(stdout);
-  const totalMatch =
-    /(?:^|[\s,{])(?:")?total(?:")?[":\s]+(\d+)/im.exec(stdout) ??
-    /mutants\s+total[:\s]+(\d+)/i.exec(stdout);
-
-  if (killedMatch && totalMatch) {
-    const mutantsKilled = parseInt(killedMatch[1], 10);
-    const mutantsTotal = parseInt(totalMatch[1], 10);
-    if (!isNaN(mutantsKilled) && !isNaN(mutantsTotal)) {
-      return { mutantsTotal, mutantsKilled };
-    }
-  }
-
-  return null;
-}
-
-export function makeStrykerMutationRunner(run: Run): MutationRunner {
+export function makeStrykerMutationRunner(deps: StrykerMutationRunnerDeps): MutationRunner {
   return {
     async run(testCmd: string, target: string): Promise<MutationResult> {
-      const cmd = `npx stryker run --mutate ${target} -- ${testCmd}`;
-      const { code, stdout } = run(cmd);
+      deps.writeFile(
+        CONF_PATH,
+        JSON.stringify({
+          testRunner: "command",
+          commandRunner: { command: testCmd },
+          mutate: [target],
+          reporters: ["json"],
+        }),
+      );
 
-      // Fail-closed: non-zero exit is always a failure — do NOT trust output
-      if (code !== 0) {
+      const { code } = deps.run(`npx stryker run ${CONF_PATH}`);
+      if (code !== 0) return FAIL_CLOSED;
+
+      const raw = deps.readFile(REPORT_PATH);
+      if (raw === null) return FAIL_CLOSED;
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
         return FAIL_CLOSED;
       }
 
-      const parsed = parseReport(stdout);
-      // Fail-closed: unparseable output => {0,0}
-      return parsed ?? FAIL_CLOSED;
+      const j = parsed as { killed?: unknown; totalValid?: unknown };
+      if (
+        typeof j.killed !== "number" ||
+        typeof j.totalValid !== "number" ||
+        !Number.isFinite(j.killed) ||
+        !Number.isFinite(j.totalValid)
+      ) {
+        return FAIL_CLOSED;
+      }
+
+      return { mutantsTotal: j.totalValid, mutantsKilled: j.killed };
     },
   };
 }

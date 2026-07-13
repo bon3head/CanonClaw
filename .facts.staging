@@ -131,3 +131,18 @@
   staged_at: 2026-07-05T21:55:34.367Z
   chronology:
     staged_in_commit: pending
+- label: "adapters/strykerMutationRunner v2: ephemeral stryker.conf.json
+    (testRunner=command wrapping testCmd, mutate=[target], json reporter),
+    invokes 'npx stryker run stryker.conf.json', parses
+    reports/mutation/mutation.json fail-closed (non-zero exit, missing report,
+    malformed JSON, missing keys => {0,0}); MutationRunner port unchanged"
+  id: fact-sheet-stryker-adapter-v2
+  command: bun test tests/ash/factsheet/adapters/strykerMutationRunner.test.ts
+  tags:
+    - tier5
+    - fact-sheet-phase2b
+    - spec
+  spec: docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md
+  staged_at: 2026-07-13T22:20:13.198Z
+  chronology:
+    staged_in_commit: pending
