@@ -1,4 +1,4 @@
-import { test, expect, describe } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { computeBundleHash, type EvidenceBundle } from "../../scripts/lib/evidenceBundle";
 
 describe("computeBundleHash", () => {
@@ -44,9 +44,29 @@ describe("computeBundleHash", () => {
   });
 
   test("is byte-stable under CRLF<->LF line endings (D4 cross-checkout determinism)", () => {
-    const lf = computeBundleHash({ ...bundle, label: "step one\nstep two", command: "bun test a\nbun test b" });
-    const crlf = computeBundleHash({ ...bundle, label: "step one\r\nstep two", command: "bun test a\r\nbun test b" });
+    const lf = computeBundleHash({
+      ...bundle,
+      label: "step one\nstep two",
+      command: "bun test a\nbun test b",
+    });
+    const crlf = computeBundleHash({
+      ...bundle,
+      label: "step one\r\nstep two",
+      command: "bun test a\r\nbun test b",
+    });
     // the SAME logical fact must hash identically on a Windows (CRLF) and WSL (LF) checkout
     expect(crlf).toBe(lf);
+  });
+});
+
+describe("testPathsIn", () => {
+  test("keeps the directories leading up to a nested tests/ dir", async () => {
+    const { testPathsIn } = await import("../../scripts/lib/evidenceBundle");
+
+    // Anchoring on the `tests/` segment alone yields "tests/search.test.ts" — a DIFFERENT file —
+    // so the tamper evidence would cover the wrong test, or none at all.
+    expect(testPathsIn("bun test tools/widget/tests/search.test.ts")).toEqual([
+      "tools/widget/tests/search.test.ts",
+    ]);
   });
 });

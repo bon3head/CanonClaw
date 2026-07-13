@@ -1,8 +1,8 @@
-import { test, expect, describe, beforeEach, afterEach } from "bun:test";
-import { spawnSync, execSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, rmSync, mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { execSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 // Run the REAL script with cwd = a throwaway git repo: relative imports
 // (./lib/factsStaging -> yaml) resolve from the script's repo location, while
@@ -85,6 +85,30 @@ describe("check-staging-chronology", () => {
     });
     expect(r.status).not.toBe(0);
     expect(r.stdout).toContain("::error file=.facts.staging");
+  });
+
+  test("still catches retroactive backfill when the test lives in a nested tests/ dir", () => {
+    initRepo(tmp);
+    mkdirSync(join(tmp, "tools/widget/tests"), { recursive: true });
+    writeFileSync(join(tmp, "tools/widget/tests/x.test.ts"), "// test");
+    git(tmp, "add tools/widget/tests/x.test.ts");
+    git(tmp, 'commit -q -m "add test"'); // C1 — the test-add commit
+    writeFileSync(join(tmp, "other.txt"), "x");
+    git(tmp, "add other.txt");
+    git(tmp, 'commit -q -m "later work"'); // C2 — a descendant of C1
+    const c2 = git(tmp, "rev-parse HEAD");
+    // The same retroactive backfill as above. Matching only the `tests/x.test.ts` tail makes
+    // `git log` search a path that was never committed, so the gate finds no test-add commit
+    // and waves the lying fact straight through.
+    writeFileSync(
+      join(tmp, ".facts.staging"),
+      staging(c2).replace("bun test tests/x.test.ts", "bun test tools/widget/tests/x.test.ts"),
+    );
+
+    const r = run(tmp);
+
+    expect(r.status).not.toBe(0);
+    expect(r.stdout + r.stderr).toContain("chronology");
   });
 
   test("passes when staged commit is an ancestor of the test-add commit", () => {

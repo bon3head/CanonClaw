@@ -7,8 +7,9 @@
  * tool: it collects ALL violations and emits GitHub Actions annotations on stdout
  * when GITHUB_ACTIONS=true. Human-readable info goes to stderr.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { testPathsIn } from "./lib/evidenceBundle";
 import { parseStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
@@ -66,14 +67,22 @@ for (const entry of parsed.entries) {
 
   // Rule 4: referenced spec file must exist
   if (!existsSync(resolve(process.cwd(), entry.spec))) {
-    emit("error", line, `staged fact '${entry.id}' references non-existent spec file: ${entry.spec} (not found)`);
+    emit(
+      "error",
+      line,
+      `staged fact '${entry.id}' references non-existent spec file: ${entry.spec} (not found)`,
+    );
     hasError = true;
   }
 
   // Rule 5: command's referenced test file (if any) must exist
-  const testFile = entry.command.match(/\b(tests\/[\w./-]+\.test\.ts)\b/);
-  if (testFile && !existsSync(resolve(process.cwd(), testFile[1]))) {
-    emit("error", line, `staged fact '${entry.id}' command references non-existent test file: ${testFile[1]} (not found)`);
+  for (const testFile of testPathsIn(entry.command)) {
+    if (existsSync(resolve(process.cwd(), testFile))) continue;
+    emit(
+      "error",
+      line,
+      `staged fact '${entry.id}' command references non-existent test file: ${testFile} (not found)`,
+    );
     hasError = true;
   }
 
@@ -86,7 +95,11 @@ for (const entry of parsed.entries) {
 
   // Rule 7: chronology.staged_in_commit still 'pending' — warn (non-failing).
   if (entry.chronology?.staged_in_commit === "pending") {
-    emit("warning", line, `staged fact '${entry.id}' chronology.staged_in_commit is still 'pending'`);
+    emit(
+      "warning",
+      line,
+      `staged fact '${entry.id}' chronology.staged_in_commit is still 'pending'`,
+    );
   }
 }
 

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { computeBundleHash } from "./lib/evidenceBundle";
+import { computeBundleHash, testPathsIn } from "./lib/evidenceBundle";
 import { parseStaging, serializeStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
@@ -21,8 +21,7 @@ function sha256(value: string): string {
 }
 
 function testFileShas(command: string): string[] {
-  const matches = command.match(/\btests\/[\w./-]+\.test\.ts\b/g) ?? [];
-  return matches.map((path) => {
+  return testPathsIn(command).map((path) => {
     const content = readFileSync(resolve(process.cwd(), path), "utf-8");
     return sha256(content);
   });

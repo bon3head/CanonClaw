@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { computeBundleHash } from "./lib/evidenceBundle";
+import { computeBundleHash, testPathsIn } from "./lib/evidenceBundle";
 import { parseFactCommand, type TemplateInvocation } from "./lib/factCommandTemplates";
 import {
   type ParsedStaging,
@@ -162,9 +162,8 @@ function realDeps(cwd: string): PromoteDeps {
       return new Date().toISOString();
     },
     testFileShas(command) {
-      const matches = command.match(/\btests\/[\w./-]+\.test\.ts\b/g) ?? [];
       const shas: string[] = [];
-      for (const path of matches) {
+      for (const path of testPathsIn(command)) {
         try {
           shas.push(sha256(readFileSync(resolve(cwd, path), "utf-8")));
         } catch {

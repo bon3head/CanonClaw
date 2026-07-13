@@ -10,6 +10,21 @@ export interface EvidenceBundle {
   green_evidence_sha: string;
 }
 
+/**
+ * Every test path named in a gate command, INCLUDING the directories leading up to `tests/`.
+ *
+ * The leading `(?:[\w.-]+\/)*` is load-bearing. Anchoring on the `tests/` segment alone makes the
+ * match start mid-path, so a command running `tools/widget/tests/x.test.ts` yields
+ * `tests/x.test.ts` — a different file. That silently hashes the wrong test (or none), and the
+ * tamper evidence would still verify after the real test was gutted.
+ *
+ * Both promote paths (local `facts-promote` and the CI bot `ci-promote-facts`) MUST share this —
+ * the two had drifted copies of the same broken pattern.
+ */
+export function testPathsIn(command: string): string[] {
+  return command.match(/(?:[\w.-]+\/)*tests\/[\w./-]+\.test\.ts/g) ?? [];
+}
+
 // Normalize line endings so a fact hashes identically across a Windows (CRLF)
 // and WSL (LF) checkout — see [[wsl2_dual_dev_environment]]. Without this, the
 // SAME logical @implemented fact yields a different layer-H bundle hash per OS.

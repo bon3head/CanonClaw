@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -105,6 +106,45 @@ describe("facts-promote CLI", () => {
     expect(readFileSync(join(tmp, ".facts"), "utf-8")).not.toContain("fail-1");
     expect(readFileSync(join(tmp, ".facts.staging"), "utf-8")).toContain("fail-1");
     expect(existsSync(join(tmp, "sync-ran"))).toBe(false);
+  });
+
+  test("hashes the test file the command actually ran, not a same-named file at the repo root", () => {
+    setup(tmp, "");
+    // A tool ships its own tests under tools/<name>/tests/, and a DIFFERENT file of the same
+    // basename exists at the repo root (setup() writes tests/pass.test.ts).
+    mkdirSync(join(tmp, "tools/widget/tests"), { recursive: true });
+    const nested = `import { test, expect } from "bun:test";
+test("nested passes", () => expect(2).toBe(2));
+`;
+    writeFileSync(join(tmp, "tools/widget/tests/pass.test.ts"), nested);
+    writeFileSync(
+      join(tmp, ".facts.staging"),
+      `# Schema-version: 1
+- label: "Nested"
+  id: nested-1
+  command: "bun test tools/widget/tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+
+    const result = runPromote("nested-1", tmp);
+
+    expect(result.status).toBe(0);
+
+    // Tamper evidence must cover the file the gate ran. Hashing the root file instead
+    // means the sha would still verify after the nested test is gutted.
+    const nestedSha = createHash("sha256").update(nested, "utf-8").digest("hex");
+    const rootSha = createHash("sha256")
+      .update(readFileSync(join(tmp, "tests/pass.test.ts"), "utf-8"), "utf-8")
+      .digest("hex");
+
+    const sidecar = readFileSync(join(tmp, ".facts.evidence"), "utf-8");
+    expect(sidecar).toContain(nestedSha);
+    expect(sidecar).not.toContain(rootSha);
   });
 
   test("errors on unknown id without mutation", () => {

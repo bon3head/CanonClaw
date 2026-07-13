@@ -1,8 +1,8 @@
-import { test, expect, describe, beforeEach, afterEach } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, rmSync, mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 // Run the REAL script with cwd = a throwaway dir: relative imports (./lib/
 // factsStaging, which pulls in `yaml`) resolve from the script's own location
@@ -76,6 +76,18 @@ describe("spec-staging-lint", () => {
     const r = run(tmp);
     expect(r.status).not.toBe(0);
     expect(r.stdout + r.stderr).toContain("tests/missing.test.ts");
+  });
+
+  test("flags a missing nested test file (never settles for a same-named file at the root)", () => {
+    // setup() writes tests/x.test.ts. This fact points at tools/widget/tests/x.test.ts, which
+    // does NOT exist — matching only the `tests/x.test.ts` tail finds the root file and waves
+    // the fact straight through the gate.
+    setup(tmp, valid.replace("tests/x.test.ts", "tools/widget/tests/x.test.ts"));
+
+    const r = run(tmp);
+
+    expect(r.status).not.toBe(0);
+    expect(r.stdout + r.stderr).toContain("tools/widget/tests/x.test.ts");
   });
 
   test("flags a staged fact missing the 'spec' tag", () => {

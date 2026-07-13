@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { execSync } from "node:child_process";
 /**
  * check-staging-chronology — Verifies each staged fact's staged_in_commit
  * precedes (is an ancestor of) the commit that ADDS its referenced test file.
@@ -8,9 +9,9 @@
  * of the staging claim — FAIL. Git-integration code (also exercised by the
  * Phase 9 acceptance PR).
  */
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { execSync } from "node:child_process";
+import { testPathsIn } from "./lib/evidenceBundle";
 import { parseStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
@@ -38,9 +39,8 @@ for (const entry of parsed.entries) {
   const staged = entry.chronology?.staged_in_commit;
   if (!staged || staged === "pending") continue;
 
-  const testMatch = entry.command.match(/\b(tests\/[\w./-]+\.test\.ts)\b/);
-  if (!testMatch) continue;
-  const testFile = testMatch[1];
+  const testFile = testPathsIn(entry.command)[0];
+  if (!testFile) continue;
 
   let testAddedSha: string;
   try {
