@@ -14,6 +14,8 @@ export interface Chunk {
 }
 
 const HEADING = /^#{1,6}\s+(.+)$/;
+/** A numbered reference-list entry, e.g. `[1] Consistent hashing: https://…`. */
+const CITATION = /^\[\d+\]\s/;
 
 /** Slug a heading for section addressing. Unicode letters/numbers survive; all else collapses to hyphens. */
 export function slugify(heading: string): string {
@@ -33,6 +35,9 @@ export function chunkMarkdown(markdown: string, meta: ChunkMeta): Chunk[] {
 
   const chunks: Chunk[] = [];
   let headingPath = "";
+  // Counts every prose paragraph, including skipped ones, so a sourceuri always points at the
+  // same paragraph of the source file no matter what the index chooses to keep.
+  let ordinal = 0;
 
   for (const block of blocks) {
     const heading = block.match(HEADING);
@@ -41,12 +46,18 @@ export function chunkMarkdown(markdown: string, meta: ChunkMeta): Chunk[] {
       continue;
     }
 
+    ordinal += 1;
+
+    // Reference entries are keyword-dense and information-poor: indexing them lets a bare
+    // citation outrank the prose that actually explains the concept.
+    if (CITATION.test(block)) continue;
+
     chunks.push({
       book: meta.book,
       chapter: meta.chapter,
       domain: meta.domain,
       headingPath,
-      sourceuri: `${meta.book}/${meta.chapter}.md:p${chunks.length + 1}`,
+      sourceuri: `${meta.book}/${meta.chapter}.md:p${ordinal}`,
       text: block,
     });
   }
