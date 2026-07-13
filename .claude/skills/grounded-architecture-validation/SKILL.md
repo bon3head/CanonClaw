@@ -18,18 +18,35 @@ A token-frugal, drift-guarded research loop that validates ideas against primary
 2. **External Grounding (Web/Market)**: `perplexity` for pain points, prior art, gaps.
 3. **Architecture Theory**: `sde-corpus` for cross-checking patterns against the book corpus.
 
-### The book corpus (`sde-corpus`)
-A local, zero-inference BM25 index over premier architecture books. Every passage comes back with a
-`sourceuri` (`{book}/{chapter}.md:p{n}`) — **cite it, never paraphrase uncited**.
+### The book corpus (`sde-corpus`) — 56 chapters, 4 books, local and free
 
-| Book id | Source | Use it for |
+A zero-inference BM25 index over premier architecture books. Chapters map **1-1 onto the printed
+books** (`ddia/ch07` IS Kleppmann's chapter 7). Every passage returns a `sourceuri`
+(`{book}/{chapter}.md:p{n}`) — **cite it; never paraphrase a book uncited.**
+
+**Full table of contents + chapter-level routing: [`docs/agent-docs/SDE-CORPUS-MCP-GUIDE.md`](../../../docs/agent-docs/SDE-CORPUS-MCP-GUIDE.md).**
+Consult it to route to a chapter before querying — it is cheaper than a blind search.
+
+| Book id | Source | Territory |
 |---|---|---|
-| `ddia` | *Designing Data-Intensive Applications* — Kleppmann | storage engines, replication, partitioning, consistency, stream/batch |
-| `system-design-xu` | *System Design Interview* — Xu | scaling, rate limiting, consistent hashing, concrete system designs |
-| `gentleman` | *Gentleman Programming Book* | clean/hexagonal architecture, layering, front-end architecture |
-| `sde-roadmap` | SDE Interview & Prep Roadmap | algorithms, data structures, REST, git |
+| `ddia` (12 ch) | *Designing Data-Intensive Applications* — Kleppmann | storage engines, replication, partitioning, transactions/isolation, consistency & consensus, batch/stream |
+| `system-design-xu` (16 ch) | *System Design Interview* — Xu | scaling arc, capacity math, rate limiting, consistent hashing, 13 concrete system designs |
+| `gentleman` (19 ch) | *Gentleman Programming Book* — Buscaglia | clean & hexagonal architecture, layering, front-end architecture |
+| `sde-roadmap` (9 docs) | SDE Interview & Prep Roadmap | algorithms, data structures, REST, microservices, git |
 
 Supersedes the old single-book `gentleman-book` server, whose book is now just one entry above.
+
+**Invocation loop — search → read → cite:**
+1. `search_architecture_books { query, books?, domain?, limit? }` — scope with `books` when the
+   question is clearly one book's territory; the filter runs **before** scoring, so it changes rank.
+2. Take the winning hit's `book` + `chapter` + `headingPath`, then
+   `read_chapter { book, chapter, section: <headingPath> }` for the full argument.
+3. Cite the `sourceuri` in the ledger/ADR.
+
+**Query shaping — BM25 is lexical, not semantic.** It matches *words*, weighted by rarity. Use the
+book's own vocabulary and load the query with rare technical terms (`SSTable`, `linearizable`,
+`quorum`, `write skew`, `token bucket`). Your paraphrase will miss where the book's jargon hits.
+Miss → ONE re-shape with different jargon (or drop the filter) → then abstain per the guard below.
 
 ## The Drift Guards (Hard Rules)
 

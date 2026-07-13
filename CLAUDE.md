@@ -162,3 +162,23 @@ Distilled from the master-review + grounding session. Full rationale + evidence 
 - **Verification-before-completion:** no "done" without fresh pasted output (`git log`, suite, facts count). After any live-key session, rescan touched/written files for key material (`grep -rlE "sk-or-v1-|csk-|gsk_|nvapi-"`) — must be clean. Re-pasted keys are noted, never written.
 - **Honest facts:** promote only when the gate command truly passes. A committed-but-unwired feature stays unpromoted and the report says so.
 - **Untracked ≠ done:** written-but-uncommitted docs are lost on `git clean`. Close a handoff with the commit, not the write.
+
+## §10 — Book Grounding: the `sde-corpus` MCP (added 2026-07-13)
+
+Architecture claims get **cited to a book**, not to model recall. `sde-corpus` is a local,
+zero-inference BM25 index over 4 books / 56 chapters, chapters mapping **1-1 onto the printed books**
+(`ddia/ch07` IS Kleppmann's ch7). Supersedes the single-book `gentleman-book` server.
+
+- **Read `docs/agent-docs/SDE-CORPUS-MCP-GUIDE.md` before querying** — chapter-level table of contents
+  (route to a chapter first; cheaper than a blind search), invocation methodology, PDF→KB recipe.
+- Books: `ddia` (storage/replication/transactions/consensus/streams) · `system-design-xu` (scaling,
+  capacity math, rate limiting, 13 concrete designs) · `gentleman` (clean/hexagonal architecture) ·
+  `sde-roadmap` (algorithms, REST, git).
+- Loop: `search_architecture_books {query, books?, domain?}` → `read_chapter {book, chapter, section}`
+  → **cite the `sourceuri`** (`{book}/{chapter}.md:p{n}`). Never paraphrase a book uncited.
+- **BM25 is lexical, not semantic** — query in the book's own jargon (`SSTable`, `write skew`,
+  `linearizable`, `token bucket`), not a paraphrase; rare terms carry the score. Miss → ONE re-shape →
+  then abstain. Free and local: prefer it over Perplexity for anything a book already settles.
+- Search/index core is **zero external npm**, structurally enforced by a test. Do not add a dep to it.
+- Adding a PDF: see the guide's §6 — and **verify chapters are 1-1 before trusting a new book**
+  (marker promotes section headers to `#`; naive splitting shreds a 12-chapter book into 216 fragments).
