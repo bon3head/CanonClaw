@@ -1,6 +1,36 @@
 import { describe, expect, test } from "bun:test";
 
 describe("splitIntoChapters", () => {
+  test("splits on the book's own CHAPTER markers, numbering chapters 1-1 with the book", async () => {
+    const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
+
+    const md = [
+      "# **SYSTEM DESIGN INTERVIEW**",
+      "",
+      "Front matter that precedes chapter one.",
+      "",
+      "# **CHAPTER 1: SCALE FROM ZERO TO MILLIONS OF USERS**",
+      "",
+      "Start with a single server.",
+      "",
+      "# **Load balancer**",
+      "",
+      "A load balancer evenly distributes traffic.",
+      "",
+      "# **CHAPTER 15: DESIGN GOOGLE DRIVE**",
+      "",
+      "Google Drive is a file storage service.",
+    ].join("\n");
+
+    const chapters = splitIntoChapters(md);
+
+    // Only real CHAPTER markers become chapters; `# Load balancer` is a section inside ch01.
+    expect(chapters.map((c) => c.chapter)).toEqual(["ch01", "ch15"]);
+    expect(chapters[0]?.title).toBe("CHAPTER 1: SCALE FROM ZERO TO MILLIONS OF USERS");
+    expect(chapters[0]?.body).toContain("load balancer evenly distributes");
+    expect(chapters[1]?.title).toBe("CHAPTER 15: DESIGN GOOGLE DRIVE");
+  });
+
   test("splits a converted book on top-level headings, stripping bold markers from titles", async () => {
     const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
 

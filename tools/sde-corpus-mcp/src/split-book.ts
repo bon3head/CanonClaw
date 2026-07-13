@@ -20,40 +20,62 @@ export interface BookChapter {
 }
 
 const H1 = /^#\s+(.+)$/;
+/** The book's own chapter marker, e.g. `# **CHAPTER 15: DESIGN GOOGLE DRIVE**`. */
+const CHAPTER_MARKER = /^#{1,6}\s+\**\s*CHAPTER\s+(\d+)\b/i;
 
 /** Marker emits headings like `# **Cache**`; strip the emphasis to get a clean title. */
 function cleanTitle(raw: string): string {
   return raw.replace(/[*_`]/g, "").trim();
 }
 
-/** Split a marker-converted book into chapters at each top-level (`# `) heading. */
+/**
+ * Split a marker-converted book into chapters.
+ *
+ * When the book numbers its own chapters (`# CHAPTER 15: ...`), split on those and take the
+ * chapter number from the book itself, so corpus chapters map 1-1 onto printed chapters.
+ * Marker promotes ordinary section headers to `#` too, so splitting on every `#` would
+ * shred a 16-chapter book into hundreds of fragments.
+ *
+ * Books with no chapter markers fall back to splitting on each top-level heading.
+ */
 export function splitIntoChapters(markdown: string): BookChapter[] {
-  const chapters: BookChapter[] = [];
-  let current: { title: string; lines: string[] } | undefined;
+  const lines = markdown.split("\n");
+  const hasChapterMarkers = lines.filter((l) => CHAPTER_MARKER.test(l)).length >= 2;
 
-  for (const line of markdown.split("\n")) {
-    const h1 = line.match(H1);
-    if (h1) {
-      if (current) {
-        chapters.push({
-          chapter: `ch${String(chapters.length + 1).padStart(2, "0")}`,
-          title: current.title,
-          body: current.lines.join("\n").trim(),
-        });
-      }
-      current = { title: cleanTitle(h1[1]!), lines: [] };
+  const chapters: BookChapter[] = [];
+  let current: { chapter: string; title: string; lines: string[] } | undefined;
+
+  const flush = () => {
+    if (current) {
+      chapters.push({
+        chapter: current.chapter,
+        title: current.title,
+        body: current.lines.join("\n").trim(),
+      });
+    }
+  };
+
+  for (const line of lines) {
+    const marker = hasChapterMarkers ? line.match(CHAPTER_MARKER) : null;
+    const h1 = hasChapterMarkers ? null : line.match(H1);
+    const heading = marker ?? h1;
+
+    if (heading) {
+      flush();
+      const number = marker ? Number(marker[1]) : chapters.length + 1;
+      current = {
+        chapter: `ch${String(number).padStart(2, "0")}`,
+        title: cleanTitle(line.replace(/^#{1,6}\s+/, "")),
+        lines: [],
+      };
       continue;
     }
+
+    // Front matter before chapter one has no home — drop it rather than misfile it.
     current?.lines.push(line);
   }
 
-  if (current) {
-    chapters.push({
-      chapter: `ch${String(chapters.length + 1).padStart(2, "0")}`,
-      title: current.title,
-      body: current.lines.join("\n").trim(),
-    });
-  }
+  flush();
 
   return chapters;
 }

@@ -13,6 +13,13 @@
       "author": "aasthas2022",
       "domain": "interview-prep",
       "chapterCount": 9
+    },
+    {
+      "id": "system-design-xu",
+      "title": "System Design Interview",
+      "author": "Alex Xu",
+      "domain": "system-design",
+      "chapterCount": 16
     }
   ]
 }
