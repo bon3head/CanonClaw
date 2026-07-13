@@ -11,16 +11,29 @@ A token-frugal, drift-guarded research loop that validates ideas against primary
 ## Dependencies
 - `mcp__sequential-thinking__sequentialthinking`
 - `mcp__perplexity__perplexity_ask` (if available)
-- `mcp__gentleman-book__search_book` / `read_chapter` (if available)
+- `mcp__sde-corpus__search_architecture_books` / `list_corpus_books` / `read_chapter`
 
 ## Core Pattern: Evidence-Strength Order
 1. **Primary Source (Local DNA)**: Read the actual dependency source (`.venv`, `node_modules`) and project substrate (`src/`).
 2. **External Grounding (Web/Market)**: `perplexity` for pain points, prior art, gaps.
-3. **Architecture Theory**: `gentleman-book` for cross-checking patterns.
+3. **Architecture Theory**: `sde-corpus` for cross-checking patterns against the book corpus.
+
+### The book corpus (`sde-corpus`)
+A local, zero-inference BM25 index over premier architecture books. Every passage comes back with a
+`sourceuri` (`{book}/{chapter}.md:p{n}`) — **cite it, never paraphrase uncited**.
+
+| Book id | Source | Use it for |
+|---|---|---|
+| `ddia` | *Designing Data-Intensive Applications* — Kleppmann | storage engines, replication, partitioning, consistency, stream/batch |
+| `system-design-xu` | *System Design Interview* — Xu | scaling, rate limiting, consistent hashing, concrete system designs |
+| `gentleman` | *Gentleman Programming Book* | clean/hexagonal architecture, layering, front-end architecture |
+| `sde-roadmap` | SDE Interview & Prep Roadmap | algorithms, data structures, REST, git |
+
+Supersedes the old single-book `gentleman-book` server, whose book is now just one entry above.
 
 ## The Drift Guards (Hard Rules)
 
-- **Sequentialthinking FIRST:** `sequentialthinking` MUST precede every heavy external tool call (`perplexity`, `gentleman-book`) to shape the query against full project state. No blind web searches.
+- **Sequentialthinking FIRST:** `sequentialthinking` MUST precede every heavy *external* tool call (`perplexity`) to shape the query against full project state. No blind web searches. `sde-corpus` is local and free — query it freely, but still shape the query rather than guessing keywords.
 - **Cheap-Local-Recon BEFORE External:** Always check local primary sources (official docs, pinned commits, existing repo code via `rg`/`sg`/`Read`) BEFORE making external calls. Reframe "is this feasible?" to "does this already exist?".
 - **Record Before Advancing:** Write findings to a durable markdown ledger after every cluster to survive context compaction.
 - **Facts > Vibes:** Every architectural atom requires a cited verdict (✅ / 🔧 / ⬜), a crux, and a source.
@@ -29,7 +42,7 @@ A token-frugal, drift-guarded research loop that validates ideas against primary
 ## Failure-Handling Guards (added 2026-07-05; each traces to a documented production baseline failure)
 
 - **Existence-Probe Before Search:** Before hunting for any referenced doc (RESUME, LAUNCH-PROMPT, primer, ledger), run ONE `ls`/glob. Missing → report and ask; do NOT sweep the repo. (Baseline: multi-turn dead-end hunts for docs not yet on disk; operator interrupts required.)
-- **Retry-Once-Then-Abstain:** External tool (perplexity, gentleman-book, any MCP) returns null/error → ONE retry max, then record an abstention in the ledger and either route to a verified alternative (e.g., built-in WebSearch) or mark the atom ⬜-blocked. Never silently upgrade a null to a verdict; never retry across turns. (Baseline: whole sessions lost to MCP reconnect loops; tokenless Perplexity `answer:null` ×3, 2026-07-05.)
+- **Retry-Once-Then-Abstain:** External tool (perplexity, sde-corpus, any MCP) returns null/error → ONE retry max, then record an abstention in the ledger and either route to a verified alternative (e.g., built-in WebSearch) or mark the atom ⬜-blocked. Never silently upgrade a null to a verdict; never retry across turns. (Baseline: whole sessions lost to MCP reconnect loops; tokenless Perplexity `answer:null` ×3, 2026-07-05.)
 - **Preflight Health-Check:** Before starting a validation arc that depends on external tools, probe each dependency once (one cheap call each). Dead tool → surface it and decide the routing BEFORE the loop begins, not mid-cluster. (Baseline: grounded loops only partially achieved because tool failures surfaced mid-loop.)
 - **Adversarial-Audit Mode:** When the atom under test is itself a guard/gate/hook (security-relevant), validate it adversarially: attempt the bypass empirically, confirm with a failing probe BEFORE proposing fixes, one atomic commit per confirmed fix. (Baseline win to replicate: TDD-guard audit that empirically confirmed a false-ALLOW alias bypass and contained a secret leak.)
 
@@ -47,7 +60,7 @@ For each atom or related cluster of atoms:
 - **Query Shaping**: Invoke `sequential_thinking` (using `isRevision` if assumptions changed) to shape precise external queries based on what is known locally.
 - **External Calls**: 
   - **Perplexity**: Default to `perplexity_ask` (answers with sources). Use `perplexity_search` if you only need links, or `perplexity_research` if token-authenticated deep analysis is needed.
-  - **Gentleman Book**: Use `search_book` to discover keywords, then `read_chapter` for deep dives. Use Level 2 prompts like `compare_patterns` or `explain_concept` to validate high-level theory.
+  - **Book Corpus**: `search_architecture_books` to find cited passages, then `read_chapter` (optionally a single `section` slug) for the full context around a hit. Scope with `books:` / `domain:` when the question is clearly one book's territory (e.g. `books:["ddia"]` for replication). The corpus is local and free — prefer it over Perplexity for anything a book already settles.
 - **Checkpoint**: Record the cited verdicts and evidence to the ledger.
 
 ### 3. Arbiter Synthesis
@@ -65,7 +78,8 @@ For each atom or related cluster of atoms:
 | "Is this feasible?" | `Read`, `rg`, `sg` on local DNA | Always first. Reframe to "does this already exist?" |
 | "What are the exact API contracts?" | Local docs/source | Read version-pinned source, not memory or web. |
 | "What is the market pain point / moat?" | `perplexity_ask` / `perplexity_search` | Default to `perplexity_ask`. Shape query via `sequential_thinking` first. |
-| "Is this the right architectural pattern?" | `search_book` / `compare_patterns` | Use Gentleman Book to discover patterns and read chapters to cross-check theory. |
+| "Is this the right architectural pattern?" | `search_architecture_books` → `read_chapter` | Cross-check theory against the book corpus. Cite the returned `sourceuri`. |
+| "How do real systems solve this at scale?" | `search_architecture_books` (`books:["ddia","system-design-xu"]`) | Scope to the systems books before reaching for the web. |
 | "What should my next external query be?" | `sequential_thinking` | Always shape queries against current knowledge (use `isRevision` to adjust). |
 | "What is the final decision?" | `sequential_thinking` | The Arbiter pass synthesizes all recorded facts. |
 
