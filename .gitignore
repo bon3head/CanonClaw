@@ -67,3 +67,14 @@ stack/ai-hub-manager/uv.lock
 # See docs/INDEX/2026-06-28-KG-ORGANIZATION-LEDGER.md.
 graphify-out/
 .code-review-graph/
+
+# Tool-call audit trail written by .claude/hooks/activity-logger.sh.
+# Contains file paths and truncated bash commands — local diagnostic only, never commit.
+.claude/logs/
+
+# Corpus books converted from commercial copyrighted PDFs (Kleppmann, Xu).
+# Rebuild locally: marker_single <book>.pdf --output_dir <dir> --disable_image_extraction
+#   then MARKER_DIR=<dir> bun run scripts/ingest-corpus-books.ts
+# The open-licensed corpus books (gentleman, sde-roadmap) ARE tracked.
+docs/corpus/ddia/
+docs/corpus/system-design-xu/

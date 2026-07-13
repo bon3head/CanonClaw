@@ -300,3 +300,124 @@ evidence:
       - 38fcf3cd3fca52ac16a89c82b09a7ee22df66aa5c1ad9a03bbcddc2a49471217
     red_evidence_sha: local-promote
     green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-phase2-ports:
+    bundle_hash: 6bbe6134899a76877fad5ee59056018d872fba024e18f85e3b58a1d51a275860
+    promoted_at: 2026-07-11T00:26:11.508Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 52bfa549a67876da29a3241d7fd623d7d4ef4f8d75e94b6d6effd4b6651edcae
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-layer-e-roundtrip:
+    bundle_hash: f80b455af1eed747ea65d19d7d72876ae7790cfab06fe75ec34a5f883001f103
+    promoted_at: 2026-07-11T00:26:11.912Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 0822bc2dc8ecfc21fccd033032a97e9e56093ec7fe8a853b91cd3db20e0c161b
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-layer-f-confidence:
+    bundle_hash: 135c3b5fc6ee69d766df2d4d1a5d0f3f07b0ef626b04ebd0220be5f393e7b6ec
+    promoted_at: 2026-07-11T00:26:12.320Z
+    promoted_by: local-promote
+    test_file_shas:
+      - aba8697a618f5d0901c455ead74918e515c232478906532b466ecf17b7b9acc9
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-layer-g-mutation-judge:
+    bundle_hash: eca640ddebd8f290256cab47488911aabb7f3846e73c4eafc8f3ecbe5a713c43
+    promoted_at: 2026-07-11T00:26:12.687Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 45c85a80c31f2694b0c13ce3f6a3c9e4deb368330fbe66c050d04a2c8341a5a8
+      - 3cccdfadc123ad8b4a839b281f8015e25252c0e30d2ca3094b57753e8adbc3c6
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-layer-h-tamper:
+    bundle_hash: 6828abd0514af2910f89c611acec881d36d58cdbaf562433200f28a662c7400b
+    promoted_at: 2026-07-11T00:26:13.089Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 12b724b80d0ebc31526903041239f7ce8565001f5920debed5ac865203128f57
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  fact-sheet-full-gate-dod:
+    bundle_hash: 057079f91de97e5f76def82973b836b5dcd252c7247a6b30966a6666c61ff546
+    promoted_at: 2026-07-11T00:26:13.537Z
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  sde-corpus-mcp-01:
+    bundle_hash: a05c7a58ee5945901d8ec82631e18d437f3213a51515127ee123bfa75caa8a8b
+    promoted_at: 2026-07-13T01:28:40.749Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 4029475afb9d2f88369f0f66fbf6776c1c70210d07ab1946bfd3859933d22ec5
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-02:
+    bundle_hash: affda05714e894d54aec364d7cd5aa4f78748835c08871a066daf1dddeaf5199
+    promoted_at: 2026-07-13T01:28:41.168Z
+    promoted_by: local-promote
+    test_file_shas:
+      - b53d3d398b1817cf63228eb4b01713505461fd9fbc1457a8eca3a0e02485457d
+      - 13489e2aaddf5fd25b4a2825c2fb6742959370ff0381a0e415af323a6bea0b29
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-03:
+    bundle_hash: 80330141acfedf828ea3500103ee9a3c0f6d392f46fa47847c591e3653cca23a
+    promoted_at: 2026-07-13T01:28:41.649Z
+    promoted_by: local-promote
+    test_file_shas:
+      - cba43a6f443fd4c339628615e43b55b4f7639ededd394959843dda4e091ba7c4
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-04:
+    bundle_hash: 86e2a879da4f4f8ba1bda78a416cdc4788e0ad50f98d79ca9f5ddc43f8dd2788
+    promoted_at: 2026-07-13T01:28:42.030Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 13489e2aaddf5fd25b4a2825c2fb6742959370ff0381a0e415af323a6bea0b29
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-05:
+    bundle_hash: e8e3ce5f47bc64fe5bb5b6f64653ad3dbf6407a83089665f8ab5cfe84032ab50
+    promoted_at: 2026-07-13T01:28:42.462Z
+    promoted_by: local-promote
+    test_file_shas:
+      - e847c1f686b694c1059b31079e9f1f74cd9218809734af32c4d44ea4706ef759
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-06:
+    bundle_hash: 5f7128b74e6c2759788641ee0ba283d64c4ef0bca421b62c286c3cd6276f2416
+    promoted_at: 2026-07-13T01:28:42.867Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 4029475afb9d2f88369f0f66fbf6776c1c70210d07ab1946bfd3859933d22ec5
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-07:
+    bundle_hash: a6dccb22c5960a0b10d9f36df81c704081cbc952f74ab6e51cf4bedac20f65df
+    promoted_at: 2026-07-13T01:28:44.488Z
+    promoted_by: local-promote
+    test_file_shas:
+      - aafab94942c24ca607f63212d887cb225ad625998a7fd7886ae3d802c649bce2
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-08:
+    bundle_hash: 524c5984f302728fe0883053f773848c8c7420fc6bb26024b2feebe1c8d5afef
+    promoted_at: 2026-07-13T01:28:44.923Z
+    promoted_by: local-promote
+    test_file_shas:
+      - d1075b6ba105f6c30269700003aab1b7454366660e76150633a16de7979199f4
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+  sde-corpus-mcp-09:
+    bundle_hash: b9f1a6b58aab52bb4d86e9ca513c909cb1c3a881cdbf42236b3a49b06e272377
+    promoted_at: 2026-07-13T01:28:45.343Z
+    promoted_by: local-promote
+    test_file_shas:
+      - bfd6eda3c913aaa405ab3feac876f536e6be4c35e119601391cb09356ce1da54
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6

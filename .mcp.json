@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "uvx",
+      "args": ["code-review-graph", "serve"],
+      "cwd": "/home/justin/projects/CanonClaw",
+      "env": {
+        "PYTHONPATH": ""
+      },
+      "type": "stdio"
+    },
+    "sde-corpus": {
+      "command": "bun",
+      "args": ["run", "tools/sde-corpus-mcp/src/index.ts"],
+      "cwd": "/home/justin/projects/CanonClaw",
+      "env": {
+        "SDE_CORPUS_DIR": "docs/corpus"
+      },
+      "type": "stdio"
+    }
+  }
+}

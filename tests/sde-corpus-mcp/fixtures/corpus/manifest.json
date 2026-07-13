@@ -1,0 +1,18 @@
+{
+  "books": [
+    {
+      "id": "ddia",
+      "title": "Designing Data-Intensive Applications",
+      "author": "Martin Kleppmann",
+      "domain": "distributed-systems",
+      "chapterCount": 1
+    },
+    {
+      "id": "gentleman",
+      "title": "Gentleman Programming Book",
+      "author": "Alan Buscaglia",
+      "domain": "software-architecture",
+      "chapterCount": 1
+    }
+  ]
+}

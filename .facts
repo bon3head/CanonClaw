@@ -1001,3 +1001,78 @@
   id: free-only-solo-enforcement
   command: bun test tests/ash/inference/freeOnlyGuard.test.ts
   tags: [ implemented, tier5, solo-selection ]
+
+- label: VerifyCtx carries optional phase-2 ports (LlmClient, Sampler, MutationRunner, GitProvenance); MutationResult well-formed
+  id: fact-sheet-phase2-ports
+  command: bun test tests/ash/factsheet/types-phase2.test.ts
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: "Layer E round-trip self-consistency is advisory (required:false): scores consistency, abstains below threshold or without llm, never gates"
+  id: fact-sheet-layer-e-roundtrip
+  command: bun test tests/ash/factsheet/layers/roundTrip.test.ts
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: "Layer F confidence (required, graceful): ensemble disagreement over N samples with semantic grouping, abstains on high disagreement or absent sampler, never silent pass"
+  id: fact-sheet-layer-f-confidence
+  command: bun test tests/ash/factsheet/layers/confidence.test.ts
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: Layer G1 mutation is the hard deterministic gate (0 mutants killed = fail, DOD-3); G2 judge jury is advisory and never overrides G1
+  id: fact-sheet-layer-g-mutation-judge
+  command: bun test tests/ash/factsheet/layers/mutation.test.ts tests/ash/factsheet/layers/judge.test.ts
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: "Layer H tamper-evidence (required): impl/test hash binding, facts-bot identity passes, local-promote abstains, hash mismatch or unknown signer fails"
+  id: fact-sheet-layer-h-tamper
+  command: bun test tests/ash/factsheet/layers/tamperEvidence.test.ts
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: runFullGate composes A-H (advisory E/G2 never gate) and realizes DOD-2 (high disagreement yields needs-human-review) and DOD-3 (unkilled mutants yield fail) end-to-end
+  id: fact-sheet-full-gate-dod
+  command: bun test tests/ash/factsheet/
+  tags: [ implemented, tier5, fact-sheet-phase2 ]
+
+- label: search_architecture_books returns ranked corpus passages
+  id: sde-corpus-mcp-01
+  command: bun test tests/sde-corpus-mcp/search.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: BM25 index built from corpus markdown with no external inference
+  id: sde-corpus-mcp-02
+  command: bun test tests/sde-corpus-mcp/bm25.test.ts tests/sde-corpus-mcp/corpus.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: each chunk carries sourceuri book/chapter.md:pN
+  id: sde-corpus-mcp-03
+  command: bun test tests/sde-corpus-mcp/chunker.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: list_corpus_books returns catalog from manifest.json
+  id: sde-corpus-mcp-04
+  command: bun test tests/sde-corpus-mcp/corpus.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: search index core imports zero external npm
+  id: sde-corpus-mcp-05
+  command: bun test tests/sde-corpus-mcp/no-external-deps.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: domain and books filters constrain candidates before scoring
+  id: sde-corpus-mcp-06
+  command: bun test tests/sde-corpus-mcp/search.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: MCP server boots over stdio and tools return valid shape
+  id: sde-corpus-mcp-07
+  command: bun test tests/sde-corpus-mcp/mcp-server.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: read_chapter returns whole chapter or one section by heading slug
+  id: sde-corpus-mcp-08
+  command: bun test tests/sde-corpus-mcp/read-chapter.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]
+
+- label: Gentleman Programming Book ingested as corpus book from MDX
+  id: sde-corpus-mcp-09
+  command: bun test tests/sde-corpus-mcp/ingest-gentleman.test.ts
+  tags: [ sde-corpus-mcp, mcp, implemented ]

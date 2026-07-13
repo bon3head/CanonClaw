@@ -1,0 +1,18 @@
+{
+  "books": [
+    {
+      "id": "gentleman",
+      "title": "Gentleman Programming Book",
+      "author": "Alan Buscaglia",
+      "domain": "software-architecture",
+      "chapterCount": 19
+    },
+    {
+      "id": "sde-roadmap",
+      "title": "SDE Interview and Prep Roadmap",
+      "author": "aasthas2022",
+      "domain": "interview-prep",
+      "chapterCount": 9
+    }
+  ]
+}
