@@ -2,7 +2,7 @@
   "name": "antonio-sovereign-harness",
   "version": "0.1.0",
   "private": true,
-  "description": "ASH \u2014 sovereign local-first agentic harness (data-processing utility)",
+  "description": "ASH — sovereign local-first agentic harness (data-processing utility)",
   "type": "module",
   "module": "src/ash-core/index.ts",
   "scripts": {
@@ -46,6 +46,7 @@
     "@commitlint/cli": "^21.1.0",
     "@commitlint/config-conventional": "^21.1.0",
     "@fission-ai/openspec": "^1.4.1",
+    "@stryker-mutator/core": "^9.6.1",
     "@typescript-eslint/parser": "^8.60.0",
     "eslint": "^10.4.0",
     "eslint-plugin-proper-tests": "^2.1.0",

@@ -183,6 +183,10 @@ CanonClaw is "done as envisioned" only when ALL of these hold:
 ### SP1.G — LLM-as-judge jury + mutation testing (upgrade test-quality-lint)
 - [ ] **FS-G.1** Add **mutation testing**: a fact's test must kill ≥1 injected mutant. Tooling per
       lang: Stryker (TS), go-mutesting (Go), cargo-mutants (Rust). Record `mutation_score`.
+      *(2026-07-13: Stryker(TS) adapter v2 REAL + live-smoked — conf-file invocation, schema-walk
+      report parse, real run parsed 45/61 killed; fact `fact-sheet-stryker-adapter-v2` @implemented.
+      Checkbox stays open: gate wiring into promote path, `mutation_score` recording, and go/rust
+      tooling not built.)*
 - [ ] **FS-G.2** Cross-model judge (rubric-based, ≥2 models): (a) is the test meaningful/non-
       tautological? (b) does impl satisfy the requirement? (c) is the test over-fit? Mitigate judge
       bias via jury + require evidence (test output) not vibes.

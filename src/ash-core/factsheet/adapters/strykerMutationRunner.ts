@@ -21,20 +21,30 @@ const FAIL_CLOSED: MutationResult = { mutantsTotal: 0, mutantsKilled: 0 };
 const CONF_PATH = "stryker.conf.json";
 const REPORT_PATH = "reports/mutation/mutation.json";
 
-export function makeStrykerMutationRunner(deps: StrykerMutationRunnerDeps): MutationRunner {
+export function makeStrykerMutationRunner(
+  deps: StrykerMutationRunnerDeps,
+  options?: { ignorePatterns?: string[] },
+): MutationRunner {
   return {
     async run(testCmd: string, target: string): Promise<MutationResult> {
-      deps.writeFile(
-        CONF_PATH,
-        JSON.stringify({
+      let code: number;
+      try {
+        const conf: Record<string, unknown> = {
           testRunner: "command",
           commandRunner: { command: testCmd },
           mutate: [target],
           reporters: ["json"],
-        }),
-      );
+        };
+        if (options?.ignorePatterns) {
+          conf.ignorePatterns = options.ignorePatterns;
+        }
 
-      const { code } = deps.run(`npx stryker run ${CONF_PATH}`);
+        deps.writeFile(CONF_PATH, JSON.stringify(conf));
+
+        ({ code } = deps.run(`npx stryker run ${CONF_PATH}`));
+      } catch {
+        return FAIL_CLOSED;
+      }
       if (code !== 0) return FAIL_CLOSED;
 
       const raw = deps.readFile(REPORT_PATH);
@@ -47,17 +57,43 @@ export function makeStrykerMutationRunner(deps: StrykerMutationRunnerDeps): Muta
         return FAIL_CLOSED;
       }
 
-      const j = parsed as { killed?: unknown; totalValid?: unknown };
+      const j = parsed as { killed?: unknown; totalValid?: unknown; files?: unknown };
       if (
-        typeof j.killed !== "number" ||
-        typeof j.totalValid !== "number" ||
-        !Number.isFinite(j.killed) ||
-        !Number.isFinite(j.totalValid)
+        typeof j.killed === "number" &&
+        typeof j.totalValid === "number" &&
+        Number.isFinite(j.killed) &&
+        Number.isFinite(j.totalValid)
       ) {
-        return FAIL_CLOSED;
+        return { mutantsTotal: j.totalValid, mutantsKilled: j.killed };
       }
 
-      return { mutantsTotal: j.totalValid, mutantsKilled: j.killed };
+      // Fallback: mutation-testing-report-schema shape (root has no killed/totalValid;
+      // per-mutant statuses live under files[path].mutants[]).
+      if (j.files !== null && typeof j.files === "object") {
+        const fileEntries = Object.values(j.files as Record<string, unknown>);
+        const hasMutantsArray = fileEntries.some((fv) =>
+          Array.isArray((fv as { mutants?: unknown } | null)?.mutants),
+        );
+        if (hasMutantsArray) {
+          const KILLED_STATUSES = new Set(["Killed", "Timeout"]);
+          const TOTAL_STATUSES = new Set(["Killed", "Timeout", "Survived", "NoCoverage"]);
+          let mutantsKilled = 0;
+          let mutantsTotal = 0;
+          for (const fv of fileEntries) {
+            const mutants = (fv as { mutants?: unknown } | null)?.mutants;
+            if (!Array.isArray(mutants)) continue;
+            for (const m of mutants) {
+              const status = (m as { status?: unknown } | null)?.status;
+              if (typeof status !== "string") continue;
+              if (TOTAL_STATUSES.has(status)) mutantsTotal++;
+              if (KILLED_STATUSES.has(status)) mutantsKilled++;
+            }
+          }
+          return { mutantsTotal, mutantsKilled };
+        }
+      }
+
+      return FAIL_CLOSED;
     },
   };
 }

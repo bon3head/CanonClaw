@@ -82,3 +82,55 @@ test("report missing killed/totalValid numeric keys => fail-closed {0,0}", async
   const result = await runner.run("bun test tests/x.test.ts", "src/file.ts");
   expect(result).toEqual({ mutantsTotal: 0, mutantsKilled: 0 });
 });
+
+// --- Test G ---
+test("writeFile throws => fail-closed {0,0} instead of rejecting", async () => {
+  const deps = {
+    run: (_cmd: string): RunResult => ({ code: 0, stdout: "", stderr: "" }),
+    writeFile: (_path: string, _content: string): void => {
+      throw new Error("ENOSPC: no space left on device");
+    },
+    readFile: (_path: string): string | null => JSON.stringify({ killed: 0, totalValid: 0 }),
+  };
+  const runner = makeStrykerMutationRunner(deps);
+  const result = await runner.run("bun test tests/x.test.ts", "src/file.ts");
+  expect(result).toEqual({ mutantsTotal: 0, mutantsKilled: 0 });
+});
+
+// --- Test H ---
+test("mutation-testing-report-schema shape (files/mutants, no root killed/totalValid) => counts by status, excluding CompileError/RuntimeError/Ignored", async () => {
+  const report = JSON.stringify({
+    schemaVersion: "1.0",
+    files: {
+      "src/a.ts": {
+        language: "typescript",
+        mutants: [
+          { id: "0", mutatorName: "X", status: "Killed" },
+          { id: "1", mutatorName: "X", status: "Killed" },
+          { id: "2", mutatorName: "X", status: "Timeout" },
+          { id: "3", mutatorName: "X", status: "Survived" },
+          { id: "4", mutatorName: "X", status: "NoCoverage" },
+          { id: "5", mutatorName: "X", status: "CompileError" },
+        ],
+      },
+    },
+  });
+  const { deps } = makeDeps({ report });
+  const runner = makeStrykerMutationRunner(deps);
+  const result = await runner.run("bun test tests/x.test.ts", "src/file.ts");
+  expect(result).toEqual({ mutantsTotal: 5, mutantsKilled: 3 });
+});
+
+// --- Test I ---
+test("factory options.ignorePatterns is threaded into stryker.conf.json verbatim, alongside the existing four keys", async () => {
+  const { deps, world } = makeDeps({});
+  const runner = makeStrykerMutationRunner(deps, { ignorePatterns: [".venv", "docs"] });
+  await runner.run("bun test tests/x.test.ts", "src/file.ts");
+  expect(JSON.parse(world.written["stryker.conf.json"] ?? "null")).toEqual({
+    testRunner: "command",
+    commandRunner: { command: "bun test tests/x.test.ts" },
+    mutate: ["src/file.ts"],
+    reporters: ["json"],
+    ignorePatterns: [".venv", "docs"],
+  });
+});

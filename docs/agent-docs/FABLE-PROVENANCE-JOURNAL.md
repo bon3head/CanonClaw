@@ -60,3 +60,20 @@ receive the unbiased review-package diff only.
   Bash + a complete brief; keep reviewer isolation absolute; adjudicate reviewer
   findings against downstream guards before dispatching fixes (finding #3 was already
   covered by layer G1's clamp — cite the commit, don't re-fix).
+
+### 2026-07-13 — B3 CLOSED: smoke-first fixer fold-in, promote, honest FS annotation
+- **Approach:** ran live smoke BEFORE the fixer dispatch so one dispatch folded review
+  finding #1 AND both smoke findings (schema-walk parse, ignorePatterns) in three
+  red-green cycles; then fed the real 256KB report through the actual adapter
+  (`bun -e`) → {61 total, 45 killed} as the final smoke gate; promoted only after.
+- **Errors → corrections:** smoke attempt 1 died on `.venv/lib64` symlink during
+  Stryker's sandbox copy — vendor copies the WHOLE repo; retry with `ignorePatterns`
+  succeeded (4s run). Ledger's B3 spec said "parse root killed/totalValid" — vendor
+  truth is the schema document; smoke caught the spec error before promote.
+- **Findings:** context7 snippets (verify.js.snap metrics) showed COMPUTED metrics, not
+  report shape — doc snippets can describe derived views; only a live run proves file
+  format. `bun test` under Stryker's command runner just works (mutant activation
+  propagates through bun).
+- **Practice:** order = smoke BEFORE fixer (one dispatch folds everything); tick a
+  master-timeline checkbox only when its FULL sentence is satisfied — annotate partial
+  progress instead (adapter real ≠ gate wired).
