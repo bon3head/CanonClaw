@@ -50,13 +50,20 @@ sourceuri per atom).
 | B4 | FS-G.2 rubric v2 (over-fit question missing; evidence = juror text) | local + gentleman |
 | B5 | FS-E.1 true NL round-trip (shipped = one-shot judge on hash) — Summarizer port? | gentleman/ddia |
 
-**2026-07-13 UPDATE — VALIDATION DONE, BUILD AUTHORIZED.** All 5 atoms carry cited
-verdicts in `docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md` — its
-**ARC STATE + BUILD ORDER** foot section is the authoritative resume point. Operator
-authorized the build mid-session ("Continue CODING… grounded-architecture-validation
-and sde info as the linkable basis"). Build order: B3 adapter v2 → B2 hash-chain →
-B4+B5 shared Diff enrichment. Each cycle: `facts:stage` first, red-first, cite its
-ledger atom. NO build code written yet — resume at B3 red test.
+**2026-07-14 UPDATE — BUILD ARC UNDER WAY (Altitude Iron Law).** Validation complete
+(all 5 atoms cited); build order B3 → B2 → B4+B5. Ledger
+`docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md` is authoritative — read
+its **B3 BUILD STATUS**, **B2 BUILD STATUS**, and **B4+B5** sections.
+
+| Cycle | Tier | State |
+|---|---|---|
+| B3 Stryker adapter v2 | SPECCED (1 impl + 1 reviewer-fixer) | ✅ CLOSED — live-smoked (real run parsed 45/61), fact `fact-sheet-stryker-adapter-v2` @implemented (`fc4930d`) |
+| B2 evidence hash-chain | MACRO (1 impl + 2 unbiased-diff auditors + 1 fixer) | 🟡 CODE LANDED (`4257693`, 333/333) — **fact STAGED, NOT promoted**; re-audit after the 🔴 fix was cut by budget |
+| B4+B5 Diff enrichment | MACRO | ⬜ not started |
+
+**FIRST ACTION on resume:** re-audit the B2 diff (`/home/justin/.claude/jobs/e02514ae/tmp/b2-review-package-v2.diff`, or regenerate `git diff -U10 f3a42f8 -- scripts src/ash-core/factsheet tests/scripts tests/ash`) with ONE reviewer on the diff file only; clean ⇒ `bun run facts:promote fact-sheet-evidence-hash-chain`. Then B4+B5.
+
+**Altitude Iron Law** governs every cycle — `.claude/skills/grounded-architecture-validation/SKILL.md` §"Altitude-based review tiers" + memory `altitude_review_iron_law`. **Fable provenance rule:** every closed task appends to `docs/agent-docs/FABLE-PROVENANCE-JOURNAL.md` in the same turn as its commit.
 
 ## 3 — Live tooling posture (2026-07-12/13 changes, mostly uncommitted)
 
