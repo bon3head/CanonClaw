@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
+import { type EvidenceRecord, hashEvidenceRecord } from "../../scripts/lib/evidenceBundle";
 
 const SCRIPT = resolve(process.cwd(), "scripts/facts-promote.ts");
 
@@ -145,6 +147,253 @@ test("nested passes", () => expect(2).toBe(2));
     const sidecar = readFileSync(join(tmp, ".facts.evidence"), "utf-8");
     expect(sidecar).toContain(nestedSha);
     expect(sidecar).not.toContain(rootSha);
+  });
+
+  // B2 item 1: the FIRST-EVER `.facts.evidence` record has no real predecessor, so its
+  // prev_hash chains to a fixed genesis seed instead (ash-evidence-genesis-v1).
+  test("first-ever evidence record chains to the genesis hash", () => {
+    setup(
+      tmp,
+      `- label: "Pass"
+  id: pass-1
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+
+    const result = runPromote("pass-1", tmp);
+
+    expect(result.status).toBe(0);
+    const genesisHash = createHash("sha256")
+      .update("ash-evidence-genesis-v1", "utf-8")
+      .digest("hex");
+    const sidecar = parseYaml(readFileSync(join(tmp, ".facts.evidence"), "utf-8")) as {
+      evidence: Record<string, { prev_hash?: string }>;
+    };
+    expect(sidecar.evidence["pass-1"].prev_hash).toBe(genesisHash);
+  });
+
+  // B2 items 1+2: every SUBSEQUENT record chains prev_hash to sha256 of the predecessor's
+  // canonical stored form (exactly as persisted, including the predecessor's own prev_hash) —
+  // not the genesis seed. Two sequential promotes into the SAME ledger prove the link.
+  test("second evidence record's prev_hash chains to the first record's stored hash", () => {
+    setup(
+      tmp,
+      `- label: "Pass"
+  id: pass-1
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+- label: "Pass Two"
+  id: pass-2
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:01:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+
+    expect(runPromote("pass-1", tmp).status).toBe(0);
+    expect(runPromote("pass-2", tmp).status).toBe(0);
+
+    const sidecar = parseYaml(readFileSync(join(tmp, ".facts.evidence"), "utf-8")) as {
+      evidence: Record<string, EvidenceRecord>;
+    };
+    const first = sidecar.evidence["pass-1"];
+    const second = sidecar.evidence["pass-2"];
+    expect(second.prev_hash).toBe(hashEvidenceRecord(first));
+    expect(second.prev_hash).not.toBe(first.prev_hash);
+  });
+
+  // A1-2/A2-4: fact ids that LOOK numeric ("0", "12") must not silently reorder the chain.
+  // Object.keys() enumerates integer-index-like string keys in ascending numeric order per
+  // ECMA-262, regardless of true promotion order — this test proves promotion order wins.
+  test("numeric-looking ids preserve TRUE promotion order in the chain", () => {
+    setup(
+      tmp,
+      `- label: "A"
+  id: "12"
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+- label: "B"
+  id: "0"
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:01:00Z"
+  chronology:
+    staged_in_commit: pending
+- label: "C"
+  id: "5"
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:02:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+
+    expect(runPromote("12", tmp).status).toBe(0);
+    expect(runPromote("0", tmp).status).toBe(0);
+    expect(runPromote("5", tmp).status).toBe(0);
+
+    const sidecar = parseYaml(readFileSync(join(tmp, ".facts.evidence"), "utf-8")) as {
+      evidence: Record<string, EvidenceRecord>;
+    };
+    const genesisHash = createHash("sha256")
+      .update("ash-evidence-genesis-v1", "utf-8")
+      .digest("hex");
+    expect(sidecar.evidence["12"].prev_hash).toBe(genesisHash);
+    expect(sidecar.evidence["0"].prev_hash).toBe(hashEvidenceRecord(sidecar.evidence["12"]));
+    expect(sidecar.evidence["5"].prev_hash).toBe(hashEvidenceRecord(sidecar.evidence["0"]));
+  });
+
+  // A1-1: crash-recovery re-promote of an id that ALREADY has a sidecar record (from a
+  // prior attempt that crashed before .facts/staging landed) must not chain onto its own
+  // stale record — only real OTHER records are eligible predecessors.
+  test("re-promoting an id already in the evidence ledger does not chain onto its own stale record", () => {
+    setup(
+      tmp,
+      `- label: "Pass"
+  id: pass-1
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+    const genesisHash = createHash("sha256")
+      .update("ash-evidence-genesis-v1", "utf-8")
+      .digest("hex");
+    writeFileSync(
+      join(tmp, ".facts.evidence"),
+      `schema-version: 1
+evidence:
+  pass-1:
+    bundle_hash: stale-bundle-hash
+    promoted_at: "2026-05-25T13:59:00.000Z"
+    promoted_by: local-promote
+    test_file_shas: [oldsha]
+    red_evidence_sha: local-promote
+    green_evidence_sha: oldgreen
+    prev_hash: "${genesisHash}"
+`,
+    );
+
+    const result = runPromote("pass-1", tmp);
+
+    expect(result.status).toBe(0);
+    const sidecar = parseYaml(readFileSync(join(tmp, ".facts.evidence"), "utf-8")) as {
+      evidence: Record<string, EvidenceRecord>;
+    };
+    // No OTHER record exists — must fall back to genesis, not self-reference the stale one.
+    expect(sidecar.evidence["pass-1"].prev_hash).toBe(genesisHash);
+  });
+
+  // A1-1 full scenario: another fact ("other-1") was promoted BETWEEN the crash and the
+  // retry, chaining onto pass-1's stale record. Retrying pass-1 must chain onto other-1
+  // (the true current tip), not onto its own pre-crash self.
+  test("re-promoting an id chains onto the true latest OTHER record when one was promoted in between", () => {
+    setup(
+      tmp,
+      `- label: "Pass"
+  id: pass-1
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+    const genesisHash = createHash("sha256")
+      .update("ash-evidence-genesis-v1", "utf-8")
+      .digest("hex");
+    const staleRecord = {
+      bundle_hash: "stale-bundle-hash",
+      promoted_at: "2026-05-25T13:59:00.000Z",
+      promoted_by: "local-promote",
+      test_file_shas: ["oldsha"],
+      red_evidence_sha: "local-promote",
+      green_evidence_sha: "oldgreen",
+      prev_hash: genesisHash,
+    };
+    const staleHash = hashEvidenceRecord(staleRecord);
+    writeFileSync(
+      join(tmp, ".facts.evidence"),
+      `schema-version: 1
+evidence:
+  pass-1:
+    bundle_hash: ${staleRecord.bundle_hash}
+    promoted_at: "${staleRecord.promoted_at}"
+    promoted_by: ${staleRecord.promoted_by}
+    test_file_shas: [oldsha]
+    red_evidence_sha: ${staleRecord.red_evidence_sha}
+    green_evidence_sha: ${staleRecord.green_evidence_sha}
+    prev_hash: "${genesisHash}"
+  other-1:
+    bundle_hash: other-bundle-hash
+    promoted_at: "2026-05-25T14:00:30.000Z"
+    promoted_by: local-promote
+    test_file_shas: [othersha]
+    red_evidence_sha: local-promote
+    green_evidence_sha: othergreen
+    prev_hash: "${staleHash}"
+`,
+    );
+
+    const result = runPromote("pass-1", tmp);
+
+    expect(result.status).toBe(0);
+    const sidecar = parseYaml(readFileSync(join(tmp, ".facts.evidence"), "utf-8")) as {
+      evidence: Record<string, EvidenceRecord>;
+    };
+    // other-1 is untouched by this promote, so hashing it back gives the same value it
+    // was written with — the retried pass-1 must chain onto THAT, not onto its own self.
+    expect(sidecar.evidence["pass-1"].prev_hash).toBe(
+      hashEvidenceRecord(sidecar.evidence["other-1"]),
+    );
+  });
+
+  // A2-7: a malformed `.facts.evidence` sidecar must route through fail() ("ERROR: ..." on
+  // stderr, clean process.exit(1)) instead of letting a raw YAML-parser stack trace escape.
+  test("malformed .facts.evidence routes through fail(), not a raw stack trace", () => {
+    setup(
+      tmp,
+      `- label: "Pass"
+  id: pass-1
+  command: "bun test tests/pass.test.ts"
+  tags: [spec, example]
+  spec: docs/superpowers/specs/x.md
+  staged_at: "2026-05-25T14:00:00Z"
+  chronology:
+    staged_in_commit: pending
+`,
+    );
+    writeFileSync(join(tmp, ".facts.evidence"), "evidence: {\n  bad");
+
+    const result = runPromote("pass-1", tmp);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("ERROR:");
+    expect(result.stderr).not.toContain("at Object");
+    expect(readFileSync(join(tmp, ".facts"), "utf-8")).toBe("");
   });
 
   test("errors on unknown id without mutation", () => {

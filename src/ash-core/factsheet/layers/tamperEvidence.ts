@@ -5,6 +5,35 @@ export const tamperEvidenceLayer: LayerVerifier = {
   layer: "H",
   required: true,
   async verify(fact, diff, ctx) {
+    // B2: chain-consistency check over the WHOLE `.facts.evidence` ledger, walked before
+    // the per-fact hash/identity checks below. Threat model (honest): this detects a
+    // silent rewrite of a HISTORICAL evidence record on the local/unpushed branch — each
+    // record's prev_hash binds it to its predecessor's exact stored bytes, so editing an
+    // old record breaks the link to whatever comes after it. It does NOT protect against
+    // an adversary who rewrites the tampered record AND every record after it (recomputing
+    // prev_hash forward) — that requires an external anchor (CI bot countersignature at
+    // ratification; Phase-7, out of scope here). ctx.evidenceChain is precomputed OUTSIDE
+    // this layer (no node:crypto in layers/) — H only compares stored vs. expected.
+    if (ctx.evidenceChain) {
+      for (const entry of ctx.evidenceChain) {
+        if (entry.storedPrevHash === undefined) {
+          return {
+            layer: "H",
+            verdict: "needs-human-review",
+            reason: `evidence record predates the prev_hash chain — legacy record, fail-closed migration posture: ${entry.factId}`,
+          };
+        }
+        if (entry.storedPrevHash !== entry.expectedPrevHash) {
+          return {
+            layer: "H",
+            verdict: "fail",
+            reason: `evidence chain broken at ${entry.factId}`,
+            evidence: `stored=${entry.storedPrevHash}; expected=${entry.expectedPrevHash}`,
+          };
+        }
+      }
+    }
+
     // No git port — fail-closed: can't verify provenance.
     if (!ctx.git) {
       return {

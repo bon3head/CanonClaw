@@ -124,4 +124,19 @@ Implemented red-first (SPECCED tier, 1 implementer + 1 reviewer-fixer on unbiase
 
 **B3 CLOSED (same evening).** Fixer folded all findings red-first (9/9 adapter tests, suite 126/126): #1 writeFile/run try/catch → fail-closed; #4 CONFIRMED by live smoke — real json reporter writes the mutation-testing-report-schema document (root `files{}.mutants[]`, NO root killed/totalValid) → schema-walk fallback added (killed=Killed+Timeout; total=+Survived+NoCoverage; CompileError/RuntimeError/Ignored excluded); smoke also found `.venv` symlinks abort Stryker's sandbox copy → optional `ignorePatterns` factory option. LIVE SMOKE: real `npx stryker run` via command-runner+bun succeeded (bun residual answered — mutant activation propagates); real 256KB report fed through the actual adapter → `{mutantsTotal:61, mutantsKilled:45}`. Fact `fact-sheet-stryker-adapter-v2` PROMOTED via true gate pass. FS-G.1 annotated NOT ticked (gate wiring + mutation_score recording + go/rust tooling outstanding). #2 conf-path race stays backlog. NEXT: B2 hash-chain @ MACRO tier — fresh budget only.
 
+### B2 BUILD STATUS — CODE LANDED, **FACT NOT PROMOTED** (2026-07-14, budget-gated)
+
+MACRO tier ran: 1 implementer → 2 independent auditors (unbiased diff file only, zero narrative) → 1 fixer (diff + both findings lists + scope rulings). Auditors returned 1🔴+3🟡+1❓ and 3 critical+3 important+1 minor; overlap on the ordering/locking defects, non-overlap elsewhere — the two-auditor tier paid for itself. Fixer folded everything in-scope red-first. Suite **333/333** (factsheet + scripts). Commit below.
+
+**Three honest gaps keep the fact STAGED (do NOT promote until closed):**
+1. **Re-audit not run.** Iron Law requires re-audit after a 🔴 fix; operator halted on budget. **FIRST ACTION on resume: re-audit `/home/justin/.claude/jobs/e02514ae/tmp/b2-review-package-v2.diff` (regenerate vs BASE `f3a42f8` if stale), then promote if clean.**
+2. **Not wired:** no production caller populates `ctx.evidenceChain` — the walk is dead code at runtime (same pre-existing posture as `ctx.git`). Wiring = its own SPECCED cycle.
+3. **No backfill:** 54 legacy `.facts.evidence` records lack `prev_hash`; every one lands on the specced `needs-human-review` branch until a migration ships (deliberately not written — it would be a `.facts.evidence` writer).
+Also deferred: concurrent-promote locking (no I/O seam to test cheaply).
+
+**Non-obvious defects the audit caught (carry as knowledge):** JS object key order is NOT ledger order — integer-like fact ids enumerate first, and re-assigning an existing id (crash-recovery re-promote) does not move it to the tail; both silently mis-chain. Fix: order derived from the raw YAML node's `.items`, ledger carried as a `Map` end-to-end (`toJS({mapAsMap:true})` recursively Map-ifies each RECORD too and breaks property access — read values via `.toJSON()`).
+
+### B4+B5 — NOT STARTED (next cycle, MACRO tier)
+Shared `Diff` enrichment: ONE cycle decides `patchText`/`testExcerpt`/`testRunOutput` shape (option (i): Diff fields, no new port), then roundTrip v2 and rubric v2 as separate SPECCED-tier cycles. Specs in §B4/§B5 above are complete and cited.
+
 **Fable practices distilled this arc (carry forward):** adapter fakes prove parsing contract not vendor contract — live-smoke gate mandatory · audit rubric INPUTS before QUESTIONS · end-to-end integrity beats layer-below trust (git ≠ evidence chain) · honest-scope claims must be import-audited, not recalled · corpus abstentions are recorded verdicts, not failures.

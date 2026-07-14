@@ -59,6 +59,118 @@ describe("computeBundleHash", () => {
   });
 });
 
+describe("hashEvidenceRecord", () => {
+  test("chains identical records to the same hash, and differs when prev_hash differs", async () => {
+    const { hashEvidenceRecord } = await import("../../scripts/lib/evidenceBundle");
+    const record = {
+      bundle_hash: "bh1",
+      promoted_at: "2026-07-13T00:00:00.000Z",
+      promoted_by: "local-promote",
+      test_file_shas: ["sha1", "sha2"],
+      red_evidence_sha: "local-promote",
+      green_evidence_sha: "gh1",
+      prev_hash: "genesis-hash",
+    };
+
+    const a = hashEvidenceRecord(record);
+    const b = hashEvidenceRecord({ ...record });
+    expect(a).toBe(b);
+    expect(a).toMatch(/^[a-f0-9]{64}$/);
+
+    // The predecessor is hashed EXACTLY as stored, INCLUDING its own prev_hash — a
+    // different prev_hash on an otherwise-identical record must chain differently.
+    const c = hashEvidenceRecord({ ...record, prev_hash: "different-hash" });
+    expect(c).not.toBe(a);
+  });
+
+  test("throws when a predecessor record is missing a required field (A1-3: fail fast, not a silent dropped-undefined hash)", async () => {
+    const { canonicalizeEvidenceRecord } = await import("../../scripts/lib/evidenceBundle");
+    const broken = {
+      // bundle_hash intentionally omitted
+      promoted_at: "t",
+      promoted_by: "local-promote",
+      test_file_shas: [],
+      red_evidence_sha: "local-promote",
+      green_evidence_sha: "g",
+    } as any;
+    expect(() => canonicalizeEvidenceRecord(broken)).toThrow(/bundle_hash/);
+  });
+});
+
+describe("parseEvidenceLedger / selectPredecessor / nextPrevHash (B2 fix: A1-1/A1-2/A2-4)", () => {
+  // Root cause (verified live): Object.keys() on a plain JS object enumerates
+  // integer-index-like string keys ("0", "12") in ASCENDING NUMERIC order per ECMA-262,
+  // regardless of file/insertion order — this reordering happens at property-assignment
+  // time, not merely at Object.keys()-call time, so no amount of clever reading fixes it
+  // once the ledger is a plain object. A Map has no such special-casing.
+  test("preserves TRUE file order for numeric-looking ids, not JS ascending-numeric-key order", async () => {
+    const { parseEvidenceLedger } = await import("../../scripts/lib/evidenceBundle");
+    const content = `schema-version: 1
+evidence:
+  "12":
+    bundle_hash: h12
+    promoted_at: "t"
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: g12
+  "0":
+    bundle_hash: h0
+    promoted_at: "t"
+    promoted_by: local-promote
+    test_file_shas: []
+    red_evidence_sha: local-promote
+    green_evidence_sha: g0
+`;
+    const ledger = parseEvidenceLedger(content);
+    expect([...ledger.keys()]).toEqual(["12", "0"]);
+  });
+
+  test("malformed YAML throws (caller routes this through fail())", async () => {
+    const { parseEvidenceLedger } = await import("../../scripts/lib/evidenceBundle");
+    expect(() => parseEvidenceLedger("evidence: {\n  bad")).toThrow();
+  });
+
+  test("selectPredecessor excludes the id being written and picks the true last OTHER record", async () => {
+    const { selectPredecessor } = await import("../../scripts/lib/evidenceBundle");
+    const recA = {
+      bundle_hash: "a",
+      promoted_at: "t",
+      promoted_by: "local-promote",
+      test_file_shas: [],
+      red_evidence_sha: "local-promote",
+      green_evidence_sha: "ga",
+    };
+    const recB = { ...recA, bundle_hash: "b", green_evidence_sha: "gb" };
+    const ledger = new Map([
+      ["alpha", recA],
+      ["beta", recB],
+    ]);
+    // Retrying "alpha" (e.g. crash-recovery re-promote) must NOT select alpha's own
+    // stale record as its predecessor — it must select beta, the true other tip.
+    expect(selectPredecessor(ledger, "alpha")).toBe(recB);
+  });
+
+  test("nextPrevHash chains to genesis when the ledger is empty or self-only", async () => {
+    const { nextPrevHash, genesisPrevHash } = await import("../../scripts/lib/evidenceBundle");
+    expect(nextPrevHash(new Map(), "fresh-id")).toBe(genesisPrevHash());
+    const selfOnly = new Map([
+      [
+        "fresh-id",
+        {
+          bundle_hash: "stale",
+          promoted_at: "t",
+          promoted_by: "local-promote",
+          test_file_shas: [],
+          red_evidence_sha: "local-promote",
+          green_evidence_sha: "g",
+        },
+      ],
+    ]);
+    expect(nextPrevHash(selfOnly, "fresh-id")).toBe(genesisPrevHash());
+  });
+});
+
 describe("testPathsIn", () => {
   test("keeps the directories leading up to a nested tests/ dir", async () => {
     const { testPathsIn } = await import("../../scripts/lib/evidenceBundle");

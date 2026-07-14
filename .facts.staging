@@ -131,3 +131,21 @@
   staged_at: 2026-07-05T21:55:34.367Z
   chronology:
     staged_in_commit: pending
+- label: "evidence ledger hash-chain: each .facts.evidence record carries
+    prev_hash = SHA-256 of canonical predecessor serialization (genesis =
+    sha256('ash-evidence-genesis-v1')), written ONLY by the sanctioned facts
+    scripts; layer H walks head-to-genesis — chain break => fail naming the
+    record, legacy record without prev_hash => needs-human-review; threat model:
+    detects silent rewrite of historical evidence on the unpushed branch, does
+    NOT cover full-chain rewrite-forward (CI countersignature anchor = Phase-7
+    boundary)"
+  id: fact-sheet-evidence-hash-chain
+  command: bun test tests/ash/factsheet/ tests/scripts/
+  tags:
+    - tier5
+    - fact-sheet-phase2b
+    - spec
+  spec: docs/agent-docs/2026-07-13-SP1-PHASE2B-VALIDATION-LEDGER.md
+  staged_at: 2026-07-14T03:03:24.199Z
+  chronology:
+    staged_in_commit: pending

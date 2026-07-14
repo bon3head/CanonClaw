@@ -12,8 +12,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { computeBundleHash, testPathsIn } from "./lib/evidenceBundle";
+import { Document, stringify as stringifyYaml } from "yaml";
+import {
+  computeBundleHash,
+  type EvidenceLedger,
+  nextPrevHash,
+  parseEvidenceLedger,
+  testPathsIn,
+} from "./lib/evidenceBundle";
 import { parseFactCommand, type TemplateInvocation } from "./lib/factCommandTemplates";
 import {
   type ParsedStaging,
@@ -35,6 +41,10 @@ export interface PromoteDeps {
   testFileShas(command: string): string[];
   /** ids already present in canonical .facts — used to keep promotion idempotent. */
   existingFactIds(): string[];
+  /** The `.facts.evidence` ledger BEFORE this run (B2/A2-2 — shares nextPrevHash with
+   * facts-promote.ts). Optional/omittable: defaults to an empty ledger, so existing
+   * PromoteDeps literals that predate this field keep working unchanged. */
+  existingEvidenceLedger?(): EvidenceLedger;
 }
 
 export interface PromotedFact {
@@ -51,6 +61,7 @@ export interface PromotedFact {
     test_file_shas: string[];
     red_evidence_sha: "ci-reverify";
     green_evidence_sha: string;
+    prev_hash: string;
   };
 }
 
@@ -69,6 +80,10 @@ export function promoteAll(parsed: ParsedStaging, deps: PromoteDeps): PromoteRes
   const remaining: StagedFact[] = [];
   const alreadyPromoted = new Set(deps.existingFactIds());
   const promotedAt = deps.now();
+  // B2/A2-2: a local, mutable copy — chains prev_hash across MULTIPLE facts promoted in
+  // the SAME CI run (not just against the pre-existing on-disk ledger), via the same
+  // order-preserving selection as facts-promote.ts (nextPrevHash/selectPredecessor).
+  const ledger: EvidenceLedger = new Map(deps.existingEvidenceLedger?.() ?? []);
   for (const entry of parsed.entries) {
     // Idempotency: a fact already in canonical .facts is cleaned out of staging,
     // never re-promoted (no duplicate canonical entry on a re-run/crash-retry).
@@ -102,21 +117,24 @@ export function promoteAll(parsed: ParsedStaging, deps: PromoteDeps): PromoteRes
       red_evidence_sha: "ci-reverify",
       green_evidence_sha: greenEvidenceSha,
     });
+    const evidence: PromotedFact["evidence"] = {
+      bundle_hash: bundleHash,
+      promoted_at: promotedAt,
+      promoted_by: "facts-bot[bot]",
+      spec_sha: deps.specSha(entry.spec),
+      code_sha: deps.headSha(),
+      test_file_shas: testFileShas,
+      red_evidence_sha: "ci-reverify",
+      green_evidence_sha: greenEvidenceSha,
+      prev_hash: nextPrevHash(ledger, entry.id),
+    };
+    ledger.set(entry.id, evidence);
     promoted.push({
       label: entry.label,
       id: entry.id,
       command: entry.command,
       tags: promotedTags,
-      evidence: {
-        bundle_hash: bundleHash,
-        promoted_at: promotedAt,
-        promoted_by: "facts-bot[bot]",
-        spec_sha: deps.specSha(entry.spec),
-        code_sha: deps.headSha(),
-        test_file_shas: testFileShas,
-        red_evidence_sha: "ci-reverify",
-        green_evidence_sha: greenEvidenceSha,
-      },
+      evidence,
     });
   }
   return { promoted, failed, needsReview, remainingStaging: { ...parsed, entries: remaining } };
@@ -183,6 +201,11 @@ function realDeps(cwd: string): PromoteDeps {
       while ((m = re.exec(content)) !== null) ids.push(m[1]);
       return ids;
     },
+    existingEvidenceLedger() {
+      const evidencePath = resolve(cwd, ".facts.evidence");
+      if (!existsSync(evidencePath)) return new Map();
+      return parseEvidenceLedger(readFileSync(evidencePath, "utf-8"));
+    },
   };
 }
 
@@ -208,11 +231,10 @@ if (import.meta.main) {
   if (promoted.length > 0) {
     // Sidecar merge FIRST: a crash before .facts lands means the re-run re-promotes
     // (id not yet canonical) and overwrites the same sidecar key — evidence is never lost.
-    const existing = existsSync(EVIDENCE)
-      ? ((parseYaml(readFileSync(EVIDENCE, "utf-8")) as { evidence?: Record<string, unknown> })
-          ?.evidence ?? {})
-      : {};
-    for (const p of promoted) existing[p.id] = p.evidence;
+    const existing: EvidenceLedger = existsSync(EVIDENCE)
+      ? parseEvidenceLedger(readFileSync(EVIDENCE, "utf-8"))
+      : new Map();
+    for (const p of promoted) existing.set(p.id, p.evidence);
     const sidecarDoc = `# Layer-H evidence sidecar (D2, spec 2026-07-04). Written ONLY by the\n# sanctioned facts scripts; protected by protect-facts hooks like .facts itself.\n${stringifyYaml(
       { "schema-version": 1, evidence: existing },
     )}`;

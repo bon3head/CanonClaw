@@ -3,8 +3,15 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Document, parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { computeBundleHash, testPathsIn } from "./lib/evidenceBundle";
+import { Document, stringify as stringifyYaml } from "yaml";
+import {
+  computeBundleHash,
+  type EvidenceLedger,
+  type EvidenceRecord,
+  nextPrevHash,
+  parseEvidenceLedger,
+  testPathsIn,
+} from "./lib/evidenceBundle";
 import { parseStaging, serializeStaging } from "./lib/factsStaging";
 
 const STAGING = resolve(process.cwd(), ".facts.staging");
@@ -63,13 +70,26 @@ const bundleHash = computeBundleHash({
   green_evidence_sha: greenEvidenceSha,
 });
 
-const evidenceBundle = {
+// Read the sidecar BEFORE building this record: B2 chains prev_hash to the true current
+// tip of the ledger (see parseEvidenceLedger/nextPrevHash — order-preserving, immune to
+// Object.keys() numeric-key reordering; A1-1/A1-2/A2-4). A2-7: a malformed sidecar routes
+// through fail() (clean "ERROR: ..." + exit 1) instead of an uncaught parser stack trace.
+let ledger: EvidenceLedger;
+try {
+  ledger = existsSync(EVIDENCE) ? parseEvidenceLedger(readFileSync(EVIDENCE, "utf-8")) : new Map();
+} catch (error: any) {
+  fail(`malformed .facts.evidence: ${error.message ?? String(error)}`);
+}
+const prevHash = nextPrevHash(ledger, entry.id);
+
+const evidenceBundle: EvidenceRecord = {
   bundle_hash: bundleHash,
   promoted_at: new Date().toISOString(),
   promoted_by: "local-promote",
   test_file_shas: fileShas,
   red_evidence_sha: "local-promote",
   green_evidence_sha: greenEvidenceSha,
+  prev_hash: prevHash,
 };
 
 // Upstream-compatible 4-key entry: flow-style tags (upstream drops block-style
@@ -88,15 +108,11 @@ const newFacts = `${factsContent.trimEnd()}\n${factsContent.trimEnd() ? "\n" : "
 parsed.entries.splice(entryIndex, 1);
 const newStaging = serializeStaging(parsed);
 
-// Sidecar merge FIRST: a crash before .facts lands means a re-promote overwrites
-// the same sidecar key — evidence is never lost and never orphaned inline.
-const existingEvidence = existsSync(EVIDENCE)
-  ? ((parseYaml(readFileSync(EVIDENCE, "utf-8")) as { evidence?: Record<string, unknown> })
-      ?.evidence ?? {})
-  : {};
-existingEvidence[entry.id] = evidenceBundle;
+// Sidecar merge: a crash before .facts lands means a re-promote overwrites the same
+// sidecar key — evidence is never lost and never orphaned inline.
+ledger.set(entry.id, evidenceBundle);
 const sidecarDoc = `# Layer-H evidence sidecar (D2, spec 2026-07-04). Written ONLY by the\n# sanctioned facts scripts; protected by protect-facts hooks like .facts itself.\n${stringifyYaml(
-  { "schema-version": 1, evidence: existingEvidence },
+  { "schema-version": 1, evidence: ledger },
 )}`;
 writeFileSync(`${EVIDENCE}.tmp`, sidecarDoc);
 renameSync(`${EVIDENCE}.tmp`, EVIDENCE);

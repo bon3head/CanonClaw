@@ -77,3 +77,29 @@ receive the unbiased review-package diff only.
 - **Practice:** order = smoke BEFORE fixer (one dispatch folds everything); tick a
   master-timeline checkbox only when its FULL sentence is satisfied — annotate partial
   progress instead (adapter real ≠ gate wired).
+
+### 2026-07-14 — B2 evidence hash-chain (MACRO tier; code landed, fact deliberately unpromoted)
+- **Approach:** first full MACRO run of the Iron Law. Implementer (brief file only) →
+  review-package regenerated and **scoped** (`git diff BASE -- scripts src tests`; the
+  unscoped package swept 1872 lines of unrelated session dirt) → TWO auditors in
+  parallel, diff path only, zero spec/narrative → ONE fixer receiving diff + both
+  findings lists + explicit orchestrator scope rulings (fix these / do-not-fix these /
+  out-of-scope / optional-if-cheap).
+- **Errors → corrections:** implementer self-reported a TDD process deviation (one
+  minimal-impl edit covered two behaviors, so two tests never got an independent red) —
+  disclosed, not hidden. Fixer hit and fixed a real trap: `yaml.toJS({mapAsMap:true})`
+  Map-ifies each RECORD too, breaking `.bundle_hash` access; correct move is order from
+  the raw node's `.items` + values via `.toJSON()`.
+- **Findings:** the two auditors overlapped on ordering/locking but diverged everywhere
+  else (one found the crash-recovery re-promote chain snap; the other found the CI
+  writer never computing prev_hash and the 54-record legacy backfill wall). Both were
+  reachable ONLY from the diff — the isolation rule produced genuinely independent
+  signal twice in one session. Scope rulings in the fixer's input mattered as much as
+  the findings: without them the fixer would have "fixed" the specced legacy ⇒
+  needs-human-review posture into a fail-open.
+- **Practice:** always scope the review package to the task's paths — an unscoped diff
+  buries the auditors in session dirt and costs tokens on both ends. Give the fixer
+  rulings, not just findings: adjudicate specced-behavior findings BEFORE dispatch, or
+  the fixer will helpfully undo your design. When budget forces a stop mid-tier, the
+  fact stays STAGED and the missing tier step is written into the ledger as the
+  first action on resume — never promote on an incomplete tier.

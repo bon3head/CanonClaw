@@ -75,6 +75,19 @@ export interface GitProvenance {
   promotedByIdentity(factId: string): string;
 }
 
+/**
+ * One `.facts.evidence` record's chain-consistency inputs for layer H (B2). `storedPrevHash`
+ * is the `prev_hash` field literally read off the record on disk — absent on a legacy
+ * (pre-migration) record. `expectedPrevHash` is independently recomputed OUTSIDE the layer
+ * (sha256 of the predecessor's canonical stored form, or the genesis hash for the first
+ * record) — the layer stays pure and never imports `node:crypto`; it only compares.
+ */
+export interface EvidenceChainEntry {
+  factId: string;
+  storedPrevHash?: string;
+  expectedPrevHash: string;
+}
+
 export interface VerifyCtx {
   now(): number;
   fs: { exists(path: string): boolean };
@@ -84,6 +97,9 @@ export interface VerifyCtx {
   sampler?: Sampler;
   mutation?: MutationRunner;
   git?: GitProvenance;
+  /** Whole `.facts.evidence` ledger in file order (append-only), for layer H's
+   * chain-consistency walk. Absent ⇒ layer H skips the chain check entirely. */
+  evidenceChain?: EvidenceChainEntry[];
 }
 
 export interface LayerVerifier {
