@@ -87,3 +87,20 @@
 
 ## .facts entries requiring staging (beyond this session's)
 - None additional identified. The TDD Guard T1–T7 cluster and SP1 Layer A–D gate claims in GIT-STATE-PRIMER prose have shipped code + green tests but NO ledger coverage — staging those clusters is real backlog work the operator may want scheduled (each needs a spec anchor + template-conformant command).
+
+---
+
+# PART 2 ADDENDUM — 2026-07-04 post-compact window (ratification + build start)
+
+**Read SESSION_RESUME_PRIMER.md §0–§1 first — it has the gates and the exact mid-cycle leave-off.** This addendum carries only decisions + rationale not obvious from the primer.
+
+## Decisions taken (with why)
+1. **Operator delegated OC-1/OC-2 mid-window** ("Ratify or deny the outstanding ratifications agentically using /grounded-architecture-validation and then implement… Be very rigorous"). Ratification executed via the skill loop instead of the 06-28 five-reviewer dispatch — deviation justified in `docs/decisions/RATIFICATION-2026-07-04-ADR-0008.md` §Mechanism (ADR-0008 IS the 06-28 five-lens output, re-verified live). **ADR-0008 ACCEPTED**, effective when D3+D4 green. D4 interim scope decided (empty-but-loud). RAT-4a (perplexity, cited): no first-class GitHub per-path App-identity rule ⇒ D6 diff-guard load-bearing. RAT-4b UNCONFIRMED (fail-closed recorded).
+2. **Judge-crash fix layered in the wrapper, not the guard** (retry-on-reserved-failure-strings + `TDD_GUARD_MODEL_VERSION=claude-sonnet-5`): changes WHO judges and absorbs judge CRASHES only — never a verdict override, no circumvention. Root cause proven by live repro: wrapper stdout was already clean; `validator.js:16` catch-all fired because the year-old default judge model answered in prose.
+3. **Biome must never touch byte-identity mirror twins** — biome.json exemptions for both `bashParser.ts` twins after lint-staged forked the restored one during commit; e1aa059 amended with canonical bytes (blob re-verified `2359b5a2…`).
+4. **Judge minimalism rulings complied with, not fought** (4 denials): every fail-closed branch now has its own red test. This is the enforcement layer working as designed; budget for smaller cycles.
+5. **Migration parses ONLY evidence-carrying entry spans** (drafted, judge-gated behind a red fixture test): whole-document strict-YAML parse is impossible — hand-authored `.facts:41` contains an unquoted `network: none` inside a label (upstream tolerates; `yaml@2.9` throws BLOCK_AS_IMPLICIT_KEY). Do NOT quote/touch the hand-authored fact (no fact edited); tolerate it by never parsing untouched spans.
+
+## Register/memory deltas
+- HOOK-FALSE-POSITIVE-REGISTER.md: FP-3 (judge prose crash) added as FIXED; two new rule-shape true positives recorded as non-entries (sed-on-hook-file, mv-on-tmp-fixture).
+- Memory `protect_facts_hook_false_positives.md` updated with the judge fix + model pin (Windows mirror still pending).

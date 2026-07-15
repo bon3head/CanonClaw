@@ -1,0 +1,225 @@
+﻿38e4bd4 docs(memory): RedisVL/Redis+Qdrant ingestion orientation for next session
+0c90cb2 docs(stack): Phase-4 smoke PASS — O-4 fully closed
+3a81225 docs(stack): record extraction pass — Gate O-4 resolved + PAT ignored
+df875b4 feat(stack): transfer ai-hub-manager backend+e2e tests from laptop
+1451218 feat(stack): transfer ai-hub-manager frontend (Vue 3 SPA) from laptop
+12891b1 docs(kg-pass): codify KG install into organized system + encode all 4 operator gates
+760ab5b docs(kg-pass): Phase 4 — agent routing ref + build-gated proposals (PASS COMPLETE)
+9f5869d docs(kg-pass): Phase 3 — WHY-LEDGER (architectural provenance) + dg model
+d0b1753 docs(kg-pass): Phase 2 — scoped graph builds + centralized index
+fa02a5e docs(kg-pass): Phase 1 complete — assumption validation w/ evidence
+7173d70 docs(kg-pass): Phase 0 ledger + install pass record — 4 KG tools verified on PATH
+65899db docs(governance): OC-2 recorded — 0005/0006 rejected-as-written, 0007→ADR-0008
+e3fcb73 docs(governance): inaugural ADR ratification — drafted DENY-as-written for 0005/6/7
+a05e324 docs(governance): engineer canonical ADR Ratification Protocol (Phase 1)
+249c6c1 docs(execution): promote validated little-coder arch to ADR-0005/6/7 + Execution Frontier
+b51175b docs(little-coder): fold SA-1/2/3 code-grounded findings + drift corrections (§13)
+633e4bc docs(consolidation): cross-arc status + open-items index; refresh canonical CONTEXT.md
+eb11fed docs(little-coder): structurally-mirrored clean-room extraction ledger + port matrix
+770240c docs(skill): dogfood §10.1 cross-machine forensic provenance-ingest method
+c54c266 docs(provenance-audit): Phase-0 ingest + BOM + full resume state (91% ctx save)
+043eb42 docs(rotation-gateway): adversarial architecture validation + DX synthesis (Tasks #13-17)
+8b456d5 docs(rotation-gateway): extend moat 6→9 with novel pillars P7/P8/P9 (Task #12)
+b8630a5 docs(rotation-gateway): resume state — novel-pillars hunt in flight (90% limit)
+06c07e2 docs(rotation-gateway): ADR-0004 review + S0-readiness subagent + best-practice grounding + context7 seed
+3804abf docs(rotation-gateway): retire research loop (Phase-5-GREEN completion guard)
+e99401d docs(rotation-gateway): Phase 5 audit-council — ADR-0004 holds, sharpened
+a20c99a docs(rotation-gateway): Phase 4 dogfood — atomic-validation loop variant
+10850a0 docs(rotation-gateway): Cluster C validated — coexistence, categorical-superiority, config
+9db6506 docs(rotation-gateway): S0-readiness research — native rotation + simple-shuffle gotcha
+bd55ae2 docs(rotation): sync loop registry to 53c745cc (S0-readiness-first focus)
+5c0967a docs(rotation): session resume primer (2026-06-27) — research state + S0-readiness raw progress
+be2407e docs(rotation): ADR-0004 + incremental build plan (Phase 3 synthesis)
+267adec docs(rotation): architecture decision — own-brain-rent-transport (ADR-0004 flag)
+1ed7f39 docs(rotation): free-llm-gateway + KAME clean-room extraction (keystone)
+ba0c15d docs(rotation): Phase 2 cluster B + free-llm-gateway clean-room (skeleton)
+8b48c3c docs(rotation): adapt research loop to cluster B (618ef8e1)
+f1a44e3 docs(rotation): Phase 2 cluster A — runtime/language atoms (TS/Bun settled)
+de01de3 docs(rotation): Idea-B validation plan + ledger + dogfood + adaptive research loop
+aa1a339 docs(rotation): forum pain-point research + categorical-superiority validation + 2 best gateway ideas
+0a100c3 docs(rotation): dev-OS audit + KAME/LiteLLM rotation-gateway research pass
+120d607 docs(framework): branch-strategy ADR-0002 + gh-apply runbook + framework verification
+6d0c7e3 ci(framework): compose static + test + Groq-adversarial gates and Sprint-Atom templates
+a0c52c4 docs(kame): formalize provider tier routing over infra/litellm
+71108c7 chore(framework): add Biome + lint-staged + commitlint via native hook installer
+8af082f docs(framework): bootstrap Solo Dev OS context, architecture, ADR-0001
+bd34725 docs: RESUME primer — F1 contained, Wave-1 fixes F4..F7 queued (paused 99% limit)
+7c0cd32 security(F1): quarantine secret-bearing ANTIGRAV research dump from git
+bf4a039 docs: RESUME primer — Codex-findings triage + Wave-1 fix build (paused at 92% limit)
+1957a7d docs: Codex adversarial/architectural audit reviewer prompt (cross-agent review)
+ba96b56 fix(keys): make the two (live) key-probe tests robust + mask raw keys leaking via labels
+5d21492 fix(tdd-guard): C1 — count ALL test-call forms (close the false-ALLOW bypass)
+05c11b1 docs: CanonClaw project-overview + dual validation (architecture + syntax)
+3b0d000 docs(tdd-guard): C1 fix researched+VERIFIED (single YAML regex-callee rule, 14/14)
+804ec7b docs(tdd-guard): zero-trust review RESULTS — gate NOT sound (3C/3I/3M), triaged
+347ce2e docs(loop-skill): add the proven ZERO-TRUST CODE-REVIEW loop variant (R1-R7)
+f1ba88d docs(tdd-guard): zero-trust review scaffolding — ledger + reviewer package
+bbd3819 docs(tdd-guard): record safe-wiring + E2E-verification research (§8) — still NOT wired
+f25ff5d docs(tdd-guard): add prominent RESUME-STATE banner (complete-but-not-wired; next=Perplexity safe-wiring research)
+c577ef6 fix(tdd-guard): T7 master-audit remediation + Claude-Code hook-contract validation
+64c8d5d docs(tdd-guard): T6 surface keep-vs-replace decision; T1-T6 build complete
+5da9e44 feat(tdd-guard): T5 Zod contracts force compliance on the deterministic pipeline
+d0c3275 docs(tdd-guard): append T7 MASTER AUDIT phase to the spec (operator-directed)
+6b76887 feat(tdd-guard): T4 anti-bypass as a model-agnostic hookify rule (not bespoke .sh)
+9c1f365 feat(tdd-guard): T3 deterministic pre-check orchestrating counter + rules
+c6bfc1e feat(tdd-guard): T2 deterministic TDD rule verdicts (no AI judge)
+5eb25d9 feat(tdd-guard): T1 deterministic test-counter (clean-room, shells to ast-grep)
+11e9bbe docs(tdd-guard-study): record operator approval — entering implementation (T1-T6)
+4987751 docs(tdd-guard-study): apply alignment-audit edits + record YES-WITH-EDITS verdict (Phase 6/7)
+76845a0 docs(tdd-guard-study): ingestion findings + deterministic clean-room design spec (proposal)
+fe41cf6 docs(tdd-guard-study): scaffold clean-room study — work-status+BOM+guidepost + reusable ingest/research/spec loop
+425de62 fix(sp3-factsheet): address code-review findings (R1 + R2 reference-fidelity)
+5849de1 feat(sp3-inference): secretLoader — priority resolution + mask + validate
+eab3ef1 test(sp3-dogfood): Fact Sheet proven on real Haiku output — 2 honest pass + 1 caught at layer D
+970735c fix(sp3-factsheet): computeBundleHash normalizes CRLF<->LF (dual-env tamper-stability)
+bfbaaf6 feat(sp3-inference): rankPresets uses freeModelScore reputation as tie-break
+1feab60 feat(sp3-factsheet): layer G2 judge surfaces semantic juror-agreement evidence
+86141cc feat(sp3-factsheet): layer F confidence uses semantic modal frequency
+4509e90 feat(sp3-factsheet): validateStage semantic vote-blocs + D1 consensus-collapse guard
+d47f696 feat(sp3-inference): freeModelScore — quality scoring + blended reputation + rotation
+7e97588 feat(sp3-inference): quotaTracker — atomic daily/minute free-model reserve
+c9edfa0 feat(sp3-factsheet): semanticConsensus — hybrid similarity + transitive grouping
+e0a2509 docs(sp3): openrouter-mcp ingest ledger + arch-validated design spec + work-status
+516c57d feat(sp3-executor): plugin-degradable config (run never fails on plugin load)
+fd21683 docs(sp3): opencode-mcp server-manager reference (boot/attach/health/auth/shutdown)
+4f391e8 docs(sp3): OpenCodeServerAdapter build resume primer + paired goal/loop
+2be494f feat(sp3-executor): OpenCodeServerAdapter v2 unit core (11/11, WIP)
+5876183 fix(sp3-inference): freeOnlyGuard recognizes OpenRouter free-router ids
+db473cf docs(sp3): OpenCodeServerAdapter v2 design spec (injected SDK port, serve+diff)
+df85798 docs(sp3): OpenCode integration reference (CLI/server/SDK/plugins, npm-verified triage) + SP3 resume primer
+77d32b5 docs(sp3): OpenCode e2e PROVEN end-to-end + server/SDK/custom-tools driving reference
+1029723 fix(sp3-inference): pin only live-verified free ids + free-any router
+145181a docs+config(sp3): live provider/model reference + Gemini rotation (proxy) + OpenRouter SDK surface
+ca8153d fix(sp3-inference): reconcile LiteLLM config to live-verified OpenRouter free ids
+9eebeaa feat(sp3-inference): LiteLLM proxy config + [ENV] runbook (free-only, env-ref keys)
+31ad741 feat(sp3-orchestration): failing-test-first gate wrapper (runGatedTask)
+cf6d732 feat(sp3-factsheet): validateStage — Agentless majority-vote patch selection
+9d485f1 feat(sp3-executor): A0 legacy adapter behind the executor port
+5574183 feat(sp3-orchestration): plan-execute loop (gate-decided, bounded repair, abstain/park)
+4504931 feat(sp3-executor): executor port + OpenCode headless adapter (git-diff recovery)
+2ad1a49 feat(sp3-inference): InferencePort + free-guarded LiteLLM adapter
+787b1e0 feat(sp3-inference): free-only model guard
+5dfc615 docs(kame-integration): resume primer + compaction resumption pointer (96% checkpoint)
+7b8809b fix(security): scrub leaked A0 token literal from 2026-06-17 design doc
+437e7c8 docs(kame-integration): record (b)-fix CLOSED + live-verified + review APPROVE
+798e9d7 feat(kame-integration-gate): gate `bun test` in the A0 worktree, not the controller repo
+e852103 fix(kame-integration-e2e): counter default matches verified live KAME log format
+83972cd feat(kame-integration-gate): fleet dispatch runs the real host gate (no stub)
+2f9dc60 feat(kame-integration-e2e): fail-closed distinct-pool counter for the §8 spread criterion
+d2270a8 docs(kame-integration): review APPROVE + 2 doc-accuracy fixes from independent review
+ea20eef fix(kame-integration): scrub sk-or-v1- prefix from genProbe test fixtures
+447edd6 feat(kame-integration-dispatch): fact-bind preset-aware projectName routing
+8329154 feat(kame-integration-health): evidence-carrying report + token-untracked confirmation
+91e652b feat(kame-integration-fleet): fleetSpread flags the single-pool case explicitly
+ba8448f feat(kame-integration-presets): account for utility-model liveness
+ac9b22f feat(kame-integration-genprobe): tool-failure-closed + bounded probeGen
+066e097 feat(kame-integration): merge verified a0/impl free-inference offload onto Tier-5 branch
+21f1651 docs(fact-sheet): MASTER REVIEW AUDIT — APPROVE (tool-rich, arxiv-faithful, mutation-proven)
+4fc5ddf docs(fact-sheet): mark Phase 2 complete — SP1 spec implementation A-H done
+1487bb0 feat(fact-sheet-facts): enter Phase-2 layer facts (E/F/G1/G2/H + full-gate) into ledger
+64041e9 docs(fact-sheet): record Task 8 full-gate + DOD-2/3 e2e + KERNEL FIX (opus-verified)
+804d417 feat(fact-sheet-core): compose full gate (A-H) + DOD-2/DOD-3 e2e
+3d57caa docs(fact-sheet): record Task 7 adapters finding (fail-closed parsing + regex anchor fix)
+898008d fix(fact-sheet-adapters): anchor Stryker kill/total regex (no totalTimeKilled misread)
+fa740d2 feat(fact-sheet-adapters): OpenAI sampler + Stryker mutation runner (fail-closed parsing)
+bba334d docs(fact-sheet): record Layer H (trust boundary) finding — all 8 layers A-H reviewed-APPROVED
+6e04935 test(fact-sheet-H): lock git-throw + hash-precedes-identity invariants
+58de462 docs: add perplexity mcp usage guidelines for antigravity
+5e247a3 docs: add implementation plan for perplexity web mcp setup
+2b25bf6 docs: add design spec for perplexity web mcp setup
+bd43e63 docs(resume): Phase-2 91% checkpoint — leave-off, verbatim goal + master review phase
+7df7208 feat(fact-sheet-H): tamper-evidence layer (bot-signed, hash-bound)
+e669a27 docs(fact-sheet): record Layer G2 (advisory judge jury) finding — subordinate to mutation
+6de6a80 fix(fact-sheet-G2): carry juror evidence on judge pass verdict + both-unsure test
+a380342 feat(fact-sheet-G): advisory LLM-judge jury (never overrides mutation)
+deb3fcb docs(fact-sheet): record Layer E (advisory round-trip) finding + NaN-guard
+68cc4fc fix(fact-sheet-E): explicit NaN guard on consistency score (unparseable => abstain)
+356784b feat(fact-sheet-E): round-trip self-consistency layer (advisory)
+692fb7b docs(fact-sheet): record Layer G1 (DOD-3 hard gate) finding + tool-failure-closed (rubric item 6)
+8fed23e fix(fact-sheet-FG): tool-failure-closed — abstain when sampler/mutation runner throws
+470910f feat(fact-sheet-G): mutation layer (test must kill a mutant — DOD-3)
+d278809 docs(fact-sheet): record Layer F alignment finding (ensemble-disagreement abstention)
+8b34b26 fix(fact-sheet-F): task includes fact.command + strengthen confidence assertions
+a52c71c feat(fact-sheet-F): confidence/abstention layer (ensemble disagreement)
+dabb6a5 feat(fact-sheet-core): phase-2 ports (LlmClient, Sampler, MutationRunner, GitProvenance)
+7f2a6fc docs(fact-sheet): Phase 2 design spec + plan (layers E-H), council-arbitrated
+01c6f08 docs(fact-sheet): mark Phase-1 facts entered; note Tier-5 tooling gaps
+d4e8a8e feat(fact-sheet-facts): enter deterministic-gate facts into ledger (A-D + fail-closed aggregation)
+40243c3 docs(fact-sheet): SP1 Phase 1 baseline/resume/README report + mark complete
+71988d9 docs(fact-sheet): final SP1 Phase 1 audit — arch sound, novelty intact, DOD-1 proven, tests mutation-killed
+8f4723e feat(fact-sheet-core): compose deterministic gate (A,B,C,D) + barrel export
+2b3ac76 docs(fact-sheet): record tsc-adapter fail-open fix + add tool-failure-closed rubric rule
+58d9d67 test(fact-sheet-D): make greedy-path test genuinely guard the lazy-regex fail-open
+3ad027f fix(fact-sheet-D): close tsc-adapter fail-open (nonzero-exit sentinel + greedy path regex)
+4c32b90 feat(fact-sheet-D): tsc TypeChecker adapter (parse + classify diagnostics)
+997f7ad docs(fact-sheet): record Layer D (headline) alignment finding + typed-grounding novelty
+c1df09c fix(fact-sheet-D): carry diagnostics evidence on needs-human-review
+d001fc7 feat(fact-sheet-D): symbol/API verification layer (rejects invented identifiers)
+41fed0c docs(fact-sheet): record Layer C alignment finding + execution-grounding novelty
+67dbb79 test(fact-sheet-C): assert stderr surfaced in evidence on fail
+0894018 feat(fact-sheet-C): execution-grounding layer
+50ba4fb docs(fact-sheet): record Layer B alignment finding + test-overfitting novelty
+5e26ecf test(fact-sheet-B): cover symmetric undefined-ordinal abstention
+482e8e1 feat(fact-sheet-B): test-first ordering layer
+ffff5fe docs(fact-sheet): record Layer A alignment finding + ReqToCode novelty
+a0d6739 feat(fact-sheet-A): spec-provenance layer (orphan code fails the gate)
+bbf454e test(fact-sheet-core): cover optional-layer fail does not short-circuit
+f6b3c34 feat(fact-sheet-core): verifyFact orchestration with short-circuit
+03c8239 test(fact-sheet-core): cover required-fail + optional-fail aggregation
+4094d5a docs(fact-sheet): ADR-1 adapter port async/sync (council+book arbitrated)
+eaa2202 docs(fact-sheet): AI-alignment review rubric + compositional novelty ledger
+070fe73 feat(fact-sheet-core): domain types + verdict aggregation
+2cc1de2 docs(fact-sheet): SP1 Phase 1 deterministic-gate implementation plan
+aa43583 docs(fact-sheet): SP1 Agentic Fact Sheet design spec
+955ff21 docs(canonclaw): strategic pivot + master timeline + research dossier
+7f94e37 fix(security): scrub leaked A0 X-API-KEY literal from tracked resume doc
+51a0062 docs(resume): funnel exposure DONE — /recommend live over Tailscale funnel
+4b30be0 docs(resume): mark KAME-orchestrator Phase 5 complete (capacity probe + e2e + review APPROVE)
+6052b7c feat(kame-orchestrator): size capacity probe to honest A0-scale (30k)
+3530b95 feat(kame-orchestrator): /health uses the A0-scale capacity probe
+fe3ddc8 feat(kame-orchestrator): A0-scale capacity probe (A0 free-impl, gated)
+331a86b test(kame-orchestrator): failing tests for A0-scale capacity probe (red)
+7118783 feat(kame-orchestrator): a0:fleet preset-spread CLI (A0 free-impl, 2 repairs, gated)
+e00887b test(kame-orchestrator): failing test for a0:fleet buildFleetJobs (red)
+f1d7fdf feat(kame-orchestrator): a0:health Bun service — /recommend over HTTP (A0 free-impl, smoke-gated)
+c0c4110 feat(kame-orchestrator): buildHealthReport merge (A0 free-impl, gated)
+cafff09 test(kame-orchestrator): failing test for buildHealthReport merge (red)
+c452430 feat(kame-orchestrator): fleetOrder round-robin spread (A0 free-impl, gated)
+451b69a test(kame-orchestrator): failing test for fleetOrder round-robin (red)
+b9f59b2 feat(kame-orchestrator): rankPresets free-first coding rank (A0 free-impl, gated)
+bc7c280 test(kame-orchestrator): failing test for rankPresets free-first coding rank (red)
+b102e22 feat(kame-orchestrator): Preset model + isPresetLive (A0 free-impl, gated)
+c7019df test(kame-orchestrator): failing test for Preset model + isPresetLive (red)
+64868f8 feat(kame-orchestrator): genProbe live smoke probeGen (A0 free-impl, gated)
+06babeb test(kame-orchestrator): failing test for genProbe live smoke (red)
+bd9a350 feat(kame-orchestrator): genProbe TTL freshness (A0 free-impl, gated)
+3d54a0c test(kame-orchestrator): failing test for genProbe TTL freshness (red)
+c54ebb4 feat(kame-orchestrator): genProbe classifier + body (A0 free-impl, gated)
+ff63461 test(kame-orchestrator): failing test for genProbe classifier + body (red, pre-dispatch)
+9c65af8 docs(kame-orchestrator): design spec + impl plan for verified multi-preset free-inference integration
+94a5a26 feat(a0-bridge): runFleet bounded-concurrency parallel dispatch via A0 (Phase 3 core)
+d6d1ff8 test(a0-bridge): failing test for runFleet parallel dispatch (red, pre-dispatch)
+5d73eb4 feat(a0-bridge): wire clampMaxRepairs into runDispatch (closes review nit)
+755c18d test(a0-bridge): failing test — runDispatch should clamp maxRepairs to [0,5] (red)
+8b0bdc0 feat(a0-bridge): clampMaxRepairs via FULLY AUTONOMOUS a0:dispatch (Phase 2 capstone)
+aee9158 test(a0-bridge): failing test for clampMaxRepairs (capstone target, red)
+ff1e368 feat(a0-bridge): auto-chown A0-written files in runGate (corrective #3)
+c13bae7 feat(a0-bridge): runnable a0:dispatch CLI glue (I/O seam + entry)
+b14c242 feat(a0-bridge): runDispatch orchestration loop via A0 (new file, 0 repairs)
+c4c3cff test(a0-bridge): failing test for runDispatch loop (red, pre-dispatch)
+4e2040a feat(a0-bridge): add nextRepairMessage via A0 + reviewer recovery of dropped siblings
+a5182cb test(a0-bridge): failing test for nextRepairMessage (red, pre-dispatch)
+69f2746 feat(a0-bridge): add parseLogProgress via A0 (full-file write, no dup)
+15a1521 test(a0-bridge): failing test for parseLogProgress (red, pre-dispatch)
+b6b0ed3 feat(a0-bridge): add parseApiResponse via A0 (free agent) + reviewer dedup
+660c339 test(a0-bridge): failing test for parseApiResponse (red, pre-dispatch)
+20f0607 docs(a0-bridge): Phase 1 bridge-proof evidence record
+6b82b50 feat(a0-bridge): implement buildDispatchBody via A0 free agent
+eccb813 test(a0-bridge): failing test for buildDispatchBody (red, pre-dispatch)
+fa40afb chore(a0-bridge): gitignore .a0proj metadata for the canonclaw worktree
+cbc4243 docs(a0-bridge): design spec + impl plan for free-inference orchestration
+c23401e docs(resume): record branch-reconciliation decision + next step (make feature the trunk)
+feb00d4 docs(tier5): mark Phases R/7-9 complete in execution spec + correct installer description
+292c04f feat(tier5-phase-9): evil-implementer acceptance suite (10 scenarios green)
+b1dc4ed feat(tier5-phase-8): integration guide + PR template + tier5:install
+94bcb5b docs(tier5-phase-7): PROVISIONING runbook for facts-bot App + branch rulesets
