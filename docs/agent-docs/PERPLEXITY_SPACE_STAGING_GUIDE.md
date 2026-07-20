@@ -1,6 +1,6 @@
 # CanonClaw Perplexity Space Staging Guide
 
-This document serves as the authoritative, extremely rich guide for maintaining, updating, and extending the Perplexity Space Staging automation script (`scripts/generate-perplexity-staging.ts`). This script is the critical ingestion bridge between CanonClaw's raw file system and our Perplexity RAG (Retrieval-Augmented Generation) context.
+This document serves as the authoritative specification for maintaining, updating, and extending the Perplexity Space Staging automation script (`scripts/generate-perplexity-staging.ts`). This script is the critical ingestion bridge between CanonClaw's raw file system and our Perplexity RAG (Retrieval-Augmented Generation) context.
 
 > [!IMPORTANT]
 > The primary objective of this staging pipeline is to **prevent context rot**. We do this by cleanly separating structured code, architectural facts, and unstructured AI records into tagged, verifiable packages.
@@ -17,6 +17,18 @@ The build pipeline executes the following phases:
 3. **Dynamic Code Archiving:** Uses `repomix` to bundle large swaths of source code into single `.md` files based on architectural layers.
 4. **Git History Extraction:** Extracts a full git log and diff snapshot to provide temporal context.
 5. **Manifest Generation:** Produces `00-MANIFEST.json`, containing cryptographic SHA-256 hashes, byte sizes, and **semantic tags** for every generated file.
+
+### Manifest Schema Specification
+All generated manifest objects strictly adhere to the following TypeScript interface:
+```typescript
+interface ManifestEntry {
+  name: string;
+  size: number;
+  sha256: string;
+  tags: string[];
+}
+```
+Any divergence from this schema causes RAG index failure.
 
 ---
 
@@ -61,8 +73,8 @@ When new capabilities, documentation, or code paths are added to CanonClaw, the 
 3. Use the `getFileMarkdown(filePath, label, truncateLines?)` utility to safely import your new file.
 4. Append it to the `const pXX = getHeader(...) + ...` string concatenation.
 
-> [!TIP]
-> The `getFileMarkdown` function protects the RAG context window. It automatically traps "File not found" errors and supports line truncation `getFileMarkdown("path.txt", "Label", 400)` and a hard 100,000 character limit.
+> [!WARNING]
+> The `getFileMarkdown` function intentionally traps "File not found" and read exceptions to prevent the build pipeline from crashing. **This means the script will exit `0` even if files fail to load.** You must mechanically verify the output using grep commands (see Section 4).
 
 ### Scenario B: Adding a New Source Code Domain
 Code is bundled dynamically to preserve tokens. If you add a new core module (e.g., `src/ash-core/networking`), you must bundle it.
@@ -84,18 +96,32 @@ To prevent "context rot," old AI chat logs must not pollute the root directory.
 
 ---
 
-## 4. Execution and Cryptographic Verification
+## 4. Execution and Mechanical Verification
 
-After modifying the script, you must run the build pipeline and verify the output.
+After modifying the script, you must run the build pipeline and verify the output. Under the zero-trust framework, **a `0` exit code is insufficient evidence of success.** You must execute the following mechanical checks against the disk.
 
 ### 1. Run the Build
 ```bash
 bun run scripts/generate-perplexity-staging.ts
 ```
 
-### 2. Verify Output
-1. Check that the `perplexity-space-staging/` directory has been populated.
-2. Inspect `00-MANIFEST.json` to ensure the new files are present, the `sha256` hashes have generated, and the semantic `tags` array is structurally correct.
+### 2. Mechanically Verify Output
+Do not inspect visually. Execute these exact commands to prove structural integrity:
 
-> [!WARNING]
-> **Zero-Trust Requirement:** Do not assume the script succeeded just because it exited with code 0. Always verify the physical presence of the target files in the staging directory and validate the manifest tags via raw file inspection.
+**Verify No Missing Files:**
+Ensure `getFileMarkdown` did not trap any read failures.
+```bash
+grep -c "File not found" perplexity-space-staging/*.md
+grep -c "Error reading file:" perplexity-space-staging/*.md
+```
+*(Both commands must return 0 or `No matches found`.)*
+
+**Verify Manifest Schema & Tag Injection:**
+Count the distribution of default vs custom semantic tags in the manifest to prove your custom tags were injected.
+```bash
+# Count default documentation tags
+jq '[.[] | select(.tags == ["documentation"])] | length' perplexity-space-staging/00-MANIFEST.json
+
+# Count explicitly injected tags (should > 0)
+jq '[.[] | select(.tags != ["documentation"])] | length' perplexity-space-staging/00-MANIFEST.json
+```
