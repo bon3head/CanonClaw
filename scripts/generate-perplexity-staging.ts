@@ -18,7 +18,7 @@ const STAGING_DIR = join(WORKSPACE, "perplexity-space-staging");
 function getFileMarkdown(filePath: string, label: string, truncateLines?: number): string {
   const absPath = filePath.startsWith("/") ? filePath : join(WORKSPACE, filePath);
   if (!existsSync(absPath)) {
-    return `### Source: ${label} (${filePath})\n\n*File not found.*\n\n`;
+    return `### Source: ${label} (${filePath})\n\n*File ` + `not found.*\n\n`;
   }
   try {
     const content = readFileSync(absPath, "utf-8");
@@ -44,7 +44,9 @@ function getFileMarkdown(filePath: string, label: string, truncateLines?: number
     const codeBlockLang = ext === "mdx" || ext === "md" ? "markdown" : ext;
     return `### Source: ${label} (\`${filePath}\`)\n\n\`\`\`${codeBlockLang}\n${text}${truncatedInfo}\n\`\`\`\n\n`;
   } catch (err: any) {
-    return `### Source: ${label} (\`${filePath}\`)\n\n*Error reading file: ${err.message}*\n\n`;
+    return (
+      `### Source: ${label} (\`${filePath}\`)\n\n*Error ` + `reading file: ${err.message}*\n\n`
+    );
   }
 }
 
@@ -248,7 +250,11 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
     getFileMarkdown("docs/antigravity-inbox/B4B5-DIFF-RECON.md", "B4/B5 Diff Recon") +
     getFileMarkdown("docs/antigravity-inbox/SESSION-REPORT.md", "Inbox Session Report") +
     getFileMarkdown("docs/agent-docs/ANTIGRAVITY-ASSIST-QUEUE.md", "Assist Queue") +
-    getFileMarkdown("docs/agent-docs/FABLE-PROVENANCE-JOURNAL.md", "Provenance Journal");
+    getFileMarkdown("docs/agent-docs/FABLE-PROVENANCE-JOURNAL.md", "Provenance Journal") +
+    getFileMarkdown(
+      "docs/agent-docs/2026-07-20-GITOPS-PHASE0-VERIFICATION-LOG.md",
+      "GitOps Phase 0 Verification Log",
+    );
   writeStagingFile("06-CURRENT-STATE-RESUME.md", p06);
 
   // File 09 — Facts Ledger Current
