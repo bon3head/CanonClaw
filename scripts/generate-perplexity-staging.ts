@@ -78,21 +78,24 @@ function cleanAndSetupStaging() {
 function generateDynamicFiles() {
   console.log("Generating dynamic code packages via Repomix and Git...");
 
-  const gitHistoryPath = join(STAGING_DIR, "07-GIT-FULL-HISTORY.md");
-  const gitDiffPath = join(STAGING_DIR, "08-GIT-DIFF-AND-CHANGELOG.md");
+  const filename = "07-GIT-HISTORY-AND-DIFFS.md";
+  const outputPath = join(STAGING_DIR, filename);
 
-  execSync(`git status > ${gitHistoryPath} && git log -n 100 >> ${gitHistoryPath}`, {
-    stdio: "inherit",
+  const gitStatus = execSync("git status", { encoding: "utf-8" });
+  const gitLog = execSync("git log -n 100", { encoding: "utf-8" });
+  const gitDiff = execSync("git diff HEAD", { encoding: "utf-8" });
+
+  const content = `# Git Status, Log, and Diff\n\n## Status\n\`\`\`\n${gitStatus}\`\`\`\n\n## History\n\`\`\`\n${gitLog}\`\`\`\n\n## Diff\n\`\`\`diff\n${gitDiff}\`\`\``;
+  writeFileSync(outputPath, content, "utf-8");
+
+  const hash = createHash("sha256").update(content).digest("hex");
+  const size = statSync(outputPath).size;
+  manifestEntries.push({
+    name: filename,
+    size,
+    sha256: hash,
+    tags: ["metadata", "git", "history"],
   });
-  execSync(`git diff HEAD > ${gitDiffPath}`, { stdio: "inherit" });
-
-  for (const name of ["07-GIT-FULL-HISTORY.md", "08-GIT-DIFF-AND-CHANGELOG.md"]) {
-    const fullPath = join(STAGING_DIR, name);
-    const content = readFileSync(fullPath, "utf-8");
-    const hash = createHash("sha256").update(content).digest("hex");
-    const size = statSync(fullPath).size;
-    manifestEntries.push({ name, size, sha256: hash, tags: ["metadata", "git", "history"] });
-  }
 
   const targets = [
     { file: "19-CODE-FACTSHEET-LAYERS.md", include: "src/ash-core/factsheet/**/*" },
@@ -512,35 +515,18 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
     );
   writeStagingFile("28-RESEARCH-COMPETITOR-DNA.md", p28);
 
-  // File 29 — Reference Claude Code Analysis
+  // File 29 — Reference Competitor & Tool Landscape
   const p29 =
     getHeader(
       "29",
-      "REFERENCE-CLAUDE-CODE-ANALYSIS",
-      "Analysis and structural decomposition of Anthropic's Claude Code internal tools and safety hooks.",
-    ) + getFileMarkdown("docs/claw-research/CLAUDE_CODE_KNOWLEDGE_BASE.md", "Claude Code KB");
-  writeStagingFile("29-REFERENCE-CLAUDE-CODE-ANALYSIS.md", p29);
-
-  // File 30 — Reference Hermes Analysis
-  const p30 =
-    getHeader(
-      "30",
-      "REFERENCE-HERMES-ANALYSIS",
-      "Excerpts and behavior flow graphs from the Hermes agent architecture database.",
+      "REFERENCE-COMPETITOR-AGENTS",
+      "Consolidated research database on Anthropic Claude Code, Hermes, OpenClaw, OpenCode, OpenRouter, Agent Zero, and other OSS agent harnesses.",
     ) +
+    getFileMarkdown("docs/claw-research/CLAUDE_CODE_KNOWLEDGE_BASE.md", "Claude Code KB") +
     getFileMarkdown("docs/claw-research/HERMES_KNOWLEDGE_BASE.md", "Hermes KB (Truncated)", 800) +
     getFileMarkdown(
       "docs/claw-research/master_harness_dna/hermes_conversation_loop_py-code.md",
       "Hermes conversation loop py-code",
-    );
-  writeStagingFile("30-REFERENCE-HERMES-ANALYSIS.md", p30);
-
-  // File 31 — Reference OpenClaw Analysis
-  const p31 =
-    getHeader(
-      "31",
-      "REFERENCE-OPENCLAW-ANALYSIS",
-      "Deep-dive analysis of OpenClaw loops, gateways, and CVE-2026-44118 security mitigations.",
     ) +
     getFileMarkdown(
       "docs/claw-research/OPENCLAW_KNOWLEDGE_BASE.md",
@@ -554,31 +540,13 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
     getFileMarkdown(
       "docs/claw-research/you_couldve_invented_openclaw.md",
       "You Could've Invented OpenClaw",
-    );
-  writeStagingFile("31-REFERENCE-OPENCLAW-ANALYSIS.md", p31);
-
-  // File 32 — Reference OpenCode & OpenRouter
-  const p32 =
-    getHeader(
-      "32",
-      "REFERENCE-OPENCODE-OPENROUTER",
-      "Analysis of OpenCode agent setups, package layouts, and OpenRouter MCP connection rules.",
     ) +
     getFileMarkdown(
       "docs/canonclaw-direction/OPENCODE-SERVER-ADAPTER-RESUME.md",
       "OpenCode Server Adapter Resume",
     ) +
     getFileMarkdown("docs/claw-research/oss-harness/opencode/README.md", "OpenCode README") +
-    getFileMarkdown("docs/claw-research/openrouter-mcp/README.md", "OpenRouter MCP README");
-  writeStagingFile("32-REFERENCE-OPENCODE-OPENROUTER.md", p32);
-
-  // File 33 — Reference OSS Harness Landscape
-  const p33 =
-    getHeader(
-      "33",
-      "REFERENCE-OSS-HARNESS-LANDSCAPE",
-      "Comparative analysis of Plandex, Goose, Agentless, OpenHands, and mini-swe-agent.",
-    ) +
+    getFileMarkdown("docs/claw-research/openrouter-mcp/README.md", "OpenRouter MCP README") +
     getFileMarkdown("docs/claw-research/oss-harness/MANIFEST.md", "OSS Harness Manifest") +
     getFileMarkdown("docs/claw-research/oss-harness/OpenHands/README.md", "OpenHands README") +
     getFileMarkdown("docs/claw-research/oss-harness/goose/README.md", "Goose README") +
@@ -587,27 +555,18 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
     getFileMarkdown(
       "docs/claw-research/oss-harness/mini-swe-agent/README.md",
       "Mini-SWE-Agent README",
-    );
-  writeStagingFile("33-REFERENCE-OSS-HARNESS-LANDSCAPE.md", p33);
-
-  // File 34 — Reference Agent Zero Docs
-  const p34 =
-    getHeader(
-      "34",
-      "REFERENCE-AGENT-ZERO-DOCS",
-      "Original Agent Zero developer reference manuals, tools layout, and API parameters.",
     ) +
     getFileMarkdown("/home/justin/projects/Agent_Zero/agent-zero/README.md", "Agent Zero README") +
     getFileMarkdown(
       "/home/justin/projects/Agent_Zero/agent-zero/AGENTS.md",
       "Agent Zero AGENTS.md",
     );
-  writeStagingFile("34-REFERENCE-AGENT-ZERO-DOCS.md", p34);
+  writeStagingFile("29-REFERENCE-COMPETITOR-AGENTS.md", p29);
 
-  // File 35 — Reference Gentleman Book
-  const p35 =
+  // File 30 — Reference Gentleman Book
+  const p30 =
     getHeader(
-      "35",
+      "30",
       "REFERENCE-GENTLEMAN-BOOK",
       "Clean and Hexagonal Architecture highlights extracted from chapters 3, 7, 15, 18, and 19 of the Gentleman Programming Book.",
     ) +
@@ -631,7 +590,7 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
       "/mnt/c/_DEVELOPMENT/gentleman-programming-book/src/data/book/en/Chapter19_AI-Orchestration-Patterns.mdx",
       "Chapter 19: AI Orchestration Patterns",
     );
-  writeStagingFile("35-REFERENCE-GENTLEMAN-BOOK.md", p35);
+  writeStagingFile("30-REFERENCE-GENTLEMAN-BOOK.md", p30);
 
   // File 36 — Research DataMotion Repos
   const p36 =
@@ -787,20 +746,12 @@ We rotate free model pools (Cerebras, Groq, NVIDIA NIM, OpenRouter) to run 24/7/
     getHeader(
       "45",
       "MASTER-SPEC-AND-COMPENDIUM",
-      "Primary product requirements document and research backing for the CanonClaw sovereign edition.",
+      "Primary product requirements document, research backing, and the ASH master compendium for CanonClaw.",
     ) +
     getFileMarkdown("docs/MASTER_SPEC.md", "Master Spec") +
-    getFileMarkdown("docs/MASTER_SPEC_RESEARCH.md", "Master Spec Research");
+    getFileMarkdown("docs/MASTER_SPEC_RESEARCH.md", "Master Spec Research") +
+    getFileMarkdown("docs/ASH_MASTER_COMPENDIUM_v3.0.md", "ASH Master Compendium v3.0");
   writeStagingFile("45-MASTER-SPEC-AND-COMPENDIUM.md", p45);
-
-  // File 46 — ASH Compendium Architecture
-  const p46 =
-    getHeader(
-      "46",
-      "ASH-COMPENDIUM-ARCHITECTURE",
-      "The full, immutable version 3.0 Architecture Compendium for the ASH kernel.",
-    ) + getFileMarkdown("docs/ASH_MASTER_COMPENDIUM_v3.0.md", "ASH Master Compendium v3.0");
-  writeStagingFile("46-ASH-COMPENDIUM-ARCHITECTURE.md", p46);
 
   // File 47 — Findings & Audit Log
   const p47 =
