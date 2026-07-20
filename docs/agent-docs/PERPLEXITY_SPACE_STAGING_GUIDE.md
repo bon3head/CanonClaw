@@ -102,6 +102,7 @@ CanonClaw utilizes a strict 3-layer graph architecture that must be accurately r
 - **L1 (Code structure / Blast-radius):** Powered by `code-review-graph` (CRG) for symbol-level merge gating.
 - **L2 (Semantic archaeology):** Powered by `Graphify` to fuse code + docs and extract "the why".
 - **L3 (Governance ontology):** Powered by Decision Graph (`dg`) to map ADR lifecycles and `.facts` provenance.
+- **Glue (Context Packer):** Powered by `Repomix` to bulk-slice the corpus and dynamically bundle source code (see Scenario B).
 
 When staging graph data, you must inject the specific outputs with their corresponding ontological tags:
 1. Locate the graph artifact (e.g., `graphify-out/GRAPH_REPORT.md`).
