@@ -43,6 +43,9 @@ To optimize Perplexity's RAG retrieval, all files in the staging directory must 
 * `["architecture", "core-rules"]` - Used for primary structural directives (e.g., File 01 - Project Overview).
 * `["factsheet", "ledger", "security"]` - Used for authoritative cryptographic ledgers (e.g., File 09 - Facts Ledger Current).
 * `["archive", "ai-record", "transcript"]` - Used for historical, unstructured human-AI chat transcripts.
+* `["knowledge-graph", "semantic-archaeology"]` - Assigned to L2 whole-repo semantic exports (e.g., Graphify reports).
+* `["code-review-graph", "blast-radius"]` - Assigned to L1 active-source impact analysis (e.g., CRG outputs).
+* `["governance-ontology", "decisions"]` - Assigned to L3 decision structures (e.g., Decision Graph ledgers).
 
 ### Applying Tags in the Script
 The primary insertion method is the `writeStagingFile` function:
@@ -93,6 +96,21 @@ Code is bundled dynamically to preserve tokens. If you add a new core module (e.
 To prevent "context rot," old AI chat logs must not pollute the root directory. 
 1. Move the old transcript physical file to `docs/archive/transcripts/`.
 2. Update the path pointer in File 48 (`SESSION-HISTORY-AND-TRANSCRIPTS`) to explicitly point to the `docs/archive/transcripts/` directory.
+
+### Scenario D: Integrating Multi-Layer Knowledge Graph Data
+CanonClaw utilizes a strict 3-layer graph architecture that must be accurately reflected in the Perplexity space:
+- **L1 (Code structure / Blast-radius):** Powered by `code-review-graph` (CRG) for symbol-level merge gating.
+- **L2 (Semantic archaeology):** Powered by `Graphify` to fuse code + docs and extract "the why".
+- **L3 (Governance ontology):** Powered by Decision Graph (`dg`) to map ADR lifecycles and `.facts` provenance.
+
+When staging graph data, you must inject the specific outputs with their corresponding ontological tags:
+1. Locate the graph artifact (e.g., `graphify-out/GRAPH_REPORT.md`).
+2. Use `getFileMarkdown` to safely extract its contents.
+3. Call `writeStagingFile` and assign the correct semantic tag vector.
+```typescript
+const graphifyReport = getFileMarkdown("graphify-out/GRAPH_REPORT.md", "Graphify Semantic Archaeology Report");
+writeStagingFile("52-GRAPHIFY-SEMANTIC-REPORT.md", graphifyReport, ["knowledge-graph", "semantic-archaeology"]);
+```
 
 ---
 
