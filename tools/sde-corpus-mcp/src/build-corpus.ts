@@ -194,13 +194,32 @@ export async function buildCorpus(options: BuildCorpusOptions): Promise<Ingested
   }
 
   for (const { markerName, split, ...book } of PDF_BOOKS) {
-    const ingested = await ingestMarkerBookIfPresent(
-      join(markerDir, markerName, `${markerName}.md`),
-      corpusDir,
-      book,
-      split,
-    );
-    if (ingested) books.push(ingested);
+    let ingested: IngestedBook | null = null;
+    try {
+      const resolvedDir = await resolveMarkerOutputDir(markerDir, markerName);
+      ingested = await ingestMarkerBookIfPresent(
+        join(resolvedDir, `${markerName}.md`),
+        corpusDir,
+        book,
+        split,
+      );
+    } catch {
+      // resolveMarkerOutputDir threw — markerName not present in this MARKER_DIR run
+    }
+
+    if (ingested) {
+      books.push(ingested);
+    } else {
+      // Preserve existing corpus entry if the book was already ingested in a prior run
+      const existingDir = join(corpusDir, book.id);
+      if (existsSync(existingDir)) {
+        const entries = await readdir(existingDir, { withFileTypes: true });
+        const chapterCount = entries.filter(
+          (e) => e.isFile() && e.name.endsWith(".md")
+        ).length;
+        books.push({ ...book, chapterCount });
+      }
+    }
   }
 
   await writeFile(join(corpusDir, "manifest.json"), `${JSON.stringify({ books }, null, 2)}\n`);

@@ -26,7 +26,8 @@
     "a0:dispatch": "bun run scripts/a0-dispatch-cli.ts",
     "a0:health": "bun run scripts/a0-health-server.ts",
     "a0:fleet": "bun run scripts/a0-fleet-cli.ts",
-    "solo:lint": "bun run scripts/solo-config-lint.ts"
+    "solo:lint": "bun run scripts/solo-config-lint.ts",
+    "corpus:baseline": "bun run scripts/audit-bm25-baseline.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc}": [

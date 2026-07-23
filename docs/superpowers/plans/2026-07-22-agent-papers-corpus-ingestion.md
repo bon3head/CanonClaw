@@ -22,7 +22,7 @@
 **Goal:** Establish a baseline relevance map on the existing 4-book corpus before mutating the index, so that post-ingestion regression is mathematically detectable.
 
 - [ ] **Step 1: Run baseline audit**
-Run: `bun run scripts/live-baseline-audit.ts` (or equivalent test against the live 4-book corpus).
+Run: `bun run corpus:baseline` (or equivalent test against the live 4-book corpus).
 Record the current top results for standard queries.
 
 ## Baseline Audit (Pre-Ingestion — Run 2026-07-22)

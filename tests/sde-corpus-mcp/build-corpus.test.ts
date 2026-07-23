@@ -149,4 +149,25 @@ describe("buildCorpus", () => {
     );
     await expect(result).rejects.toThrow(/Tried:.*Reflexion--Shinn/s);
   });
+
+  test("preserves existing corpus books absent from markerDir", async () => {
+    const { buildCorpus } = await import("../../tools/sde-corpus-mcp/src/build-corpus");
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const { mkdtemp } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+
+    const corpusDir = await mkdtemp(join(tmpdir(), "corpus-"));
+    const markerDir = await mkdtemp(join(tmpdir(), "marker-"));
+
+    // Pre-seed corpusDir with ddia
+    await mkdir(join(corpusDir, "ddia"));
+    await writeFile(join(corpusDir, "ddia", "ch01.md"), "# Chapter 1");
+
+    const result = await buildCorpus({ corpusDir, gentlemanSrc: "", roadmapSrc: "", markerDir });
+    const ids = result.map((b) => b.id);
+    expect(ids).toContain("ddia");
+    const ddia = result.find((b) => b.id === "ddia")!;
+    expect(ddia.chapterCount).toBeGreaterThan(0);
+  });
 });
