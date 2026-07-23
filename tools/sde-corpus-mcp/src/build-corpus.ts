@@ -52,6 +52,69 @@ const PDF_BOOKS: Array<{
     domain: "system-design",
     markerName: "System Design Interview by Alex Xu",
   },
+  {
+    id: "paper-reflexion",
+    title: "Reflexion: Language Agents with Verbal Reinforcement Learning",
+    author: "Shinn et al.",
+    domain: "agent-systems",
+    markerName: "Reflexion--Shinn_et_al_2023_arXiv_2303_11366_NeurIPS_2023",
+  },
+  {
+    id: "paper-memgpt",
+    title: "MemGPT: Towards LLMs as Operating Systems",
+    author: "Packer et al.",
+    domain: "agent-systems",
+    markerName: "MemGPT-Virtual_Context_Management--Packer_et_al_2023_arXiv_2310_08560",
+  },
+  {
+    id: "paper-tot",
+    title: "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+    author: "Yao et al.",
+    domain: "agent-systems",
+    markerName: "Tree_of_Thoughts_ToT--Yao_et_al_2023_arXiv_2305_10601",
+  },
+  {
+    id: "paper-coala",
+    title: "Cognitive Architectures for Language Agents (CoALA)",
+    author: "Sumers et al.",
+    domain: "agent-systems",
+    markerName: "Cognitive_Architectures_for_Language_Agents_CoALA--Sumers_et_al_2023_arXiv_2309_02427",
+  },
+  {
+    id: "paper-llm-survey",
+    title: "A Survey on LLM-based Autonomous Agents",
+    author: "Wang et al.",
+    domain: "agent-systems",
+    markerName: "A_Survey_on_LLM-based_Autonomous_Agents--Wang_et_al_2023_arXiv_2308_11432",
+  },
+  {
+    id: "paper-autogen",
+    title: "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
+    author: "Wu et al.",
+    domain: "agent-systems",
+    markerName: "AutoGen_Multi-Agent_Conversation--Wu_et_al_2023_arXiv_2308_08155",
+  },
+  {
+    id: "paper-swe-agent",
+    title: "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+    author: "Yang et al.",
+    domain: "agent-systems",
+    markerName: "SWE-agent_Agent-Computer_Interfaces--Yang_et_al_2024_NeurIPS_2024",
+  },
+  {
+    id: "paper-react",
+    title: "ReAct: Synergizing Reasoning and Acting in Language Models",
+    author: "Yao et al.",
+    domain: "agent-systems",
+    markerName: "ReAct--Yao_et_al_2022_arXiv_2210_03629_ICLR_2023",
+  },
+  {
+    id: "paper-awm",
+    title: "Agent Workflow Memory",
+    author: "Wang et al.",
+    domain: "agent-systems",
+    markerName: "Agent_Workflow_Memory_AWM--Wang_et_al_2024_arXiv_2409_07429",
+  },
 ];
 
 export interface BuildCorpusOptions {
@@ -87,6 +150,25 @@ async function ingestRoadmap(roadmapSrc: string, corpusDir: string): Promise<Ing
   }
 
   return { ...book, chapterCount };
+}
+
+export async function resolveMarkerOutputDir(
+  rawsDir: string,
+  markerName: string
+): Promise<string> {
+  const { exists } = await import("node:fs/promises");
+  const candidates = [
+    join(rawsDir, markerName),
+    join(rawsDir, markerName.toLowerCase().replace(/--/g, "_")),
+    join(rawsDir, markerName.replace(/[^a-zA-Z0-9_-]/g, "_")),
+  ];
+  for (const candidate of candidates) {
+    if (await exists(candidate)) return candidate;
+  }
+  throw new Error(
+    `Marker output dir not found for "${markerName}". Tried:\n` +
+    candidates.map(c => `  ${c}`).join("\n")
+  );
 }
 
 export async function buildCorpus(options: BuildCorpusOptions): Promise<IngestedBook[]> {

@@ -138,4 +138,15 @@ describe("buildCorpus", () => {
       await readFile(join(corpusDir, "sde-roadmap", "two-pointer-algo.md"), "utf-8"),
     ).toContain("two indices converging");
   });
+
+  test("resolves paper source dir with Marker's sanitized directory name", async () => {
+    // We need to import the internal helper if it's exported, or test it via buildCorpus.
+    // The prompt says "implement the resolveMarkerOutputDir helper in build-corpus.ts".
+    const { resolveMarkerOutputDir } = await import("../../tools/sde-corpus-mcp/src/build-corpus");
+    const result = resolveMarkerOutputDir(
+      "/tmp/fake-raws",
+      "Reflexion--Shinn_et_al_2023_arXiv_2303_11366_NeurIPS_2023",
+    );
+    await expect(result).rejects.toThrow(/Tried:.*Reflexion--Shinn/s);
+  });
 });
