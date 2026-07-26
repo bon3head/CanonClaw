@@ -56,7 +56,7 @@ describe("Agent papers regression checks", () => {
       expect(rawText).not.toMatch(/^\s*(?:\[\s*\d+\s*\]|\d+\.)\s/m);
 
       const words = rawText.split(/\s+/).filter((w) => w.length > 0);
-      expect(words.length).toBeGreaterThanOrEqual(3);
+      expect(words.length).toBeGreaterThanOrEqual(25);
 
       const latexCount = rawText.match(/\$[^$]+\$/g)?.length || 0;
       const latexDensity = latexCount / words.length;
