@@ -170,4 +170,21 @@ describe("buildCorpus", () => {
     const ddia = result.find((b) => b.id === "ddia")!;
     expect(ddia.chapterCount).toBeGreaterThan(0);
   });
+
+  test("normalizes consecutive underscores in marker name resolution", async () => {
+    // Simulates a markerName like "Paper: The Future" which produces
+    // "Paper__The_Future" without underscore collapse
+    const { resolveMarkerOutputDir } = await import("../../tools/sde-corpus-mcp/src/build-corpus");
+    const { mkdtempSync, mkdirSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+
+    const rawsDir = mkdtempSync(join(tmpdir(), "raws-"));
+    // Create a directory with single underscores (Marker's actual output)
+    mkdirSync(join(rawsDir, "Paper_The_Future"));
+
+    // The markerName has characters that become double underscores
+    const resolved = await resolveMarkerOutputDir(rawsDir, "Paper: The Future");
+    expect(resolved).toBe(join(rawsDir, "Paper_The_Future"));
+  });
 });

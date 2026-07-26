@@ -160,11 +160,25 @@ export async function resolveMarkerOutputDir(
   const candidates = [
     join(rawsDir, markerName),
     join(rawsDir, markerName.toLowerCase().replace(/--/g, "_")),
-    join(rawsDir, markerName.replace(/[^a-zA-Z0-9_-]/g, "_")),
+    join(rawsDir, markerName.replace(/[^a-zA-Z0-9_-]/g, "_").replace(/_+/g, "_")),
   ];
   for (const candidate of candidates) {
     if (await exists(candidate)) return candidate;
   }
+
+  if (await exists(rawsDir)) {
+    const { readdir } = await import("node:fs/promises");
+    const entries = await readdir(rawsDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        const candidateMd = join(rawsDir, entry.name, `${markerName}.md`);
+        if (await exists(candidateMd)) {
+          return join(rawsDir, entry.name);
+        }
+      }
+    }
+  }
+
   throw new Error(
     `Marker output dir not found for "${markerName}". Tried:\n` +
     candidates.map(c => `  ${c}`).join("\n")
