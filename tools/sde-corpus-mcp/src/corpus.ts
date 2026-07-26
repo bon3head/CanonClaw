@@ -38,6 +38,7 @@ export async function loadCorpus(corpusDir: string): Promise<Corpus> {
           book: book.id,
           chapter: basename(file, ".md"),
           domain: book.domain,
+          title: book.title,
         }),
       );
     }

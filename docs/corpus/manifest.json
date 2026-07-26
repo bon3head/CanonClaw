@@ -27,6 +27,69 @@
       "author": "Alex Xu",
       "domain": "system-design",
       "chapterCount": 16
+    },
+    {
+      "id": "paper-reflexion",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "author": "Shinn et al.",
+      "domain": "agent-systems",
+      "chapterCount": 7
+    },
+    {
+      "id": "paper-memgpt",
+      "title": "MemGPT: Towards LLMs as Operating Systems",
+      "author": "Packer et al.",
+      "domain": "agent-systems",
+      "chapterCount": 7
+    },
+    {
+      "id": "paper-tot",
+      "title": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+      "author": "Yao et al.",
+      "domain": "agent-systems",
+      "chapterCount": 13
+    },
+    {
+      "id": "paper-coala",
+      "title": "Cognitive Architectures for Language Agents (CoALA)",
+      "author": "Sumers et al.",
+      "domain": "agent-systems",
+      "chapterCount": 1
+    },
+    {
+      "id": "paper-llm-survey",
+      "title": "A Survey on LLM-based Autonomous Agents",
+      "author": "Wang et al.",
+      "domain": "agent-systems",
+      "chapterCount": 7
+    },
+    {
+      "id": "paper-autogen",
+      "title": "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
+      "author": "Wu et al.",
+      "domain": "agent-systems",
+      "chapterCount": 10
+    },
+    {
+      "id": "paper-swe-agent",
+      "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+      "author": "Yang et al.",
+      "domain": "agent-systems",
+      "chapterCount": 189
+    },
+    {
+      "id": "paper-react",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "author": "Yao et al.",
+      "domain": "agent-systems",
+      "chapterCount": 23
+    },
+    {
+      "id": "paper-awm",
+      "title": "Agent Workflow Memory",
+      "author": "Wang et al.",
+      "domain": "agent-systems",
+      "chapterCount": 18
     }
   ]
 }

@@ -62,4 +62,30 @@ describe("chunkMarkdown", () => {
       "system-design-xu/ch05.md:p3",
     ]);
   });
+
+  test("prepends source metadata to chunk text when title is provided", async () => {
+    const { chunkMarkdown } = await import("../../tools/sde-corpus-mcp/src/chunker");
+
+    const md = "# Intro\n\nThis paper presents a novel approach.";
+    const chunks = chunkMarkdown(md, {
+      book: "paper-react",
+      chapter: "ch01",
+      domain: "agent-systems",
+      title: "ReAct: Synergizing Reasoning and Acting",
+    });
+    expect(chunks[0].text).toStartWith("[Source: ReAct: Synergizing Reasoning and Acting]");
+    expect(chunks[0].text).toContain("This paper presents a novel approach.");
+  });
+
+  test("omits metadata prefix when title is absent", async () => {
+    const { chunkMarkdown } = await import("../../tools/sde-corpus-mcp/src/chunker");
+
+    const md = "# Intro\n\nPlain text without metadata.";
+    const chunks = chunkMarkdown(md, {
+      book: "ddia",
+      chapter: "ch01",
+      domain: "distributed-systems",
+    });
+    expect(chunks[0].text).toBe("Plain text without metadata.");
+  });
 });

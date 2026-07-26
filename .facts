@@ -1084,3 +1084,8 @@
   id: fact-sheet-stryker-adapter-v2
   command: bun test tests/ash/factsheet/adapters/strykerMutationRunner.test.ts
   tags: [ tier5, fact-sheet-phase2b, implemented ]
+
+- label: "chunkMarkdown prepends [Source: title] to chunk text when title is provided in ChunkMeta"
+  id: chunker-meta-injection
+  command: bun test tests/sde-corpus-mcp/chunker.test.ts
+  tags: [ sde-corpus-mcp, chunker, implemented ]

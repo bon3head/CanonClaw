@@ -429,3 +429,12 @@ evidence:
       - 81089e59bcc7541c89f450a88130c187d8fc6fdb38afd414a231a7d90a8568e7
     red_evidence_sha: local-promote
     green_evidence_sha: dde2989eb887829eefabd2c991a7dfc2665338814a25d7c7376bb1c1c4f40667
+  chunker-meta-injection:
+    bundle_hash: 5388aa34ad65cd8c6bd1cc0a1b7a88e890cde2251ab2ffa255d90b03ab889177
+    promoted_at: 2026-07-26T21:54:55.010Z
+    promoted_by: local-promote
+    test_file_shas:
+      - 183b44eea835d055f2a28cd172ce915b9b08c533a8073450917bc391a51691c5
+    red_evidence_sha: local-promote
+    green_evidence_sha: d6684989b8dd63b37d2f1954270826fbe1bd89a8debd12bcacf03ed1c6140ef6
+    prev_hash: 74ffe0cd56fcc19269867543fd5e69cef34adf83e6b0e3d37840f45770fdb1f7

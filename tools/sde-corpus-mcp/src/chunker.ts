@@ -2,6 +2,7 @@ export interface ChunkMeta {
   book: string;
   chapter: string;
   domain: string;
+  title?: string;
 }
 
 export interface Chunk {
@@ -38,6 +39,7 @@ export function chunkMarkdown(markdown: string, meta: ChunkMeta): Chunk[] {
   // Counts every prose paragraph, including skipped ones, so a sourceuri always points at the
   // same paragraph of the source file no matter what the index chooses to keep.
   let ordinal = 0;
+  const prefix = meta.title ? `[Source: ${meta.title}]\n` : "";
 
   for (const block of blocks) {
     const heading = block.match(HEADING);
@@ -58,7 +60,7 @@ export function chunkMarkdown(markdown: string, meta: ChunkMeta): Chunk[] {
       domain: meta.domain,
       headingPath,
       sourceuri: `${meta.book}/${meta.chapter}.md:p${ordinal}`,
-      text: block,
+      text: `${prefix}${block}`,
     });
   }
 
