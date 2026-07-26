@@ -3,14 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const SRC = join(import.meta.dir, "..", "..", "tools", "sde-corpus-mcp", "src");
-const CORE_FILES = [
-  "chunker.ts",
-  "bm25.ts",
-  "corpus.ts",
-  "search.ts",
-  "bm25-db.ts",
-  "search-sqlite.ts",
-];
+const CORE_FILES = ["chunker.ts", "bm25.ts", "corpus.ts", "bm25-db.ts", "search-sqlite.ts"];
 
 const IMPORT_SPECIFIER = /(?:^|\n)\s*import\s[^"']*["']([^"']+)["']/g;
 

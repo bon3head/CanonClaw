@@ -1,14 +1,17 @@
 #!/usr/bin/env bun
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { loadCorpus } from "./corpus";
 import { readChapter } from "./read-chapter";
-import { searchBooks } from "./search";
+import { searchSqlite } from "./search-sqlite";
 
 const CORPUS_DIR = process.env.SDE_CORPUS_DIR ?? "docs/corpus";
+const DB_PATH = join(CORPUS_DIR, "bm25.sqlite");
 
-const corpus = await loadCorpus(CORPUS_DIR);
+const manifestPath = join(CORPUS_DIR, "manifest.json");
+const manifest = JSON.parse(await readFile(manifestPath, "utf-8")) as { books: unknown[] };
 
 const server = new McpServer({ name: "sde-corpus", version: "0.1.0" });
 
@@ -32,7 +35,7 @@ server.registerTool(
     },
   },
   async (params) => {
-    const result = searchBooks(corpus, params);
+    const result = searchSqlite(DB_PATH, params);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   },
 );
@@ -46,7 +49,7 @@ server.registerTool(
     inputSchema: {},
   },
   async () => ({
-    content: [{ type: "text", text: JSON.stringify({ books: corpus.books }, null, 2) }],
+    content: [{ type: "text", text: JSON.stringify({ books: manifest.books }, null, 2) }],
   }),
 );
 
@@ -72,3 +75,4 @@ server.registerTool(
 );
 
 await server.connect(new StdioServerTransport());
+

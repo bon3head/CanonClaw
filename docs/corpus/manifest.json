@@ -75,21 +75,21 @@
       "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
       "author": "Yang et al.",
       "domain": "agent-systems",
-      "chapterCount": 189
+      "chapterCount": 191
     },
     {
       "id": "paper-react",
       "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
       "author": "Yao et al.",
       "domain": "agent-systems",
-      "chapterCount": 23
+      "chapterCount": 24
     },
     {
       "id": "paper-awm",
       "title": "Agent Workflow Memory",
       "author": "Wang et al.",
       "domain": "agent-systems",
-      "chapterCount": 18
+      "chapterCount": 19
     }
   ]
 }

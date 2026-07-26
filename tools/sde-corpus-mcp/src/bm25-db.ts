@@ -1,8 +1,12 @@
+import { existsSync, unlinkSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { tokenize } from "./bm25";
 import type { Chunk } from "./chunker";
 
 export function buildBm25Db(chunks: Chunk[], dbPath: string): void {
+  if (existsSync(dbPath)) {
+    unlinkSync(dbPath);
+  }
   const db = new Database(dbPath);
   db.exec(`
     CREATE TABLE chunks (sourceuri TEXT PRIMARY KEY, book TEXT, chapter TEXT, domain TEXT, headingPath TEXT, text TEXT);

@@ -149,6 +149,9 @@
 - label: splitIntoChapters groups backmatter headings into trailing chapter and resets flag on non-backmatter H1
   command: bun test tests/sde-corpus-mcp/split-book.test.ts
   tags: [sde-corpus-mcp, implemented]
+- label: MCP search tool uses searchSqlite database backend instead of searchBooks
+  command: bun test tests/sde-corpus-mcp/mcp-server.test.ts
+  tags: [sde-corpus-mcp, mcp, implemented]
 # Antonio Stack — AI Hub Manager
 
 ## domain
@@ -1037,8 +1040,8 @@
 
 - label: search_architecture_books returns ranked corpus passages
   id: sde-corpus-mcp-01
-  command: bun test tests/sde-corpus-mcp/search.test.ts
-  tags: [ sde-corpus-mcp, mcp, implemented ]
+  command: bun test tests/sde-corpus-mcp/search-sqlite.test.ts tests/sde-corpus-mcp/mcp-server.test.ts
+  tags: [sde-corpus-mcp, mcp, implemented]
 
 - label: BM25 index built from corpus markdown with no external inference
   id: sde-corpus-mcp-02
@@ -1062,8 +1065,8 @@
 
 - label: domain and books filters constrain candidates before scoring
   id: sde-corpus-mcp-06
-  command: bun test tests/sde-corpus-mcp/search.test.ts
-  tags: [ sde-corpus-mcp, mcp, implemented ]
+  command: bun test tests/sde-corpus-mcp/search-sqlite.test.ts tests/sde-corpus-mcp/mcp-server.test.ts
+  tags: [sde-corpus-mcp, mcp, implemented]
 
 - label: MCP server boots over stdio and tools return valid shape
   id: sde-corpus-mcp-07

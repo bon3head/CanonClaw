@@ -1,8 +1,15 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { buildBm25Db } from "../../tools/sde-corpus-mcp/src/bm25-db";
+import { loadCorpus } from "../../tools/sde-corpus-mcp/src/corpus";
 
 const SERVER = join(import.meta.dir, "..", "..", "tools", "sde-corpus-mcp", "src", "index.ts");
 const FIXTURE_CORPUS = join(import.meta.dir, "fixtures", "corpus");
+
+beforeAll(async () => {
+  const corpus = await loadCorpus(FIXTURE_CORPUS);
+  buildBm25Db(corpus.chunks, join(FIXTURE_CORPUS, "bm25.sqlite"));
+});
 
 async function connect() {
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
@@ -20,6 +27,12 @@ async function connect() {
 }
 
 describe("sde-corpus MCP server", () => {
+  test("search tool uses SQLite backend", async () => {
+    const indexSource = await Bun.file(SERVER).text();
+    expect(indexSource).toContain("searchSqlite");
+    expect(indexSource).not.toContain("searchBooks");
+  });
+
   test("search_architecture_books returns cited passages over stdio", async () => {
     const client = await connect();
 

@@ -1,6 +1,20 @@
 import { Database } from "bun:sqlite";
 import { tokenize } from "./bm25";
-import type { Passage, SearchParams } from "./search";
+export interface SearchParams {
+  query: string;
+  domain?: string;
+  books?: string[];
+  limit?: number;
+}
+
+export interface Passage {
+  book: string;
+  chapter: string;
+  headingPath: string;
+  passage: string;
+  sourceuri: string;
+  score: number;
+}
 
 const K1 = 1.5;
 const B = 0.75;
