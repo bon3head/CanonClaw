@@ -22,6 +22,7 @@ export interface BookChapter {
 const H1 = /^#\s+(.+)$/;
 /** The book's own chapter marker, e.g. `# **CHAPTER 15: DESIGN GOOGLE DRIVE**`. */
 const CHAPTER_MARKER = /^#{1,6}\s+\**\s*CHAPTER\s+(\d+)\b/i;
+const BACKMATTER = /^(References|Appendix|Acknowledge?ments?|Supplementary)\b/i;
 
 /**
  * Marker decorates headings with emphasis and page anchors —
@@ -66,6 +67,7 @@ export function splitIntoChapters(markdown: string, options: SplitOptions = {}):
 
   const chapters: BookChapter[] = [];
   let current: { chapter: string; title: string; lines: string[] } | undefined;
+  let inBackmatter = false;
 
   const flush = () => {
     if (current) {
@@ -93,7 +95,21 @@ export function splitIntoChapters(markdown: string, options: SplitOptions = {}):
       const marker = line.match(CHAPTER_MARKER);
       if (marker) number = Number(marker[1]);
     } else if (h1) {
-      number = null;
+      const isBackmatter = BACKMATTER.test(title ?? "");
+      if (isBackmatter) {
+        if (!inBackmatter) {
+          inBackmatter = true;
+          number = null; // start backmatter chapter
+        } else {
+          // Fold subsequent backmatter headings into current chapter
+          current?.lines.push(line);
+          continue;
+        }
+      } else {
+        // Non-backmatter heading resets the flag
+        inBackmatter = false;
+        number = null;
+      }
     }
 
     if (number !== undefined) {

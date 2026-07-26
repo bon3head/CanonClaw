@@ -146,6 +146,9 @@
   id: mhc-i
   command: bun test tests/ash/merkle-chain/integrity-ordering.test.ts
   tags: [spec]
+- label: splitIntoChapters groups backmatter headings into trailing chapter and resets flag on non-backmatter H1
+  command: bun test tests/sde-corpus-mcp/split-book.test.ts
+  tags: [sde-corpus-mcp, implemented]
 # Antonio Stack — AI Hub Manager
 
 ## domain

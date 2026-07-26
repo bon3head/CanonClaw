@@ -111,6 +111,52 @@ describe("splitIntoChapters", () => {
     expect(chapters[0]?.body).toContain("Cache tier");
     expect(chapters[1]).toMatchObject({ chapter: "ch02", title: "Database scaling" });
   });
+
+  test("groups backmatter headings into a single trailing chapter", async () => {
+    const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
+
+    const markdown = [
+      "# Introduction",
+      "Main content.",
+      "",
+      "# Methods",
+      "Methodology.",
+      "",
+      "# References",
+      "[1] Smith et al.",
+      "",
+      "# Appendix A: Prompts",
+      "Prompt template.",
+      "",
+      "# Appendix B: Benchmarks",
+      "Benchmark table.",
+    ].join("\n");
+
+    const chapters = splitIntoChapters(markdown);
+    expect(chapters.length).toBe(3);
+    expect(chapters[2].title).toBe("References");
+    expect(chapters[2].body).toContain("Appendix A");
+    expect(chapters[2].body).toContain("Appendix B");
+  });
+
+  test("resets backmatter flag when a non-backmatter H1 follows appendices", async () => {
+    const { splitIntoChapters } = await import("../../tools/sde-corpus-mcp/src/split-book");
+
+    const markdown = [
+      "# Introduction",
+      "Core content.",
+      "",
+      "# Appendix A",
+      "Appendix text.",
+      "",
+      "# Extended Results",
+      "This is real content, not backmatter.",
+    ].join("\n");
+
+    const chapters = splitIntoChapters(markdown);
+    expect(chapters.length).toBe(3);
+    expect(chapters[2].title).toBe("Extended Results");
+  });
 });
 
 describe("ingestMarkerBook", () => {
