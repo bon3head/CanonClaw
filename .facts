@@ -1089,3 +1089,7 @@
   id: chunker-meta-injection
   command: bun test tests/sde-corpus-mcp/chunker.test.ts
   tags: [ sde-corpus-mcp, chunker, implemented ]
+- label: buildBm25Db creates SQLite database with chunks, terms, doc_lengths, and meta tables storing raw TF and token counts
+  id: bm25-db-sqlite
+  command: bun test tests/sde-corpus-mcp/bm25-db.test.ts
+  tags: [sde-corpus-mcp, sqlite, implemented]
