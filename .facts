@@ -1101,3 +1101,13 @@
 - label: searchSqlite executes single bulk query and dynamic IDF against candidate count
   command: bun test tests/sde-corpus-mcp/search-sqlite.test.ts
   tags: [implemented]
+
+- label: Agent papers are ingested with BM25 SQLite DB
+  id: sde-corpus-agent-papers-ingested
+  command: test -f docs/corpus/bm25.sqlite
+  tags: [ implemented ]
+
+- label: Agent papers quality gates pass
+  id: sde-corpus-agent-papers-quality-gates
+  command: bun test tests/sde-corpus-mcp/agent-papers-regression.test.ts
+  tags: [ implemented ]
