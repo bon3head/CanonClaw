@@ -1093,3 +1093,8 @@
   id: bm25-db-sqlite
   command: bun test tests/sde-corpus-mcp/bm25-db.test.ts
   tags: [sde-corpus-mcp, sqlite, implemented]
+
+# sde-corpus-mcp
+- label: searchSqlite executes single bulk query and dynamic IDF against candidate count
+  command: bun test tests/sde-corpus-mcp/search-sqlite.test.ts
+  tags: [implemented]
